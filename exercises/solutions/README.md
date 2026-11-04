@@ -35,3 +35,9 @@ $ nasm -f elf64 -g -F dwarf ex2-exit-42.asm -o ex.o && ld -o ex ex.o && ./ex; ec
 | ch07 ex3 | `&qwords` = `0x402015` in our build; `+16` = `0x402025` holds 7000000000 |
 | ch07 ex4 | `lea r15,[r12+r12*2]` then `lea r15,[names+r15]`; prints the same six lines |
 | ch07 challenge | reverse order: `CHA CON DEX WIS INT STR` |
+| ch08 ex1 | lowercase: `sub edx,'A'` / `cmp edx,'Z'-'A'` / `add eax,32`; prints `brannoc thistledown, level 1` |
+| ch08 ex2 | without the 0, the first scan runs on: it prints `Brannoc`, the BEL byte (the length prefix 7), `Brannoc` (the second string), a newline (the byte of `newline`), and a stray `,` that follows the data in our build, then stops at the next 0 byte. Then the program's own newline and the correctly measured second string follow. The stray bytes depend on the file layout. |
+| ch08 ex3 | `"日本語"`: 3 characters (exit status 3), 9 bytes (`p $ebx`) |
+| ch08 ex4 | `'}'` = 125 (0x7D), space = 32 (0x20), newline = 10 (0x0A); verified with `p/d` and `p/x` in GDB |
+| ch08 ex5 | hex output for `0, 255, 4096, 4294967295` is `0 FF 1000 FFFFFFFF` |
+| ch08 challenge | signed output for `0, 7, -42, 1234567, -2147483648, 2147483647` is correct. `-2147483648` works because `neg` leaves `0x80000000`, which as an unsigned number is 2147483648. |
