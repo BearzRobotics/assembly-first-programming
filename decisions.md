@@ -16,3 +16,4 @@ Resolutions of the open items in spec.md §13. Items marked **deferred** get dec
 | 10 | Windows tooling | Deferred. |
 | 11 | Solutions | Same repository, clearly marked as spoilers. |
 | UEFI | Build method | Deferred to Chapter 23. |
+| Ch. 20 | C environment on Windows | Suggest MSYS2 (UCRT64 default; CLANG64 for LLVM) or LLVM/Clang from official releases; cite their official docs. Not required for the core curriculum. |

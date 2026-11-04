@@ -63,6 +63,12 @@ Every chapter points to authoritative sources the **first time** it uses somethi
 - Visual Studio Code, official: [Developing in WSL](https://code.visualstudio.com/docs/remote/wsl)
 - Setup walk-through with troubleshooting: [Appendix A](../appendices/A-linux-wsl-setup.md)
 
+## C toolchains on Windows (Chapter 20, optional)
+
+- **MSYS2:** [msys2.org](https://www.msys2.org/), [environments](https://www.msys2.org/docs/environments/) (the docs say to choose `UCRT64` if unsure; `CLANG64` uses LLVM), [installer](https://www.msys2.org/docs/installer/), [package search](https://packages.msys2.org/)
+- **LLVM/Clang:** [Getting started with Clang](https://clang.llvm.org/get_started.html), [LLVM releases (GitHub)](https://github.com/llvm/llvm-project/releases), [LLVM project](https://llvm.org/)
+- **MinGW-w64:** [mingw-w64.org](https://www.mingw-w64.org/)
+
 ## Habits for reading a reference
 
 1. Start from the **question** ("what does `div` put in `edx`?"), not from page one.
