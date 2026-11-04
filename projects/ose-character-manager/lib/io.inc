@@ -79,6 +79,42 @@ write_num:
     leave
     ret
 
+; write_num_pad(edi = unsigned number, esi = width): print the number right-aligned in `width` columns
+; (padded with spaces on the left; a number wider than `width` is printed in full)
+write_num_pad:
+    push  rbx
+    push  r12
+    sub   rsp, 8                    ; [rsp] holds one space character; also keeps rsp aligned
+    mov   ebx, edi                  ; the number
+    mov   r12d, esi                 ; the width
+    mov   eax, ebx
+    mov   ecx, 1                    ; ecx = how many digits the number has
+    mov   r8d, 10
+.count:
+    cmp   eax, 10
+    jb    .counted
+    xor   edx, edx
+    div   r8d
+    inc   ecx
+    jmp   .count
+.counted:
+    sub   r12d, ecx                 ; r12 = spaces needed
+    jbe   .print                    ; width <= digits: no padding (unsigned: also catches "negative")
+    mov   byte [rsp], ' '
+.pad:
+    mov   rdi, rsp
+    mov   esi, 1
+    call  write_buf
+    dec   r12d
+    jnz   .pad
+.print:
+    mov   edi, ebx
+    call  write_num
+    add   rsp, 8
+    pop   r12
+    pop   rbx
+    ret
+
 ; read_line(rdi = buffer, rsi = capacity) -> rax = bytes stored, or -1 at end of input
 ;                                            edx = 1 if the line was longer than the capacity
 ; Reads one line from standard input (up to and including the newline). The newline is NOT stored.

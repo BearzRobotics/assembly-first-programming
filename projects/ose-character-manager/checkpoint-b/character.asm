@@ -141,7 +141,11 @@ ask_number:
     mov   rsi, rax
     call  parse_uint
     test  edx, edx
-    jnz   .not_number
+    jz    .parsed
+    cmp   edx, 3
+    je    .range                    ; a whole number, but too big for 32 bits: show the allowed range
+    jmp   .not_number
+.parsed:
     cmp   eax, ebx
     jb    .range
     cmp   eax, r12d
