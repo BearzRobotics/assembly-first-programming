@@ -101,7 +101,7 @@ Also try `readelf -h hello` and look at `Entry point address`: it matches the ad
 
 1. Change the message to include your name. Do you have to change anything else? (Why not?)
 2. Change the exit status in `rdi` to `42`, rebuild, run, then type `echo $?`. What does the shell print? That `$?` is the exit status your program handed to the kernel.
-3. Remove the second `syscall` (the one after `mov rdi, 0`) and run. What happens, and why? Explain it using Chapter 1's description of the CPU.
+3. Remove the second `syscall` (the one after `mov rdi, 0`) and run. What happens, and why? Explain it using Chapter 1's description of the CPU. (Hint: run it in GDB until it crashes and use `x/i $rip`. What is the CPU trying to execute after your last instruction?)
 
 ## 2.6 Independent challenge
 
@@ -115,9 +115,74 @@ Build it, run it through `od -c` (which shows every byte), and write a short roo
 
 ## 2.8 GDB first steps
 
-<!-- TODO: capture real GDB output once gdb is installed, then fill this in. -->
+`objdump` shows the program at rest. **GDB**, the GNU debugger, lets you run it one instruction at a time and watch the registers change. We assembled with `-g -F dwarf`, which lets GDB show our source lines and labels.
 
-Planned commands: `gdb ./hello`, `break _start`, `run`, `info registers rip`, `stepi`, `x/s &message`.
+Start it and stop at the first instruction:
+
+```console
+$ gdb -q ./hello
+(gdb) break _start
+Breakpoint 1 at 0x401000: file hello.asm, line 12.
+(gdb) run
+Breakpoint 1, _start () at hello.asm:12
+12	    mov rax, 1              ; system call number 1 = write
+```
+
+A **breakpoint** pauses the program at a chosen place. The line shown has *not run yet*. Look at the instruction pointer, then step with `stepi` ("step one instruction"):
+
+```console
+(gdb) info registers rip
+rip            0x401000            0x401000 <_start>
+(gdb) stepi
+13	    mov rdi, 1              ; file descriptor 1 = standard output
+(gdb) stepi
+14	    mov rsi, message        ; address of the bytes to write
+(gdb) stepi
+15	    mov rdx, length         ; how many bytes
+(gdb) info registers rax rdi rsi
+rax            0x1                 1
+rdi            0x1                 1
+rsi            0x402000            4202496
+```
+
+Three instructions ran, and three registers hold the values we gave them. `rip` also advanced each step: that is Chapter 1's fetch-decode-execute cycle, made visible.
+
+Now look at memory, using `x` ("examine"):
+
+```console
+(gdb) x/s &message
+0x402000 <message>:	"Hello, world!\n,"
+(gdb) x/14xb &message
+0x402000 <message>:	0x48	0x65	0x6c	0x6c	0x6f	0x2c	0x20	0x77
+0x402008:	0x6f	0x72	0x6c	0x64	0x21	0x0a
+```
+
+`x/14xb` means "show 14 values, in hex, as bytes". There is your text as numbers: `0x48` is `H`, `0x65` is `e`, and `0x0a` is the newline.
+
+Look closely at the `x/s` line. It printed a stray `,` after the newline. `x/s` keeps reading until it finds a zero byte, and our message has no zero byte after it, so it ran into the next bytes in memory. The computer does not know where your string ends; only a length or a terminator tells it. This is the very effect behind the broken program in §2.7.
+
+Finally, step over the `syscall`:
+
+```console
+(gdb) stepi
+16	    syscall                 ; ask the kernel to do it
+(gdb) stepi
+Hello, world!
+18	    mov rax, 60             ; system call number 60 = exit
+```
+
+The greeting appears when the kernel runs `write`. Type `quit` to leave.
+
+| Command | Meaning |
+|---|---|
+| `break LABEL` | pause at a label |
+| `run` | start the program |
+| `stepi` | execute one instruction |
+| `info registers [names]` | show registers |
+| `x/NFU ADDR` | examine memory: count N, format F (`x` hex, `s` string, `i` instruction), unit U (`b` byte) |
+| `quit` | exit GDB |
+
+> **Syntax note.** GDB prints disassembly in AT&T syntax by default (for example `add %al,(%rax)`). Run `set disassembly-flavor intel` to match this book. We return to the two syntaxes in Chapter 20.
 
 ## 2.9 Documentation exercise
 
