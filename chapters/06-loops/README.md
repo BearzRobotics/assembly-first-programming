@@ -1,0 +1,205 @@
+# Chapter 6 — Loops and the Main Loop
+
+**Prerequisites:** Chapter 5 (flags, `cmp`, conditional jumps).
+
+**By the end of this chapter you can:**
+- Write a counted loop two ways (count up with `cmp`, count down with `dec`/`jnz`).
+- State a loop invariant and use it to check a loop by hand.
+- Step through a loop in GDB and diagnose an off-by-one error.
+- Explain what a program's *main loop* is, and build a menu around one.
+- Read from standard input with the `read` system call and recognize end of input.
+
+## 6.1 A loop is a jump backward
+
+A **loop** repeats instructions by jumping back to an earlier label while some condition holds. Chapter 4 added six scores with six nearly identical instruction pairs. As a loop:
+
+File: [`sumloop.asm`](sumloop.asm)
+
+```nasm
+    xor   eax, eax                  ; total = 0
+    xor   ecx, ecx                  ; index = 0
+.next:
+    movzx edx, byte [scores + rcx]  ; edx = scores[index]
+    add   eax, edx                  ; total += scores[index]
+    inc   ecx                       ; index += 1
+    cmp   ecx, 6
+    jb    .next                     ; repeat while index < 6
+```
+
+```console
+$ make && ./sumloop; echo $?
+71
+```
+
+`[scores + rcx]` means "the byte `rcx` positions after the start of `scores`". That is *indexing*; Chapter 7 treats arrays properly. (Addresses use the full 64-bit register, `rcx`, even though we count in `ecx`. Writing `ecx` clears the top half of `rcx`, so they agree.)
+
+A loop has four parts: **initialize** (`xor` the total and index), **body** (load and add), **update** (`inc`), and **test** (`cmp`/`jb`).
+
+### Counting down
+
+Often cleaner: count *down* to zero, because `dec` already sets `ZF` when it reaches zero, so no `cmp` is needed:
+
+```nasm
+    mov   ecx, 6
+.next:
+    ...                             ; use ecx as "how many are left"
+    dec   ecx
+    jnz   .next                     ; repeat until ecx is 0
+```
+
+## 6.2 Loop invariants
+
+An **invariant** is a statement that is true every time execution reaches the top of the loop. For `sumloop`:
+
+> At `.next`, `eax` equals the sum of the first `ecx` scores.
+
+It is true at the start (`ecx = 0`, empty sum is 0). If it holds at the top and the body runs once, it holds again (one more score added, `ecx` one larger). When the loop ends, `ecx = 6`, so `eax` is the sum of all six. That is a proof the loop is right, in three sentences. GDB lets you watch it hold:
+
+```console
+(gdb) break 14              # the movzx at the top of the loop
+(gdb) run
+(gdb) info registers rax rcx
+rax            0x0                 0
+rcx            0x0                 0
+(gdb) continue
+(gdb) info registers rax rcx
+rax            0xa                 10
+rcx            0x1                 1
+(gdb) continue
+(gdb) info registers rax rcx
+rax            0x16                22
+rcx            0x2                 2
+```
+
+0 = sum of no scores; 10 = sum of one score; 22 = 10 + 12. Writing invariants for your loops, even informally, is the best bug-prevention habit in this book.
+
+## 6.3 Boundaries and off-by-one errors
+
+The most common loop bug is running one time too many or too few. Be precise about the test:
+
+- `cmp ecx, 6` / `jb .next` runs for `ecx` = 0…5 → 6 passes. ✔
+- `cmp ecx, 6` / `jbe .next` runs for `ecx` = 0…6 → 7 passes. ✘
+
+Always check the **first** and **last** iteration by hand. See §6.9.
+
+## 6.4 The main loop
+
+Almost every interactive program has the same shape:
+
+```text
+        +--------------------+
+        |   initialize       |
+        +---------+----------+
+                  v
+        +--------------------+  <------------+
+        |   show something   |               |
+        |   wait for input   |               |
+        |   handle the input |---- repeat ---+
+        +---------+----------+
+                  | quit / end of input
+                  v
+        +--------------------+
+        |   clean up, exit   |
+        +--------------------+
+```
+
+This is the **main loop** (also called the *event loop* or *REPL* for text interfaces). A game redraws and reads the controller; a web server accepts a request and replies; a text editor waits for a key. Everything the program does between starting and exiting happens inside this loop (or before and after it). Our character manager gets one now.
+
+## 6.5 New pieces for the menu
+
+**Reading input.** `read` is system call number 0: `read(fd, buffer, count)`. File descriptor 0 is standard input.
+
+| Register | Value |
+|---|---|
+| `rax` | 0 (the `read` call) |
+| `rdi` | 0 (standard input) |
+| `rsi` | address of the buffer |
+| `rdx` | maximum bytes to read |
+
+It returns in `rax` the number of bytes read, `0` at **end of input** (you can type Ctrl-D in a terminal to cause this, or a file or pipe can run out), or a negative number on error. A program must check this; ignoring it can loop forever.
+
+**Uninitialized data.** `section .bss` reserves space that starts out all zeros: `buf: resb 1` reserves one byte. Use it for buffers, instead of listing zeros in `.data`.
+
+**Assembler macros.** We now repeat the same five-instruction `write` sequence often. A NASM **macro** (`%macro name count` … `%endmacro`) tells the *assembler* to paste those lines wherever the name is used. It is just text substitution at assembly time; there is no call and no return, and it is not a function (those arrive in Chapter 9).
+
+**A gotcha with `syscall`.** The kernel clobbers three registers on every `syscall`: `rax` (the return value), `rcx`, and `r11`. Never keep a loop counter or other needed value in `rcx` or `r11` across a `syscall`. The menu keeps its choice in `ebx`, which `syscall` preserves.
+
+## 6.6 OSE milestone: a menu skeleton
+
+File: [`projects/ose-character-manager/ch06-menu/menu.asm`](../../projects/ose-character-manager/ch06-menu/menu.asm)
+
+The main loop shows the menu, reads the first character of a line as the choice, throws away the rest of the line with an **inner loop**, then compares the choice against each option:
+
+```nasm
+.main_loop:
+    print menu, menu_len
+    read1
+    cmp   rax, 0
+    jle   .quit                 ; end of input or error: stop
+    movzx ebx, byte [buf]       ; ebx = the choice
+    cmp   bl, 10                ; an empty line? nothing to discard
+    je    .dispatch
+.discard:                       ; inner loop: throw away the rest of the line
+    read1
+    cmp   rax, 0
+    jle   .dispatch
+    cmp   byte [buf], 10        ; newline ends the line
+    jne   .discard
+.dispatch:
+    cmp   bl, '1'
+    je    .show_sheet
+    cmp   bl, '2'
+    je    .show_mod
+    cmp   bl, 'q'
+    je    .quit
+    print bad, bad_len
+    jmp   .main_loop
+```
+
+`'1'` is a character constant: NASM replaces it with the ASCII code of the digit one (49), a byte, not the number 1. Chapter 8 explains ASCII.
+
+Why read one byte at a time? A keyboard delivers a whole line per `read`, but a file or pipe may deliver everything at once. Reading byte by byte, and explicitly discarding to the end of the line, behaves identically for both. This also lets you test without typing:
+
+```console
+$ printf '1\n2\nx\n\nquit now\n' | ./menu
+```
+
+That prints the sheet (1), the strength modifier (2), "Unknown choice." for `x` and for the empty line, then quits on `quit now` (only the first letter counts). Run it with `./menu < /dev/null` to see end-of-input handling: it says goodbye and exits 0.
+
+*Rules note:* the menu's modifier line is fixed text (STR 10 → 0 under the book's simplified rule). Chapter 10 computes it from data.
+
+**Limits, on purpose:** one-character choices only, no number input yet. Chapter 10 adds real parsing and validation.
+
+## 6.7 Guided exercises
+
+1. In `sumloop.asm`, make the loop add only the first three scores. Predict the result (10 + 12 + 14) before running.
+2. Rewrite `sumloop` to count **down** with `dec`/`jnz` and no `cmp`. Hint: with `ecx` starting at 6, the last score is at `[scores + rcx - 1]`.
+3. In GDB, put a breakpoint inside the menu's `.discard` loop and type `ab` plus Enter. How many times does it run? Why?
+
+## 6.8 Independent challenges
+
+1. Modify `sumloop` to find the **highest** score instead of the total. Write down the invariant first ("at `.next`, `eax` holds the largest of the first `ecx` scores").
+2. Add option `3` to the menu that prints a message, and make capital `Q` also quit.
+
+## 6.9 Broken program
+
+[`debugging/broken/06-off-by-one/`](../../debugging/broken/06-off-by-one/) should exit with 71 (the total) but does not. In GDB, find the iteration that does not belong, and the value it adds. Write the root-cause explanation and say which data it read and why that data was there.
+
+## 6.10 Documentation exercise
+
+Run `man 2 read` and find: (a) what the return value means, (b) what `EAGAIN` and `EINTR` are, and (c) why it is allowed to return *fewer* bytes than requested. Note that `man 2 read` describes the C library's wrapper, whose behavior matches the raw system call except that errors come back as `-1` plus a code instead of a negative `rax`. (You will use manual pages seriously in Chapter 18.)
+
+## 6.11 Summary
+
+- A loop is a backward jump under a condition: initialize, body, update, test.
+- An invariant describes what is true at the top of every iteration; check loops by their first and last iteration.
+- `dec`/`jnz` is the idiom for counting down.
+- Every interactive program has a main loop: show, read, handle, repeat.
+- `read` returns the byte count; zero means end of input and must be handled.
+- `syscall` clobbers `rax`, `rcx`, and `r11`.
+
+## 6.12 Transfer
+
+`for`, `while`, and `do … while` in other languages all compile to this: a label, a body, a compare, and a conditional jump back. Python's `for x in list` hides the index, but the machine still has one. The main loop reappears as `while (true) { … }` in C servers, `loop {}` in Rust, and the event loops of GUI toolkits and JavaScript runtimes.
+
+**OSE milestone:** menu skeleton with a main loop (first part of Checkpoint B).
