@@ -1,0 +1,204 @@
+# Chapter 7 — Arrays and Memory Layout
+
+**Prerequisites:** Chapter 6 (loops, `[label + rcx]` indexing previewed).
+
+**By the end of this chapter you can:**
+- Declare arrays of bytes, words, doublewords, and quadwords, and say where each element lives.
+- Compute an element's address as *base + index × element size*.
+- Use scaled addressing (`[base + index*4]`) and `lea`.
+- Add a bounds check, and explain why the hardware will not.
+- Use a lookup table indexed by a value (OSE: modifiers for all six ability scores).
+
+## 7.1 What is an array?
+
+An **array** is a row of elements of the *same size* stored one after another in memory. There is no gap, no label per element, and no record of how many there are. The program must know where the array starts and how big each element is.
+
+```text
+address:   0x402000   0x402001   0x402002        element size = 1 byte
+          +----------+----------+----------+
+bytes:    |    10    |    20    |    30    |
+          +----------+----------+----------+
+           [0]        [1]        [2]          index counts from 0
+```
+
+The element at **index** *i* lives at
+
+> **address = base + i × element size**
+
+where *base* is the address of element 0. That one formula is all arrays are. Indexes start at 0 because index 0 is *zero elements past the base*.
+
+## 7.2 Declaring arrays
+
+> **Look it up.** `db`, `dw`, `dd`, `dq`: [NASM 3.2.1, Dx: Declaring Initialized Data](https://www.nasm.us/doc/nasm03.html#section-3.2.1). `times`: [NASM 3.2.5, TIMES](https://www.nasm.us/doc/nasm03.html#section-3.2.5). `$` and arithmetic in constants: [NASM 3.5, Expressions](https://www.nasm.us/doc/nasm03.html#section-3.5).
+
+| Directive | Element size | Name |
+|---|---|---|
+| `db` | 1 byte | byte |
+| `dw` | 2 bytes | word |
+| `dd` | 4 bytes | doubleword |
+| `dq` | 8 bytes | quadword |
+
+```nasm
+bytes:  db 10, 20, 30
+words:  dw 1000, 2000, 3000
+dwords: dd 100000, 200000, 300000
+qwords: dq 5000000000, 6000000000, 7000000000
+```
+
+`times N db 0` repeats a definition *N* times, which is handy for tables. NASM can count elements for you: after a `dd` array, `($ - dwords) / 4` is the number of 4-byte elements (`$` means "the current position"). Prefer that to a typed-in number, because a typed number goes stale when the array changes (Chapter 2's lesson, again).
+
+## 7.3 Addressing with an index
+
+> **Look it up.** Intel SDM Vol. 1, §3.7.5 *Specifying an Offset* ([Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200)): displacement, base, index, and scale. NASM syntax for it: [NASM 3.3, Effective Addresses](https://www.nasm.us/doc/nasm03.html#section-3.3).
+
+Chapter 6 used `[scores + rcx]` for one-byte elements. For bigger elements, the CPU can **multiply the index for you**, by 1, 2, 4, or 8:
+
+```nasm
+add   eax, [dwords + rcx*4]     ; the 4-byte element at index rcx
+add   rbx, [qwords + rcx*8]     ; the 8-byte element at index rcx
+```
+
+The general form is `[base + index*scale + displacement]`, where any part may be left out. The scale must be 1, 2, 4, or 8; there is no `*3`. Both the base and index are 64-bit registers (so `rcx`, not `ecx`).
+
+### `lea`: compute an address without reading memory
+
+> **Look it up.** Intel SDM Vol. 2: [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) entry *LEA—Load Effective Address*.
+
+`lea` ("load effective address") performs the address arithmetic of a memory operand but **does not read memory**. It stores the computed *address* in a register:
+
+```nasm
+lea   r15, [names + r12*4]      ; r15 = names + r12 * 4  (an address)
+mov   eax, [names + r12*4]      ; eax = the 4 bytes AT that address
+```
+
+Because it is just arithmetic, `lea` is also used for small multiplications: `lea r15, [r12 + r12*2]` computes `r12 × 3` (that is, `r12 + 2·r12`), which a scale cannot do. It changes no flags.
+
+## 7.4 Observe: arrays of different sizes
+
+File: [`arrays.asm`](arrays.asm). It sums a `dd` array and a `dq` array with scaled indexing:
+
+```nasm
+.next:
+    add   eax, [dwords + rcx*4]
+    add   rbx, [qwords + rcx*8]
+    inc   ecx
+    cmp   ecx, count
+    jb    .next
+```
+
+Stop just before the exit (`break` on the `mov edi, ecx` line) and look:
+
+```console
+(gdb) p $eax
+$1 = 600000
+(gdb) p $rbx
+$2 = 18000000000
+(gdb) x/3xb &bytes
+0x402000 <bytes>:	0x0a	0x14	0x1e
+(gdb) x/3dh &words
+0x402003 <words>:	1000	2000	3000
+(gdb) x/3dw &dwords
+0x402009 <dwords>:	100000	200000	300000
+(gdb) x/3dg &qwords
+0x402015 <qwords>:	5000000000	6000000000
+0x402025:	7000000000
+```
+
+`x/3dw` means "3 values, decimal, **w**ord-sized (GDB's word is 4 bytes)"; `h` is 2 bytes, `g` ("giant") is 8. (See [Examining Memory](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Memory.html).) Check the formula: `qwords` is at `0x402015`; the third element is at `0x402015 + 2×8 = 0x402025`. ✔
+
+**Notice the addresses.** `words` starts at `0x402003`, an odd address, because NASM placed each array right after the previous one with no padding. The CPU can handle that, but it is better to keep data **aligned** (a 4-byte value at an address divisible by 4, and so on). Chapter 12 explains alignment, and the Intel manual defines it in Vol. 1, §4.1.1 *Alignment of Words, Doublewords, Quadwords, and Double Quadwords*.
+
+## 7.5 Bounds: nothing checks for you
+
+The hardware has no idea where an array ends. `[dwords + rcx*4]` happily reads whatever is at that address, whether it belongs to the array or not (you saw this in Chapter 2 and in Chapter 6's off-by-one). Checking is the program's job, and it costs a `cmp` and a jump.
+
+A neat trick checks **both ends of a range with one unsigned comparison**. To test `3 ≤ score ≤ 18`, subtract the lower bound, then test unsigned:
+
+```nasm
+sub   eax, 3            ; eax = score - 3
+cmp   eax, 18 - 3
+ja    .bad_score        ; unsigned "above"
+```
+
+If `score` was below 3, then `score - 3` is negative, which as an unsigned number is huge (Chapter 3), so `ja` catches it too.
+
+## 7.6 OSE milestone: all six abilities
+
+File: [`projects/ose-character-manager/ch07-abilities/abilities.asm`](../../projects/ose-character-manager/ch07-abilities/abilities.asm)
+
+> **Simplified rule** (this book's own, not the OSE table): 3–8 → −1, 9–12 → 0, 13–18 → +1.
+
+The program stores the six scores as a byte array, and uses a **lookup table** instead of the Chapter 5 chain of comparisons. The table holds one entry for each possible score, 3 through 18, saying which message to show:
+
+```nasm
+scores:   db 10, 12, 14, 9, 15, 11                      ; STR INT WIS DEX CON CHA
+names:    db "STR ", "INT ", "WIS ", "DEX ", "CON ", "CHA "   ; 4 bytes each
+
+modifier_index:
+    times 6 db 0                            ; scores 3..8   -> text 0
+    times 4 db 1                            ; scores 9..12  -> text 1
+    times 6 db 2                            ; scores 13..18 -> text 2
+modifier_text: db "-1", " 0", "+1"          ; 2 bytes each
+```
+
+For each ability the loop does: load the score, convert to a table index (`score - 3`), bounds-check, look up which text, and print `name`, `modifier `, `text`, newline:
+
+```nasm
+    movzx eax, byte [scores + r12]          ; eax = scores[i]
+    sub   eax, MIN_SCORE                    ; table index
+    cmp   eax, MAX_SCORE - MIN_SCORE
+    ja    .bad_score                        ; one unsigned compare checks both ends
+    movzx r13d, byte [modifier_index + rax] ; 0, 1, or 2
+    lea   r14, [modifier_text + r13*2]      ; address of that 2-byte text
+    lea   r15, [names + r12*4]              ; address of this ability's name
+```
+
+```console
+$ make && ./abilities
+STR modifier  0
+INT modifier  0
+WIS modifier +1
+DEX modifier  0
+CON modifier +1
+CHA modifier  0
+```
+
+I tested the boundary scores too: with scores `3, 8, 9, 12, 13, 18` the output is `-1, -1, 0, 0, +1, +1`, and a score of 19 or 2 prints `Score out of range 3..18` and exits with status 1.
+
+Two details worth noticing:
+
+- **The loop counter is in `r12`, not `rcx`.** Every `syscall` destroys `rcx` (Chapter 6), and this loop makes several `write` calls each time round.
+- **Index names.** The source defines `ABIL_STR equ 0`, `ABIL_INT equ 1`, and so on, so code can say *which* ability it means. They need the `ABIL_` prefix: when I first named them plain `STR` and `INT`, NASM refused with `comma, colon, decorator or end of line expected after operand`, because `str` and `int` are x86 *instruction names*. A name that matches an instruction (or a register) is not available to you; the Intel manual lists the instructions.
+
+## 7.7 Guided exercises
+
+1. In `arrays.asm`, add a fourth element to **`dwords` only** (`400000`) and change `count` to 4. Predict `eax`, then predict `rbx`, then check both in GDB. One of them is wrong. Which, and why? (Hint: what does the `qwords` loop read on its fourth pass?)
+2. Fix exercise 1 properly: give each array its own length with `($ - label) / size` and a separate loop for each.
+3. In GDB, compute by hand the address of `qwords[2]` from `&qwords`, then confirm with `x/dg`.
+4. In `abilities.asm`, change the names to three bytes with no padding (`"STR", "INT", …`). A scale of 3 does not exist, so compute `index × 3` with `lea`, and print the 3-byte name.
+
+## 7.8 Independent challenge
+
+Make `abilities` print the six abilities in **reverse order** (CHA first). Count down with `dec`/`jnz`, and think about what `r12 - 1` means as an index.
+
+## 7.9 Broken program
+
+[`debugging/broken/07-forgot-base/`](../../debugging/broken/07-forgot-base/) prints `+1` for STR 10 and INT 12. Both should be `0`. Use GDB to dump the lookup table (`x/16db &modifier_index`) and work out which entry the program is reading. Then find a score that makes the program read *outside* the table, and say what it prints.
+
+## 7.10 Documentation exercise
+
+Read Intel SDM Vol. 1, §3.7.5 *Specifying an Offset*. List the four components of an address computation, and the legal values of the scale factor. Then read the *LEA* entry in Vol. 2 and find what it says about the flags.
+
+## 7.11 Summary
+
+- An array is same-size elements back to back; element *i* is at *base + i × size*.
+- `db/dw/dd/dq` declare 1-, 2-, 4-, 8-byte elements; `times` repeats; `$` lets the assembler count.
+- `[base + index*scale]` multiplies by 1, 2, 4, or 8 for free; `lea` computes an address without loading.
+- Nothing stops you indexing past the end. Check bounds yourself, and use one unsigned compare for a two-sided range.
+- A lookup table replaces a chain of comparisons with one memory read.
+
+## 7.12 Transfer
+
+In C, `a[i]` is defined as `*(a + i)`: exactly *base + i × size*. C does not check bounds, so writing past the end of an array is the classic buffer overflow. Rust and Python check every index and stop the program (or raise an error) instead; the cost is the `cmp` and `ja` you just wrote, hidden inside the language. Python's `list` stores *addresses* of its elements, not the values themselves, so the elements need not all be the same size.
+
+**OSE milestone:** the six ability scores as an array, with modifiers through a lookup table.

@@ -30,3 +30,8 @@ $ nasm -f elf64 -g -F dwarf ex2-exit-42.asm -o ex.o && ld -o ex ex.o && ./ex; ec
 | ch06 ex3 | `.discard` runs **2** times for the line `ab`: `b`, then the newline, are discarded (`a` is the choice). Verified in GDB: with input `ab`, `q` the breakpoint is hit 3 times in total, because the `q` line's newline adds one more pass. |
 | ch06 challenge 1 | highest score → exit 15 |
 | ch06 challenge 2 | option `3` prints the total; `Q` quits (verified with piped input) |
+| ch07 ex1 | `eax` = 1000000 (correct), but `rbx` = 26589934636 instead of 18000000000: the qword loop's fourth pass reads 8 bytes *past the end of `qwords`* and adds them (here `0x20000002c`). The value depends on the file layout, so yours may differ; the point is that nothing stops the read. |
+| ch07 ex2 | with separate lengths and four elements each: `eax` = 1000000, `rbx` = 26000000000 |
+| ch07 ex3 | `&qwords` = `0x402015` in our build; `+16` = `0x402025` holds 7000000000 |
+| ch07 ex4 | `lea r15,[r12+r12*2]` then `lea r15,[names+r15]`; prints the same six lines |
+| ch07 challenge | reverse order: `CHA CON DEX WIS INT STR` |
