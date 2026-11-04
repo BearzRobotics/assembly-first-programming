@@ -90,7 +90,7 @@ _start:
     movzx eax, byte [scores]        ; eax = 10
     movzx ebx, byte [scores + 1]
     add   eax, ebx                  ; eax = 22
-    ...                             ; (three more adds, see file)
+    ...                             ; (four more loads and adds, see file)
     mov   ecx, 6                    ; divisor
     xor   edx, edx                  ; edx = 0
     div   ecx                       ; eax = quotient, edx = remainder
@@ -153,7 +153,7 @@ Everything is typed in by hand (the character is invented for this book). Over t
 1. Change the scores in `scores.asm` so the average is 13 (try 12, 13, 14, 15, 12, 12, and check). Predict the remainder first.
 2. Replace `add eax, ebx` with `sub` somewhere. Predict the new exit status, then run.
 3. Use `imul` to compute double the strength score and report it as the exit status. (Look up `imul` operand forms: `imul eax, ebx` is enough.)
-4. In GDB, after `movzx eax, byte [scores]`, run `p/x $rax`. Then run `mov al, 0xFF` as a new instruction in the program just before it and see what `rax` shows after each; explain the difference in the upper bits.
+4. In a scratch program, run `mov rax, -1`, then `mov eax, 5`, then `p/x $rax` in GDB. Repeat with `mov ax, 5` instead of `mov eax, 5`. Explain why the two results differ (see §4.1).
 
 ## 4.8 Independent challenge
 
