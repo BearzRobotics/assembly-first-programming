@@ -60,6 +60,16 @@ rdrand (a CPU instruction), three 32-bit values:
 
 Every run prints different numbers. (Yours will, too; I ran it more than once and they differed.)
 
+The character manager asks for its seed in exactly one call at startup, and `strace` shows it (your bytes will differ; the `8` and the `0` will not):
+
+```console
+$ printf 'q\n' | strace -e trace=getrandom ./character
+getrandom("\x62\xb4\xe9\x5e\x4b\x32\x1d\xca", 8, 0) = 8
++++ exited with 0 +++
+```
+
+There it is: 8 bytes requested, flags 0, 8 returned. Every number after that comes from the generator: the program never asks the system for randomness again.
+
 **`rdrand` is not like other instructions: it can fail.** The Intel manual says the carry flag tells you: `CF = 1` means the register holds a valid random value; `CF = 0` means no value was available, so "software … is expected to loop and retry", and "a retry limit should be employed to prevent a hard failure". The program above does exactly that. This is the Chapter 5 flags idea again, but now the flag reports success or failure of the *instruction*.
 
 Two warnings. First, not every CPU (and not every virtual machine) has `rdrand`; the program must check `CPUID.01H:ECX.RDRAND[30]` first. The demo skips that check because the CPU it was written on has the instruction. On a CPU without it, executing `rdrand` crashes the program with an "illegal instruction" error. (The `cpuid` instruction is outside this chapter; the documentation exercise has you find it.) Second, `getrandom` works everywhere on Linux, which is why the OSE manager uses it, and the kernel already mixes in CPU randomness where it exists.

@@ -45,6 +45,17 @@ Notice what the function does **not** do: it never writes more than `capacity` b
 
 It returns *two* values, `rax` and `edx`. The System V ABI allows this: `rax` is the first return register and `rdx` the second (Chapter 9, Figure 3.4 in the psABI). Compilers use that for functions that return two 64-bit values.
 
+You can *see* this from outside with `strace` (Chapter 2 §2.8). Here is the Checkpoint C program receiving the two input lines `q` and Enter; each byte is its own `read`:
+
+```console
+$ printf 'q\n' | strace -e trace=read ./character
+read(0, "q", 1)                         = 1
+read(0, "\n", 1)                        = 1
++++ exited with 0 +++
+```
+
+(Appendix E §E.6 lists the options; `-e trace=read` limits the output to `read` calls.)
+
 File: [`readline.asm`](readline.asm) asks for a name with a 16-byte buffer:
 
 ```console

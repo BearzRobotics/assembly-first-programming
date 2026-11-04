@@ -37,7 +37,7 @@ A successful reader can:
 
 - Linux x86-64 as the main environment; WSL as the recommended Windows route; a virtual machine for everything else: VirtualBox (Intel Macs, or any x86-64 host that prefers a VM) and UTM/QEMU x86-64 *system* emulation for Apple Silicon and other ARM computers (full emulated environment, not user-mode emulation).
 - NASM with Intel syntax; simple, self-contained GNU Makefiles.
-- Linux command-line tools, binutils, GDB, GCC or Clang for C interop/compiler inspection, manual pages, and official technical references.
+- Linux command-line tools, binutils, GDB (and LLDB as an alternative), `strace` and `ltrace` for observing system and library calls, GCC or Clang for C interop/compiler inspection, manual pages, and official technical references.
 - C FFI in both directions, compiler output inspection, optional linker-map/assembler-listing analysis, and an optional native Windows CLI interoperability project.
 - An evolving CLI Old-School Essentials (OSE) character sheet/manager.
 - Progressive challenges, documentation-reading tasks, and deliberately introduced bugs.

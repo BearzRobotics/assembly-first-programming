@@ -1,6 +1,6 @@
 # Appendix E — Debugger and Tools Cheat Sheet
 
-Commands for **GDB** and **LLDB**, and for the build and inspection tools used in this book. [Chapters 2, 6, 9, 17, 19, and 20]
+Commands for **GDB** and **LLDB**, and for the build and inspection tools used in this book. [Chapters 2, 6, 9, 10, 11, 17, 19, and 20]
 
 **How it was checked.** I ran every command in these tables, in batch mode, against a small assembly program (a few instructions, a call, a data label, and a system call), with GDB 17.1, LLDB 21.1.8, NASM 3.01, GNU binutils 2.46, GCC 15.2, and Clang 21.1.8. Where a command misbehaves for assembly programs, the table says so.
 
@@ -224,3 +224,80 @@ Read it with Appendix C: the arguments arrive in `edi` and `esi` (the 1st and 2n
 | `gcc -c -O2 file.c` then `objdump -d -M intel file.o` | the machine code the compiler actually made: `8d 04 37  lea eax,[rdi+rsi*1]` |
 
 Compiler output depends on the compiler version and flags (Chapter 20).
+
+## E.6 Tracing: `strace`, `ltrace`, and GDB's `catch syscall`
+
+Three tools answer three different questions about a running program. [Chapters 2, 10, 11, 16, 17, and 20]
+
+| Question | Tool |
+|---|---|
+| What did my program ask the **kernel** to do? | `strace` (system calls) |
+| What **library functions** did it call? | `ltrace` (works on dynamically linked programs only) |
+| Why did *this instruction* behave this way? | GDB (§E.1) |
+
+> **Look it up.** `man 1 strace` ([strace project](https://strace.io/)), `man 1 ltrace`; GDB manual, *Catchpoints*.
+
+Tested with strace 6.19, ltrace 0.7.91, and GDB 17.1.
+
+### strace
+
+| Command | Does |
+|---|---|
+| `strace ./prog` | print every system call, its arguments, and its result (to **standard error**) |
+| `strace -o out.txt ./prog` | write the trace to a file, so it does not mix with the program's own output |
+| `strace -e trace=read ./prog` | show only some calls; `-e trace=read,write` for several; `-e trace=!write` for all *except* `write` |
+| `strace -c ./prog` | do not list the calls; print a **summary table** (calls, errors, time per call) |
+| `strace -s 200 ./prog` | show up to 200 bytes of each string (the default is 32, after which strace prints `...`) |
+| `printf 'q\n' \| strace -e trace=read ./prog` | trace a program that reads standard input |
+
+A trace line is `name(arguments) = result`. Examples from this book's programs:
+
+```text
+write(1, "Hello, world!\n", 14)         = 14                          the hello program
+exit(0)                                 = ?                          exit never returns: "?"
+read(0, "q", 1)                         = 1                          the menu reads ONE byte per call
+getrandom("\x62\xb4\xe9\x5e\x4b\x32\x1d\xca", 8, 0) = 8          the seed (bytes differ each run)
+open("/no/such/file", O_RDONLY)         = -1 ENOENT (No such file or directory)
+read(99, 0x7fff1f4e54b0, 1)             = -1 EBADF (Bad file descriptor)
+[ Process PID=113816 runs in 32 bit mode. ]                          a program that uses int 0x80
+```
+
+Things to know:
+
+- **Errors are decoded.** The raw kernel result is `-errno` in `rax` (`-2` for `ENOENT`; Appendix D §D.4); `strace` shows the C-style `-1 ENOENT (message)`.
+- **Your own programs make only the calls you wrote**; the `hello` program above makes three (`execve`, `write`, `exit`). A six-line C program that calls `printf` made 35 calls (memory setup, loading libraries, and so on) before and around its one `write`.
+- **A summary of a whole session:** `printf '1\n2\n3\nabc\nq\n' | strace -c ./character` printed, for example, 52 `write` calls, 14 `read` calls, and 1 each of `execve` and `getrandom`.
+- **Mode message:** `[ Process PID=... runs in 32 bit mode. ]` means the program is a 32-bit program, or (a classic bug) a 64-bit program that is calling the kernel with `int 0x80` (Appendix C §C.8).
+
+### ltrace
+
+`ltrace ./prog` prints the **library** calls of a dynamically linked program, with arguments and results. It cannot trace this book's assembly programs, which are linked statically with no libraries:
+
+```console
+$ ltrace ./hello
+Couldn't find .dynsym or .dynstr in "/proc/.../exe"
+```
+
+It is for Chapter 20, where C and assembly call each other. For a small C program that calls `strlen` and `printf`:
+
+```console
+$ ltrace ./greet
+strlen("Brannoc")                                = 7
+printf("Hello, %s! (%zu letters)\n", "Brannoc", 7) = 28
+Hello, Brannoc! (7 letters)
++++ exited (status 0) +++
+```
+
+Compare with `strace ./greet`, which shows the 35 system calls underneath, including the single `write(1, "Hello, Brannoc! (7 letters)\n", 28)` that `printf` finally made.
+
+### GDB: stop at system calls
+
+| Command | Does |
+|---|---|
+| `catch syscall write` | stop when the program makes a `write` call (and again when it returns) |
+| `catch syscall 1` | the same, by number (`write` is 1) |
+| `catch syscall` | stop at **every** system call |
+| `p $orig_rax` | the number of the call you are stopped at (`1` for `write`); the arguments are still in `rdi`, `rsi`, `rdx`, ... |
+| `info breakpoints` | lists catchpoints, with `delete N` to remove them |
+
+For `hello`, `catch syscall write` then `run` stops with `Catchpoint 1 (call to syscall write)`, `p $orig_rax` prints `1`, and `p/d $rdx` prints `14`; `continue` stops again with `(returned from syscall write)`.

@@ -55,6 +55,7 @@ Every chapter points to authoritative sources the **first time** it uses somethi
 ## Debugger and binary tools
 
 - [GDB manual](https://sourceware.org/gdb/current/onlinedocs/gdb.html): [Starting](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Starting.html), [Breakpoints](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Set-Breaks.html), [Continuing and Stepping](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Continuing-and-Stepping.html), [Registers](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Registers.html), [Examining Memory](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Memory.html), [Output Formats](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Output-Formats.html)
+- **strace:** [strace.io](https://strace.io/) and `man 1 strace`; **ltrace:** `man 1 ltrace` (Appendix E §E.6)
 - [GNU Binutils](https://sourceware.org/binutils/docs/binutils/): [objdump](https://sourceware.org/binutils/docs/binutils/objdump.html), [readelf](https://sourceware.org/binutils/docs/binutils/readelf.html)
 - [GNU Make manual](https://www.gnu.org/software/make/manual/) ⚠
 

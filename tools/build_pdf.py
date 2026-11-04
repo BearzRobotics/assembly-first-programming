@@ -58,6 +58,7 @@ h2 { font-size: 13.5pt; margin: 1.5em 0 0.4em; color: #2b4c7e; break-after: avoi
 h3 { font-size: 11.5pt; margin: 1.2em 0 0.3em; break-after: avoid; }
 h4 { font-size: 10.5pt; margin: 1em 0 0.2em; break-after: avoid; }
 p { margin: 0.5em 0; orphans: 3; widows: 3; }
+p:has(+ table), p:has(+ pre), p:has(+ blockquote) { break-after: avoid; }   /* keep a lead-in line with what it introduces */
 ul, ol { margin: 0.4em 0 0.5em 0; padding-left: 1.5em; }
 li { margin: 0.15em 0; }
 a { color: #1d4f9c; text-decoration: none; }

@@ -1,9 +1,17 @@
-TOOLS := nasm make ld gdb gcc clang objdump readelf nm qemu-system-x86_64 google-chrome pdftotext
+CORE  := nasm make ld gdb gcc strace git objdump readelf nm
+LATER := lldb clang ltrace qemu-system-x86_64
+PDF   := google-chrome pdftotext
 
+# Which tools are installed? "core" is needed from Chapter 2; "later" is optional or needed in later chapters;
+# "pdf" is only for `make pdf`. See appendices/A-linux-wsl-setup.md (section A.4) for the install commands.
 .PHONY: check-tools
 check-tools:
-	@for t in $(TOOLS); do \
-	  if command -v $$t >/dev/null; then echo "ok       $$t"; else echo "MISSING  $$t"; fi; \
+	@for group in CORE LATER PDF; do \
+	  case $$group in CORE) list="$(CORE)"; title="core (Chapters 1-19)";; LATER) list="$(LATER)"; title="optional / later";; PDF) list="$(PDF)"; title="only for make pdf";; esac; \
+	  echo "$$title"; \
+	  for t in $$list; do \
+	    if command -v $$t >/dev/null; then echo "  ok       $$t"; else echo "  MISSING  $$t"; fi; \
+	  done; \
 	done
 
 # Check that every URL in the chapters and reference/ responds (some sites block scripts: see reference/resources.md)

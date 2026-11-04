@@ -60,11 +60,11 @@ Whichever you choose, finish by opening a terminal in the new Linux and running 
 
 ### Install the tools
 
-You need `nasm` (assembler), `ld` (linker, part of `binutils`), `make`, `gdb` (debugger), and `objdump`/`readelf` (inspection tools, also in `binutils`). We also install `gcc` now because later chapters use it. On Ubuntu (including WSL):
+You need `nasm` (assembler), `ld` (linker, part of `binutils`), `make`, `gdb` (debugger), and `objdump`/`readelf` (inspection tools, also in `binutils`). We also install `gcc` now because later chapters use it; `strace`, a tool that shows every system call a program makes (§2.8); and `git`, to download the book's files. On Ubuntu (including WSL):
 
 ```console
 $ sudo apt update
-$ sudo apt install nasm make binutils gdb gcc
+$ sudo apt install nasm make binutils gdb gcc strace git
 ```
 
 `sudo` runs a command as the administrator and asks for the password you created. Check that everything is there:
@@ -73,9 +73,10 @@ $ sudo apt install nasm make binutils gdb gcc
 $ nasm -v
 $ ld --version | head -1
 $ gdb --version | head -1
+$ strace -V | head -1
 ```
 
-Version numbers will differ from ours. This book was tested with NASM 3.01, GNU binutils 2.46, GDB 17.1, GCC 15.2, and Make 4.4.1 on Ubuntu 26.04. Older versions mostly work, but exact output (and a few warnings) can differ. From the repository root, `make check-tools` lists any tool that is missing; `clang`, `qemu-system-x86_64`, and `pandoc` are not needed until later.
+Version numbers will differ from ours. This book was tested with NASM 3.01, GNU binutils 2.46, GDB 17.1, GCC 15.2, strace 6.19, and Make 4.4.1 on Ubuntu 26.04. Older versions mostly work, but exact output (and a few warnings) can differ. From the repository root, `make check-tools` lists any tool that is missing. A few more are optional or are needed only later: `lldb` (a second debugger, Appendix E §E.2), `clang` and `ltrace` (Chapter 20), and `qemu-system-x86` (Part V). Appendix A §A.4 has one command that installs everything at once.
 
 > **Look it up.** Each tool documents itself: `man nasm`, `man ld`, `info make`, `man objdump`. Online: [NASM manual](https://www.nasm.us/doc/), [GNU Make manual](https://www.gnu.org/software/make/manual/), [GDB manual](https://sourceware.org/gdb/current/onlinedocs/gdb.html), [GNU Binutils](https://sourceware.org/binutils/docs/binutils/). All of these are collected in [`reference/resources.md`](../../reference/resources.md).
 
@@ -212,7 +213,7 @@ Make the program print two lines, "Hello" and "World", using two separate `write
 
 Build it, run it through `od -c` (which shows every byte), and write a short root-cause explanation: *which line is wrong, and why does the extra output appear?* Do not just fix it; say why it behaved that way.
 
-**A second broken program, for anyone who knows 32-bit assembly:** [`debugging/broken/02-int80-wrong-table/`](../../debugging/broken/02-int80-wrong-table/) is a 64-bit program that should print the greeting and exit with status 3. It prints nothing and exits with status 0. Find out why (hint: compare the system call numbers in `unistd_32.h` and `unistd_64.h`, and use GDB to see *where* the program ends).
+**A second broken program, for anyone who knows 32-bit assembly:** [`debugging/broken/02-int80-wrong-table/`](../../debugging/broken/02-int80-wrong-table/) is a 64-bit program that should print the greeting and exit with status 3. It prints nothing and exits with status 0. Find out why (hint: run it under `strace` (§2.8) and look at the first lines; then compare the system call numbers in `unistd_32.h` and `unistd_64.h`, and use GDB to see *where* the program ends).
 
 ## 2.8 GDB first steps
 
@@ -288,6 +289,43 @@ The greeting appears when the kernel runs `write`. Type `quit` to leave.
 | `quit` | exit GDB |
 
 > **Syntax note.** GDB prints disassembly in AT&T syntax by default (for example `add %al,(%rax)`). Run `set disassembly-flavor intel` to match this book. We return to the two syntaxes in Chapter 20.
+
+### Watching the system calls with `strace`
+
+GDB shows you *instructions*. Sometimes the question is simpler: *what did my program ask the kernel to do?* The tool **`strace`** runs a program and prints every system call it makes, with the arguments and the result:
+
+```console
+$ strace -o trace.txt ./hello
+Hello, world!
+$ cat trace.txt
+execve("./hello", ["./hello"], 0x7fff3bc48ce0 /* 45 vars */) = 0
+write(1, "Hello, world!\n", 14)         = 14
+exit(0)                                 = ?
++++ exited with 0 +++
+```
+
+Read each line as `name(arguments) = result`:
+
+- `execve(...)` is the shell asking the kernel to start your program (Chapter 1); the number in it varies.
+- `write(1, "Hello, world!\n", 14) = 14` is **your** `write`: file descriptor 1, the bytes, and a count of 14. It returned 14, the number of bytes written. This is exactly the `rax = 1`, `rdi = 1`, `rdx = 14` that you set up by hand.
+- `exit(0) = ?` is your `exit`. The result is `?` because the call never returns.
+
+Two practical points. `strace` prints to **standard error**, so its lines can get mixed in with the program's own output; `-o trace.txt` writes the trace to a file instead. And your program made *exactly three* calls: only the ones you wrote. A program written in C makes dozens before it even does its work: a six-line C program that calls `printf` made 35 system calls when I tried it, because the C runtime starts up first (memory, libraries, and so on).
+
+`strace` also decodes failures. A call that fails returns `-1` with the error's name, such as `open("/no/such/file", O_RDONLY) = -1 ENOENT (No such file or directory)` (the raw value in `rax` is `-2`; Appendix D §D.4). And for the 32-bit program from the previous section, it announces the mode:
+
+```console
+$ strace -o trace.txt ./hello32
+$ cat trace.txt
+execve("./hello32", ["./hello32"], 0x7ffe4a25a120 /* 45 vars */) = 0
+[ Process PID=113807 runs in 32 bit mode. ]
+write(1, "Hello, world!\n", 14)         = 14
+...
+```
+
+That one line is the answer to the second broken program in §2.7: run `strace` on it and you will see the mode message and an `exit(0)` with **no `write` at all**.
+
+> **Look it up.** `man 1 strace` ([strace project](https://strace.io/)). Options and examples are in the cheat sheet, Appendix E §E.6. (A debugger can do part of the same job: GDB's `catch syscall write` stops at each `write`; also in §E.6.)
 
 ## 2.9 Documentation exercise
 

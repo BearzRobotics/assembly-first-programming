@@ -101,12 +101,40 @@ Ubuntu publishes images for several processor types. For the book you need the *
 
 ## A.4 Install the tools
 
+**The core tools** (everything you need for Chapters 1 to 19):
+
 ```console
 $ sudo apt update
-$ sudo apt install nasm make binutils gdb gcc
+$ sudo apt install nasm make binutils gdb gcc strace git
 ```
 
-Later chapters add `clang` (Chapter 20) and `qemu-system-x86` (Part V). To build the book as a PDF (`make pdf`) you also need Google Chrome or Chromium, `poppler-utils` (for `pdftotext`), and the Python packages `markdown-it-py` and `pygments` (Ubuntu: `sudo apt install poppler-utils python3-markdown-it python3-pygments`). Install them when you need them. From the repository root, `make check-tools` reports what is present.
+| Package | What it is for | First used |
+|---|---|---|
+| `nasm` | the assembler | Chapter 2 |
+| `make` | runs the build commands | Chapter 2 |
+| `binutils` | `ld` (linker), `objdump`, `readelf`, `nm` | Chapter 2 |
+| `gdb` | the debugger | Chapter 2 |
+| `gcc` | a C compiler (also the linker driver in Chapter 20) | Chapter 20, installed now for convenience |
+| `strace` | shows a program's system calls | Chapter 2 §2.8 |
+| `git` | downloads the book's repository | now |
+
+**Optional and later:**
+
+| Package | What it is for | When |
+|---|---|---|
+| `lldb` | a second debugger (Appendix E §E.2) | optional; any time |
+| `clang` | a second C compiler (Chapter 20) | Chapter 20 |
+| `ltrace` | shows a program's library calls (Appendix E §E.6) | Chapter 20 |
+| `qemu-system-x86` | runs the BIOS and UEFI programs and the RISC-V programs | Part V |
+| `poppler-utils`, `python3-markdown-it`, `python3-pygments`, and Google Chrome or Chromium | build the book as a PDF (`make pdf`) | only if you build the PDF |
+
+**Everything at once** (Google Chrome or Chromium is a separate download):
+
+```console
+$ sudo apt install nasm make binutils gdb lldb gcc clang strace ltrace git qemu-system-x86 poppler-utils python3-markdown-it python3-pygments
+```
+
+I checked that every package name in these commands exists on Ubuntu 26.04 (with a simulated install, `apt-get -s install ...`). On a different distribution the names, and the versions you get, may differ. From the repository root, `make check-tools` reports what is present.
 
 ## A.5 Tested versions
 
@@ -121,6 +149,9 @@ The book's examples and every captured output were produced on:
 | GCC | 15.2.0 |
 | Clang | 21.1.8 |
 | GNU Make | 4.4.1 |
+| LLDB | 21.1.8 |
+| strace | 6.19 |
+| ltrace | 0.7.91 |
 | QEMU | 10.2.1 |
 
 Differences with other versions are usually cosmetic: disassembly formatting, warning text, or GDB message wording. One specific note: NASM 3.x warns about plain `[label]` memory operands unless `default rel` is set, which is why the examples begin with that line (Chapter 3).
