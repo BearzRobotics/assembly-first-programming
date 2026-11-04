@@ -20,7 +20,7 @@ A beginner-oriented introduction to programming through x86-64 Linux assembly (N
 
 ## Toolchain
 
-Linux x86-64 (WSL is fine): `nasm`, `make`, `ld`, `gdb`, `gcc`, `clang`, `objdump`, `readelf`, `nm`, `qemu-system-x86_64`, `pandoc` (PDF build).
+Linux x86-64 (WSL is fine): `nasm`, `make`, `ld`, `gdb`, `gcc`, `clang`, `objdump`, `readelf`, `nm`, `qemu-system-x86_64`. To build the PDF (`make pdf`): `google-chrome` (or Chromium), `pdftotext` (`poppler-utils`), and the Python packages `markdown-it-py` and `pygments`.
 
 Windows users: set up WSL first; see [appendices/A-linux-wsl-setup.md](appendices/A-linux-wsl-setup.md) and Chapter 2 §2.1.
 

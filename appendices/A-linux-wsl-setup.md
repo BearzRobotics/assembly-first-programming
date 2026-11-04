@@ -42,7 +42,7 @@ $ sudo apt update
 $ sudo apt install nasm make binutils gdb gcc
 ```
 
-Later chapters add `clang` (Chapter 20), `qemu-system-x86` (Part V), and `pandoc` with a LaTeX engine (building the PDF). Install them when you reach them. From the repository root, `make check-tools` reports what is present.
+Later chapters add `clang` (Chapter 20) and `qemu-system-x86` (Part V). To build the book as a PDF (`make pdf`) you also need Google Chrome or Chromium, `poppler-utils` (for `pdftotext`), and the Python packages `markdown-it-py` and `pygments` (Ubuntu: `sudo apt install poppler-utils python3-markdown-it python3-pygments`). Install them when you need them. From the repository root, `make check-tools` reports what is present.
 
 ## A.4 Tested versions
 

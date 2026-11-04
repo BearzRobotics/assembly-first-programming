@@ -4,7 +4,7 @@ Resolutions of the open items in spec.md §13. Items marked **deferred** get dec
 
 | # | Topic | Decision |
 |---|---|---|
-| 1 | Format | Markdown source, PDF output (pandoc). Voice: neutral textbook, friendly tone. |
+| 1 | Format | Markdown source; PDF built by `make pdf` (`tools/build_pdf.py`: markdown-it-py + pygments, printed by headless Chrome). pandoc/LaTeX was the first plan, but those packages were not installable without administrator rights; the Chrome pipeline needs no extra installs here and can be swapped for pandoc later. Voice: neutral textbook, friendly tone. |
 | 2 | Chapter count | Keep 26 chapters; the count can be explained in the intro if needed. |
 | 3 | OSE rules | Simplified rules, labeled as simplified; original character data; no copied tables or text. Check OSE licensing before publishing. |
 | 4 | Save format | INI-style text file (`[section]`, `key=value`). Binary formats are contrasted briefly in Chapter 16. |
