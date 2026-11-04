@@ -1,0 +1,181 @@
+# Chapter 4 — Registers, Memory, and Instructions
+
+**Prerequisites:** Chapters 2–3.
+
+**By the end of this chapter you can:**
+- Name the x86-64 general-purpose registers and their smaller parts.
+- Read an instruction's operands and tell registers, immediates, and memory apart.
+- Load from and store to memory with `mov`, and choose the operand size.
+- Use `add`, `sub`, `inc`, `dec`, `imul`, and `div`.
+- Print a fixed character sheet (OSE Checkpoint A).
+
+## 4.1 General-purpose registers
+
+x86-64 has sixteen 64-bit general-purpose registers. Each can also be used in smaller pieces:
+
+| 64-bit | 32-bit | 16-bit | 8-bit (low) |
+|---|---|---|---|
+| `rax` | `eax` | `ax` | `al` |
+| `rbx` | `ebx` | `bx` | `bl` |
+| `rcx` | `ecx` | `cx` | `cl` |
+| `rdx` | `edx` | `dx` | `dl` |
+| `rsi` | `esi` | `si` | `sil` |
+| `rdi` | `edi` | `di` | `dil` |
+| `rbp` | `ebp` | `bp` | `bpl` |
+| `rsp` | `esp` | `sp` | `spl` |
+| `r8`–`r15` | `r8d`–`r15d` | `r8w`–`r15w` | `r8b`–`r15b` |
+
+Most are interchangeable scratch space, but some have special jobs: `rsp` is the stack pointer (Chapter 9), and the system-call ABI expects particular registers (Chapter 2). A few instructions use particular registers *implicitly*; you will meet one below (`div`).
+
+**Writing to a part:** this has a rule that surprises everyone once.
+
+- Writing a **32-bit** register (`mov eax, 5`) **zeroes the upper 32 bits** of `rax`.
+- Writing a **16- or 8-bit** part (`mov al, 5`) **leaves the rest unchanged**.
+
+That is why compilers and this book prefer `mov eax, 60` to `mov rax, 60`: it is shorter and has the same effect.
+
+## 4.2 Reading an instruction
+
+```nasm
+add   eax, ebx          ; eax = eax + ebx
+mov   ecx, 6            ; ecx = 6
+mov   al, [scores]      ; al = the byte stored at address "scores"
+```
+
+The pattern is `instruction destination, source`. The destination comes first. Operands come in three kinds:
+
+- **Register:** `eax`
+- **Immediate:** a number written in the instruction itself, like `6` or `0x80`
+- **Memory:** an address in square brackets, like `[scores]` or `[scores + 2]`
+
+An instruction may have at most one memory operand. Brackets mean *"the contents at this address"*; no brackets means *the address itself* (or the plain number): `mov rsi, scores` loads an address, `mov al, [scores]` loads a byte from it.
+
+### Operand size
+
+The register (or a size keyword) says how many bytes to move. `mov al, [scores]` moves one byte; `mov eax, [scores]` moves four. When no register fixes the size (for example, storing a constant to memory) you must say it: `mov byte [scores], 12`, `mov dword [x], 7`. NASM keywords are `byte`, `word`, `dword`, and `qword` (1, 2, 4, 8 bytes).
+
+### Loading a small value into a larger register
+
+`movzx` ("move with zero extension") loads a byte (or word) and pads with zeros:
+
+```nasm
+movzx eax, byte [scores]    ; eax = the byte at scores, upper bits zero
+```
+
+Its sibling `movsx` extends the *sign* bit, so that a signed `-1` byte becomes a signed `-1` in 32 bits. Use `movzx` for unsigned data, `movsx` for signed.
+
+## 4.3 Arithmetic
+
+| Instruction | Effect |
+|---|---|
+| `add a, b` | a = a + b |
+| `sub a, b` | a = a − b |
+| `inc a` / `dec a` | a = a ± 1 |
+| `imul a, b` | a = a × b (signed multiply; low half of the result) |
+| `xor a, a` | a = 0 (a short, common way to clear a register) |
+| `div b` | unsigned divide `edx:eax` by `b`; quotient → `eax`, remainder → `edx` |
+
+`div` is unusual. The 32-bit form divides the 64-bit number made of **`edx` (high half) and `eax` (low half)** by its operand. Always clear `edx` first, or `div` will divide a gigantic number and fail (see §4.7).
+
+## 4.4 The program: sum and average
+
+File: [`scores.asm`](scores.asm). It stores six ability scores (original example values) as bytes, adds them, and divides by 6:
+
+```nasm
+section .data
+scores: db 10, 12, 14, 9, 15, 11    ; STR INT WIS DEX CON CHA, one byte each
+
+section .text
+_start:
+    movzx eax, byte [scores]        ; eax = 10
+    movzx ebx, byte [scores + 1]
+    add   eax, ebx                  ; eax = 22
+    ...                             ; (three more adds, see file)
+    mov   ecx, 6                    ; divisor
+    xor   edx, edx                  ; edx = 0
+    div   ecx                       ; eax = quotient, edx = remainder
+    mov   edi, eax                  ; exit status = the average
+    mov   eax, 60
+    syscall
+```
+
+```console
+$ make
+$ ./scores; echo $?
+11
+```
+
+We have no way to print numbers yet (Chapter 8), so the result is reported through the exit status, which `echo $?` shows. This limits us to 0–255, which is fine here.
+
+`[scores + 2]` means "two bytes after the start of `scores`", which is the third score. Chapter 7 generalizes this into array indexing.
+
+## 4.5 Observe: watch it compute
+
+Step through in GDB, with a breakpoint just before the division:
+
+```console
+$ gdb -q ./scores
+(gdb) break 24
+(gdb) run
+(gdb) p $eax
+$1 = 71
+(gdb) stepi
+(gdb) stepi
+(gdb) stepi
+(gdb) p $eax
+$2 = 11
+(gdb) p $edx
+$3 = 5
+```
+
+71 ÷ 6 = 11 remainder 5, with `div` delivering both at once. (If your line numbers differ after edits, use `break` with the label or `info line` to pick the line of `mov ecx, 6`.)
+
+## 4.6 OSE Checkpoint A: a fixed character sheet
+
+File: [`projects/ose-character-manager/checkpoint-a/sheet.asm`](../../projects/ose-character-manager/checkpoint-a/sheet.asm)
+
+The first milestone of the character manager just prints a hard-coded sheet using the `write` call you already know:
+
+```console
+$ make && ./sheet
+=== Character Sheet ===
+Name:  Brannoc Thistledown
+Class: Fighter    Level: 1
+-----------------------
+STR 10   INT 12   WIS 14
+DEX  9   CON 15   CHA 11
+```
+
+Everything is typed in by hand (the character is invented for this book). Over the next chapters the numbers will be stored as data, then computed, then entered by the user. *Rules note:* the scores here are only illustrative; where the book uses Old-School Essentials rules, they are simplified and labeled as such.
+
+## 4.7 Guided exercises
+
+1. Change the scores in `scores.asm` so the average is 13 (try 12, 13, 14, 15, 12, 12, and check). Predict the remainder first.
+2. Replace `add eax, ebx` with `sub` somewhere. Predict the new exit status, then run.
+3. Use `imul` to compute double the strength score and report it as the exit status. (Look up `imul` operand forms: `imul eax, ebx` is enough.)
+4. In GDB, after `movzx eax, byte [scores]`, run `p/x $rax`. Then run `mov al, 0xFF` as a new instruction in the program just before it and see what `rax` shows after each; explain the difference in the upper bits.
+
+## 4.8 Independent challenge
+
+Compute the **remainder** another way: after the `div`, multiply the quotient by 6 using `imul`, subtract that from the total with `sub`, and exit with the result. It must equal what `div` put in `edx` (5). You will need to keep the total somewhere safe before dividing. Which register will you use?
+
+## 4.9 Broken program
+
+[`debugging/broken/04-division/`](../../debugging/broken/04-division/) crashes with `Floating point exception`, although it contains no floating-point numbers. Use GDB to find the instruction that faults and the register values at that moment, then write a root-cause explanation. Hint: the diagnosis is about what `div` uses *implicitly* (§4.3).
+
+## 4.10 Documentation exercise
+
+The authoritative reference for every instruction is the *Intel® 64 and IA-32 Architectures Software Developer's Manual*, Volume 2 (the instruction set reference). Search it for `DIV`, find the table of operand sizes and implicit registers, and confirm what §4.3 says about `edx:eax`. Do not read the whole entry; find that table. (You will practice navigating manuals properly in Chapter 18.)
+
+## 4.11 Summary
+
+- Sixteen 64-bit registers, each with 32-, 16-, and 8-bit parts; 32-bit writes clear the upper half.
+- Instructions are `op destination, source`; operands are registers, immediates, or memory in brackets.
+- Operand size comes from the register or a keyword (`byte`, `word`, `dword`, `qword`).
+- `add`, `sub`, `inc`, `dec`, `imul`, `div` do arithmetic; `div` uses `edx:eax` implicitly.
+
+## 4.12 Transfer
+
+In C, `int total = a + b;` compiles to roughly `mov`/`add` on registers. When a high-level language says "integer division by zero" or "divide overflow", this `div` instruction (and its hardware fault) is where it comes from; the language decides whether to check first or let the fault happen.
+
+**OSE milestone:** Checkpoint A (fixed character sheet).
