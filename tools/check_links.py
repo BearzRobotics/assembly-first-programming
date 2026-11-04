@@ -33,4 +33,25 @@ for u in sorted(urls):
         print(f"FAIL     {code}  {u}  (cited in {urls[u]})")
         failed += 1
 print(f"{len(urls)} links checked, {failed} failed")
+
+# Cross-references to appendix sections ("§C.4", "Appendix D §D.2") must match a real heading.
+import os
+headings = {}
+for f in glob.glob("appendices/*.md"):
+    letter = os.path.basename(f)[0]
+    for line in open(f, encoding="utf-8"):
+        m = re.match(r"#{2,4}\s+(" + letter + r"\.[0-9]+(?:\.[0-9]+)?)\b", line)
+        if m:
+            headings.setdefault(letter, set()).add(m.group(1))
+bad_refs = 0
+for f in glob.glob("chapters/*/README.md") + glob.glob("appendices/*.md") + glob.glob("reference/*.md"):
+    text = open(f, encoding="utf-8").read()
+    for m in re.finditer(r"§([A-H]\.[0-9]+(?:\.[0-9]+)?)", text):
+        ref = m.group(1)
+        if ref not in headings.get(ref[0], set()):
+            print(f"BAD REF  §{ref}  (in {f})")
+            bad_refs += 1
+total_refs = sum(len(v) for v in headings.values())
+print(f"appendix cross-references checked against {total_refs} appendix headings, {bad_refs} bad")
+failed += bad_refs
 raise SystemExit(1 if failed else 0)

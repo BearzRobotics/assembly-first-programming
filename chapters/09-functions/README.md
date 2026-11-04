@@ -17,6 +17,8 @@ The mechanism is two instructions and a region of memory called the stack.
 
 ## 9.2 The stack
 
+> **Cheat sheet.** Appendix C §C.5 (`push`, `pop`, `call`, `ret`, and a picture of a stack frame).
+
 The **stack** is a region of memory used as a last-in, first-out pile. The register `rsp` (the **stack pointer**) holds the address of its top. Two facts to memorize:
 
 - The stack **grows downward**: pushing moves `rsp` to a *lower* address.
@@ -57,6 +59,8 @@ and `0x401013` is the address of the label `after_call`, the instruction right a
 Also notice what was at the very top when the program started: the number `1` (`x/2gd $rsp` before any `push` shows it). That is `argc`, the count of command-line arguments, which the kernel places on the stack for `_start`.
 
 ## 9.3 The calling convention
+
+> **Cheat sheet.** Appendix C §C.6: the function-call and system-call conventions side by side.
 
 Two functions written by different people (or by a compiler) can work together only if they agree on **where arguments go, where the result comes back, and who may change which registers**. This agreement is an **ABI** (application binary interface). On Linux x86-64 it is the **System V AMD64 ABI**:
 

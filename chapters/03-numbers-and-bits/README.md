@@ -75,6 +75,8 @@ If a result does not fit in the register width, the extra bits are **discarded**
 
 ## 3.6 Observe: bits in registers and memory
 
+> **Cheat sheet.** Appendix C §C.1 and §C.2 (register names and sizes; what a write does to the rest of a register) and Appendix E §E.1 (`p/x`, `p/t`, `x/NFU`).
+
 File: [`bits.asm`](bits.asm). Build with `make`, then open it in GDB with `gdb -q ./bits`, `break _start`, and `run`. We use GDB's `p` (print) command with a format: `p/t` binary, `p/x` hex, `p/d` signed decimal, `p/u` unsigned decimal.
 
 > **Look it up.** GDB's print formats (`/t`, `/x`, `/d`, `/u`, `/c`) are in [Output Formats](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Output-Formats.html); `x/4xb` is explained under [Examining Memory](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Memory.html). NASM number syntax (`0x12`, `0b1010`, `1010b`): [NASM 3.4.1, Numeric Constants](https://www.nasm.us/doc/nasm03.html#section-3.4.1).

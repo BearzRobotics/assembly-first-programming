@@ -57,6 +57,8 @@ Name: Hello, Bartholomew the !
 
 ## 10.3 Sharing code: `%include`
 
+> **Cheat sheet.** Appendix B §B.8 (directives: `%include`, `%macro`, and the rest).
+
 The helpers from Chapter 9 (`write_buf`, `write_num`, …) are now needed in several programs. Pasting them into each file would mean fixing every bug many times. Until Chapter 19 teaches real linking, we use **textual inclusion**: `%include "io.inc"` makes the assembler paste the file at that point. The Makefile tells NASM where to look: `nasm -I ../../projects/ose-character-manager/lib/ …`.
 
 > **Look it up.** [NASM 5.9.1, `%include`](https://www.nasm.us/doc/nasm05.html#section-5.9.1) and [NASM 2.1.18, the include-path option](https://www.nasm.us/doc/nasm02.html#section-2.1.18).

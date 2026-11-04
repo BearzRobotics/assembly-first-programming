@@ -69,6 +69,12 @@ Every chapter points to authoritative sources the **first time** it uses somethi
 - **LLVM/Clang:** [Getting started with Clang](https://clang.llvm.org/get_started.html), [LLVM releases (GitHub)](https://github.com/llvm/llvm-project/releases), [LLVM project](https://llvm.org/)
 - **MinGW-w64:** [mingw-w64.org](https://www.mingw-w64.org/)
 
+## Virtual machines (non-Windows readers)
+
+- **VirtualBox:** [Downloads](https://www.virtualbox.org/wiki/Downloads), [User Manual](https://www.virtualbox.org/manual/UserManual.html) (see *Known Limitations*: on Apple Silicon hosts "x86-based guest operating systems will not run")
+- **Ubuntu:** [Download](https://ubuntu.com/download), [Run Ubuntu Desktop on a VM using VirtualBox](https://ubuntu.com/tutorials/how-to-run-ubuntu-desktop-on-a-virtual-machine-using-virtualbox)
+- **UTM / QEMU:** [UTM](https://mac.getutm.app/), [UTM documentation](https://docs.getutm.app/) (see [Settings (QEMU): System](https://docs.getutm.app/settings-qemu/system/)), [QEMU system emulation](https://www.qemu.org/docs/master/system/index.html)
+
 ## Habits for reading a reference
 
 1. Start from the **question** ("what does `div` put in `edx`?"), not from page one.

@@ -11,6 +11,8 @@
 
 ## 4.1 General-purpose registers
 
+> **Cheat sheet.** Appendix C §C.1 (the full table of 64-, 32-, 16-, and 8-bit names, and each register's usual role) and §C.2 (a diagram of how they overlap).
+
 x86-64 has sixteen 64-bit general-purpose registers. Each can also be used in smaller pieces:
 
 | 64-bit | 32-bit | 16-bit | 8-bit (low) |
@@ -69,6 +71,8 @@ movzx eax, byte [scores]    ; eax = the byte at scores, upper bits zero
 Its sibling `movsx` extends the *sign* bit, so that a signed `-1` byte becomes a signed `-1` in 32 bits. Use `movzx` for unsigned data, `movsx` for signed.
 
 ## 4.3 Arithmetic
+
+> **Cheat sheet.** Appendix B §B.2 to §B.4: moving data, arithmetic, and logic instructions, each with a tested example.
 
 | Instruction | Effect |
 |---|---|

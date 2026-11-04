@@ -16,12 +16,13 @@ A beginner-oriented introduction to programming through x86-64 Linux assembly (N
 | `debugging/` | `broken/` programs and `solutions/` (spoilers) |
 | `projects/ose-character-manager/` | The evolving OSE CLI project |
 | `capstones/` | Windows CLI (optional), BIOS, UEFI, Arduino, RISC-V |
-| `reference/`, `appendices/` | Reference material |
+| `appendices/` | Setup guide (A) and **cheat sheets**: instructions (B), registers/flags/ABI (C), system calls (D), debuggers and tools (E) |
+| `reference/` | Links to official documentation |
 
 ## Toolchain
 
 Linux x86-64 (WSL is fine): `nasm`, `make`, `ld`, `gdb`, `gcc`, `clang`, `objdump`, `readelf`, `nm`, `qemu-system-x86_64`. To build the PDF (`make pdf`): `google-chrome` (or Chromium), `pdftotext` (`poppler-utils`), and the Python packages `markdown-it-py` and `pygments`.
 
-Windows users: set up WSL first; see [appendices/A-linux-wsl-setup.md](appendices/A-linux-wsl-setup.md) and Chapter 2 §2.1.
+Setting up Linux: Windows users use WSL; macOS and everyone else use a virtual machine (VirtualBox, or UTM on Apple Silicon). See [appendices/A-linux-wsl-setup.md](appendices/A-linux-wsl-setup.md) and Chapter 2 §2.1.
 
 Run `make check-tools` to verify.

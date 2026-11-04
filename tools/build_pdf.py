@@ -70,6 +70,8 @@ pre.long { break-inside: auto; }
 blockquote { margin: 0.7em 0; padding: 0.4em 0.9em; background: #fbf8ee; border-left: 3px solid #c9a227; font-size: 0.95em; break-inside: avoid; }
 blockquote.lookup { background: #eef4fb; border-left-color: #2b4c7e; }
 blockquote.lookup > p:first-child strong:first-child { color: #2b4c7e; }
+blockquote.cheat { background: #eef7ee; border-left-color: #3b8a4a; }
+blockquote.cheat > p:first-child strong:first-child { color: #2f6f3b; }
 blockquote p { margin: 0.3em 0; }
 blockquote ul { margin: 0.2em 0; }
 table { border-collapse: collapse; margin: 0.8em 0; font-size: 0.93em; break-inside: avoid; }
@@ -159,6 +161,7 @@ def classify_blockquotes(h):
     # "Look it up" callouts get their own look.
     h = re.sub(r"<blockquote>\n<p><strong>Look it up", '<blockquote class="lookup">\n<p><strong>Look it up', h)
     h = re.sub(r"<blockquote>\n<p><strong>(Simplified rule|Rules note)", r'<blockquote class="note">\n<p><strong>\1', h)
+    h = re.sub(r"<blockquote>\n<p><strong>Cheat sheet", '<blockquote class="cheat">\n<p><strong>Cheat sheet', h)
     return h
 
 
@@ -172,15 +175,16 @@ def collect_documents(md):
         m = re.search(r"<h1>(.*?)</h1>", h)
         title = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))) if m else f"Chapter {n}"
         docs.append(("chapter", n, f"ch{n:02d}", title, h))
-    for kind, rel, did in (("appendix", "appendices/A-linux-wsl-setup.md", "appA"),
-                           ("appendix", "reference/resources.md", "resources")):
+    appendix_files = [(os.path.join("appendices", os.path.basename(f)), "app" + os.path.basename(f)[0])
+                      for f in sorted(glob.glob(os.path.join(ROOT, "appendices", "*.md")))]
+    for rel, did in appendix_files + [("reference/resources.md", "resources")]:
         path = os.path.join(ROOT, rel)
         if os.path.exists(path):
             text = open(path, encoding="utf-8").read()
             h = classify_blockquotes(md.render(text))
             m = re.search(r"<h1>(.*?)</h1>", h)
             title = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))) if m else rel
-            docs.append((kind, 0, did, title, h))
+            docs.append(("appendix", 0, did, title, h))
     return docs
 
 

@@ -49,6 +49,8 @@ qwords: dq 5000000000, 6000000000, 7000000000
 
 ## 7.3 Addressing with an index
 
+> **Cheat sheet.** Appendix C §C.7 (operand sizes and memory operands) and Appendix B §B.2 (`lea`).
+
 > **Look it up.** Intel SDM Vol. 1, §3.7.5 *Specifying an Offset* ([Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200)): displacement, base, index, and scale. NASM syntax for it: [NASM 3.3, Effective Addresses](https://www.nasm.us/doc/nasm03.html#section-3.3).
 
 Chapter 6 used `[scores + rcx]` for one-byte elements. For bigger elements, the CPU can **multiply the index for you**, by 1, 2, 4, or 8:

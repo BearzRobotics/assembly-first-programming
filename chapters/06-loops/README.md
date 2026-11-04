@@ -11,6 +11,8 @@
 
 ## 6.1 A loop is a jump backward
 
+> **Cheat sheet.** Appendix B §B.5 (the two standard loop idioms).
+
 A **loop** repeats instructions by jumping back to an earlier label while some condition holds. Chapter 4 added six scores with six nearly identical instruction pairs. As a loop:
 
 File: [`sumloop.asm`](sumloop.asm)
@@ -106,6 +108,8 @@ Almost every interactive program has the same shape:
 This is the **main loop** (also called the *event loop* or *REPL* for text interfaces). A game redraws and reads the controller; a web server accepts a request and replies; a text editor waits for a key. Everything the program does between starting and exiting happens inside this loop (or before and after it). Our character manager gets one now.
 
 ## 6.5 New pieces for the menu
+
+> **Cheat sheet.** Appendix D §D.1 and §D.2 (`read` and the other system calls) and Appendix B §B.8 (macros, `resb`).
 
 > **Look it up: `read`.** `man 2 read` ([read(2)](https://man7.org/linux/man-pages/man2/read.2.html)): the arguments, the return value, and why zero means end of file. The number 0 comes from `grep -w __NR_read /usr/include/x86_64-linux-gnu/asm/unistd_64.h`. Register assignment is in `man 2 syscall`, as in Chapter 2.
 

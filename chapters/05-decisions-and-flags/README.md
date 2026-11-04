@@ -15,6 +15,8 @@ Until now the CPU ran instructions strictly in order. A **jump** instead sets th
 
 ## 5.2 Flags
 
+> **Cheat sheet.** Appendix C §C.3 (the flags and their bit numbers) and Appendix B §B.7 (which instructions change which flags).
+
 How does a conditional jump know the condition? Many instructions record facts about their result in the **flags register** (`rflags`). Each flag is one bit:
 
 | Flag | Name | Set (1) when… |
@@ -29,6 +31,8 @@ How does a conditional jump know the condition? Many instructions record facts a
 > **Look it up.** The flags are defined in [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 1, §3.4.3 *EFLAGS Register* and §3.4.3.1 *Status Flags*. Each instruction's Vol. 2 entry ends with *Flags Affected*: compare *ADD—Add* and *CMP—Compare Two Operands* with *MOV—Move* (which affects none).
 
 ## 5.3 `cmp` and conditional jumps
+
+> **Cheat sheet.** Appendix C §C.4: every conditional jump, its alternative names, and the flags it tests.
 
 `cmp a, b` computes `a − b`, **throws the result away**, and keeps only the flags. A conditional jump then reads them:
 

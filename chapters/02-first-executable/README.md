@@ -20,7 +20,7 @@ $ uname -m
 x86_64
 ```
 
-If it prints `x86_64`, you are set. If it prints `aarch64` or `arm64`, your processor is ARM (Apple Silicon Macs, Raspberry Pi, Windows-on-ARM laptops) and the book's examples **will not run natively**; use an x86-64 computer, or an x86-64 Linux virtual machine or cloud server. (macOS setup is not covered in this book.)
+If it prints `x86_64`, you are set. If it prints `aarch64` or `arm64`, your processor is ARM (Apple Silicon Macs, Raspberry Pi, Windows-on-ARM laptops) and the book's examples **will not run natively**. You then use a virtual machine that emulates an x86-64 PC (see "Other computers" below).
 
 ### Windows: install WSL
 
@@ -41,6 +41,22 @@ Check that it is WSL 2 (the version this book was tested on): in PowerShell run 
 **Keep your files inside Linux.** Work in your Linux home directory (for example `~/asm-book`), *not* under `/mnt/c/...` (your Windows drives). Microsoft recommends storing files in the WSL file system for the best speed when you work in Linux tools.
 
 > **Look it up (Microsoft's official documentation).** [Install WSL](https://learn.microsoft.com/en-us/windows/wsl/install), [Basic WSL commands](https://learn.microsoft.com/en-us/windows/wsl/basic-commands), [Set up a WSL development environment](https://learn.microsoft.com/en-us/windows/wsl/setup/environment), [Working across file systems](https://learn.microsoft.com/en-us/windows/wsl/filesystems), [Troubleshooting WSL](https://learn.microsoft.com/en-us/windows/wsl/troubleshooting). Appendix A has the details, and a quick troubleshooting list.
+
+### Other computers: use a virtual machine
+
+If you are not on Windows (WSL) and not on an x86-64 Linux computer, the answer is a **virtual machine** (VM): a simulated computer in which you install Ubuntu Linux and do everything in this book.
+
+| Your computer | Use |
+|---|---|
+| Linux, x86-64 | Nothing extra: you have it |
+| Windows, x86-64 | WSL (above); a VM also works |
+| **Mac with an Intel processor** | **VirtualBox** with an x86-64 Ubuntu |
+| **Mac with Apple Silicon (M1 and later)** | **UTM**, which *emulates* an x86-64 PC (VirtualBox cannot run x86 systems on Apple Silicon) |
+| ARM Windows or ARM Linux computer | The same as Apple Silicon: emulate x86-64, or use another computer |
+
+Whichever you choose, finish by opening a terminal in the new Linux and running `uname -m`: it must print `x86_64`. Appendix A §A.3 has the step-by-step guide, the image to download, and what to expect (emulation is slower than a real PC, but the book's programs are tiny).
+
+> **Look it up (official documentation).** [VirtualBox downloads](https://www.virtualbox.org/wiki/Downloads) and its [user manual](https://www.virtualbox.org/manual/UserManual.html); Ubuntu's tutorial [How to run Ubuntu Desktop on a virtual machine using VirtualBox](https://ubuntu.com/tutorials/how-to-run-ubuntu-desktop-on-a-virtual-machine-using-virtualbox); [UTM](https://mac.getutm.app/) and its [documentation](https://docs.getutm.app/).
 
 ### Install the tools
 
@@ -105,6 +121,8 @@ Hello, world!
 
 ## 2.3 What just happened
 
+> **Cheat sheet.** Appendix B (instructions and directives) and Appendix D §D.1 and §D.2 (system call numbers and which register holds which argument).
+
 **Two steps.** `nasm` turns `hello.asm` into an **object file** (`hello.o`) containing machine code. `ld`, the **linker**, turns the object file into a runnable **executable**. Chapter 19 explains why there are two steps. The `Makefile` just records these two commands so you do not retype them; `make` reruns only what changed.
 
 **Reading the source.** Each line is `label: instruction operands ; comment`. Everything after `;` is a comment for humans.
@@ -131,6 +149,8 @@ Hello, world!
 > **Which registers, which numbers?** These come from the Linux system-call ABI, not from the CPU itself. You will learn to look them up yourself in Chapter 18.
 
 ## 2.4 Observe: look inside the executable
+
+> **Cheat sheet.** Appendix E §E.4: `objdump`, `readelf`, `nm`, and friends, each with the flags that matter.
 
 > **Look it up.** `man objdump` and the [objdump manual](https://sourceware.org/binutils/docs/binutils/objdump.html) explain `-d` (disassemble) and `-M intel`; `man readelf` / [readelf](https://sourceware.org/binutils/docs/binutils/readelf.html) explains `-h` (file header).
 
@@ -175,6 +195,8 @@ Make the program print two lines, "Hello" and "World", using two separate `write
 Build it, run it through `od -c` (which shows every byte), and write a short root-cause explanation: *which line is wrong, and why does the extra output appear?* Do not just fix it; say why it behaved that way.
 
 ## 2.8 GDB first steps
+
+> **Cheat sheet.** Appendix E §E.1 (GDB commands) and §E.2 (the same commands in LLDB, including two LLDB surprises for assembly programs).
 
 `objdump` shows the program at rest. **GDB**, the GNU debugger, lets you run it one instruction at a time and watch the registers change. We assembled with `-g -F dwarf`, which lets GDB show our source lines and labels.
 

@@ -26,6 +26,8 @@ That is our design: a few bytes from the kernel seed a fast generator, and the g
 
 ## 11.2 Randomness from the system
 
+> **Cheat sheet.** Appendix D §D.2 (`getrandom` and the other system calls with their numbers).
+
 > **Look it up.** `man 2 getrandom` ([getrandom(2)](https://man7.org/linux/man-pages/man2/getrandom.2.html)); the number is in `/usr/include/x86_64-linux-gnu/asm/unistd_64.h` (`grep -w __NR_getrandom`: **318**). Overview and advice on which source to use: [random(7)](https://man7.org/linux/man-pages/man7/random.7.html); the devices `/dev/urandom` and `/dev/random`: [random(4)](https://man7.org/linux/man-pages/man4/random.4.html). For `rdrand`: [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2 *RDRAND—Read Random Number* and Vol. 1 §7.3.17 *Random Number Generator Instructions*.
 
 `getrandom(buf, size, flags)` is a system call like `write` and `read`: system call number in `rax`, arguments in `rdi`, `rsi`, `rdx`. With `flags = 0` it draws from the same source as `/dev/urandom`, which is what `random(7)` recommends ("Unless you are doing long-term key generation … you probably shouldn't" use the other source). The manual also guarantees that once the kernel's pool is initialized, "reads of up to 256 bytes will always return as many bytes as requested", so asking for 8 or 12 bytes needs no retry loop (a request for *large* buffers could return fewer bytes, which is why a check on `rax` still matters).

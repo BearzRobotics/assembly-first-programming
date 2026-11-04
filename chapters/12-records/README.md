@@ -85,6 +85,8 @@ GCC 15.2 and Clang 21.1 both report offsets `a@0 b@4 c@8 d@12`, size 16 for the 
 
 ## 12.3 Declaring records in NASM: `struc`
 
+> **Cheat sheet.** Appendix B §B.8 (`struc`, `istruc`, `alignb`, and the other directives).
+
 > **Look it up.** [NASM 6.14.1, STRUC and ENDSTRUC](https://www.nasm.us/doc/nasm06.html#section-6.14.1), [6.14.2, ISTRUC, AT and IEND](https://www.nasm.us/doc/nasm06.html#section-6.14.2), [6.15.1, ALIGN and ALIGNB](https://www.nasm.us/doc/nasm06.html#section-6.15.1).
 
 Counting offsets by hand is exactly the job a human should not do. NASM's `struc` directive describes the layout, and the assembler computes every offset:
@@ -278,6 +280,8 @@ The size of each access comes from the *field*: the layout says `hp_cur` is 2 by
 Because a function may call others that change caller-saved registers, a function that keeps the pointer across calls puts it in a callee-saved register (`r14` in `show_sheet`). That is Chapter 9's rule; the only new thing is that the value happens to be a pointer.
 
 ### Copying a record
+
+> **Cheat sheet.** Appendix B §B.6 (`rep movsb`, `rep stosb`).
 
 To copy one whole record to another, use the string-move instruction with a repeat prefix:
 

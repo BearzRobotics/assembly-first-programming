@@ -16,4 +16,6 @@ Resolutions of the open items in spec.md §13. Items marked **deferred** get dec
 | 10 | Windows tooling | Deferred. |
 | 11 | Solutions | Same repository, clearly marked as spoilers. |
 | UEFI | Build method | Deferred to Chapter 23. |
+| Env. | Non-Windows readers | Virtual machine: VirtualBox on x86-64 hosts (Intel Mac, etc.); on Apple Silicon/ARM, UTM (QEMU) emulating a full x86-64 PC. VirtualBox cannot run x86 guests on Apple Silicon (its manual says so). QEMU *user-mode* emulation is deliberately not recommended: readers should work in a complete x86-64 Linux environment. |
+| Voice | First person | The author's first-person "I" is kept (author's decision). Statements such as "I tested" are verification claims: re-run `make test` and `make check-links` while reading through before publishing. |
 | Ch. 20 | C environment on Windows | Suggest MSYS2 (UCRT64 default; CLANG64 for LLVM) or LLVM/Clang from official releases; cite their official docs. Not required for the core curriculum. |
