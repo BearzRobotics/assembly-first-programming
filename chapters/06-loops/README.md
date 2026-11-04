@@ -174,7 +174,7 @@ That prints the sheet (1), the strength modifier (2), "Unknown choice." for `x` 
 
 1. In `sumloop.asm`, make the loop add only the first three scores. Predict the result (10 + 12 + 14) before running.
 2. Rewrite `sumloop` to count **down** with `dec`/`jnz` and no `cmp`. Hint: with `ecx` starting at 6, the last score is at `[scores + rcx - 1]`.
-3. In GDB, put a breakpoint inside the menu's `.discard` loop and type `ab` plus Enter. How many times does it run? Why?
+3. In GDB, put a breakpoint inside the menu's `.discard` loop and give it the input line `ab` (Enter), then count how many times the loop body runs for that one line. Why?
 
 ## 6.8 Independent challenges
 

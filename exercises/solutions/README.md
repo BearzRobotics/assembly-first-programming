@@ -27,6 +27,6 @@ $ nasm -f elf64 -g -F dwarf ex2-exit-42.asm -o ex.o && ld -o ex ex.o && ./ex; ec
 | ch05 challenge | five tiers; verified 3, 5 → −2; 6, 8 → −1; 9, 12 → 0; 13, 15 → +1; 16, 18 → +2 |
 | ch06 ex1 | first three scores → exit 36 |
 | ch06 ex2 | count-down loop → exit 71 |
-| ch06 ex3 | `.discard` runs 3 times for `ab` + Enter: `a` is the choice; `b`, then the newline, are discarded. (Not machine-verified; check in GDB.) |
+| ch06 ex3 | `.discard` runs **2** times for the line `ab`: `b`, then the newline, are discarded (`a` is the choice). Verified in GDB: with input `ab`, `q` the breakpoint is hit 3 times in total, because the `q` line's newline adds one more pass. |
 | ch06 challenge 1 | highest score → exit 15 |
 | ch06 challenge 2 | option `3` prints the total; `Q` quits (verified with piped input) |
