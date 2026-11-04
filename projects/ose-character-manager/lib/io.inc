@@ -7,6 +7,8 @@
 
 ; ---- text macros --------------------------------------------------------------------------
 ; defstr NAME, "text", 10   defines NAME (the bytes) and NAME_len (their count)
+; CAUTION: NAME must not be a register or instruction name (sp, ax, si, int, str, ...). NASM then reports a
+; confusing error such as "label, instruction or prefix expected at start of line, found `sp'".
 %macro defstr 2+
 %1:     db %2
 %1_len: equ $ - %1

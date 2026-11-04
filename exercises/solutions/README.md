@@ -54,3 +54,11 @@ $ nasm -f elf64 -g -F dwarf ex2-exit-42.asm -o ex.o && ld -o ex ex.o && ./ex; ec
 | ch10 challenge | `parse_int`: tested `0 -0 +5 -5 42 2147483647 -2147483648` (accepted, with the right values), and `2147483648 -2147483649` (status 3), `- + --5 5- 12a` (status 2), and the empty line (status 1). The limit is one larger for negatives because two's complement has one more negative value than positive. |
 
 *Build note for ch10 files:* these include `io.inc`, so assemble with `nasm -f elf64 -g -F dwarf -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.
+| ch11 ex1 | 2d6 × 3600 with seed 2024: sums 2..12 observed `104 209 307 410 501 569 498 403 300 195 104`, expected `100 200 300 400 500 600 500 400 300 200 100`; identical to the Python model |
+| ch11 ex2 | `mod 10` over 256 values: results 0–5 occur 26 times and 6–9 occur 25 times (256 = 10×25 + 6); below 250 every result occurs 25 times; matches exact arithmetic |
+| ch11 ex3 | 101 natural 20s in 2000 d20 rolls with seed 99 (expected about 100; a count is a random variable, so it varies by about ±10 for a different seed); identical to the Python model |
+| ch11 ex4 | `4d6, drop the lowest`, seed 5: `10 13 15 14 18 14`; identical to the Python model |
+| ch11 challenge | (design question; one answer) seed on first use inside `rng_next32` if the state is 0 — but make that a visible, documented behavior; silently hiding a forgotten seed also hides the fact that the program's rolls are no longer reproducible when you wanted them to be |
+| ch11 doc | `CPUID.01H:ECX[30]` is the `rdrand` bit (SDM Vol. 1 §7.3.17 and the `RDRAND` entry state it); on this machine `grep -m1 -w rdrand /proc/cpuinfo` lists it |
+
+*Build note for ch11 files:* they include `io.inc` and `random.inc`: `nasm -f elf64 -g -F dwarf -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.
