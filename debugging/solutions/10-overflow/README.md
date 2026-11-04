@@ -6,7 +6,12 @@
 
 **Why nothing complained:** the CPU and the kernel check *permissions* (can this program write here?), not *meaning*. The address belongs to the program's own `.data`, so the write is legal. This is a **buffer overflow**; in programs that handle input from others it is a security flaw as well as a bug.
 
-**A debugging trap:** `watch level` in GDB did **not** stop when the byte changed, and the program ran to the end (checked with GDB 17.1). The write was done by the *kernel* inside the `read` system call, and GDB's watchpoints only see changes made by the program's own instructions. When a variable changes "by itself" and `watch` stays silent, look at the system calls (and library functions) that were given a pointer to nearby memory, then inspect memory right after each.
+**A debugging trap:** a GDB watchpoint did **not** stop when the byte changed. Two details matter (checked with GDB 17.1):
+
+- In assembly, a label has no type, so `watch level` is rejected (`'level' has unknown type; cast it to its declared type`) and **no watchpoint is set at all**. You must give it a type: `watch *(unsigned char *)&level`.
+- Even with a valid hardware watchpoint, the program ran to the end without stopping. As a control, the same kind of watchpoint on a variable changed by the program's *own* `mov` instruction fires immediately (`Old value = 1`, `New value = 9`). Here the write was done by the **kernel** inside the `read` system call, and a watchpoint only sees changes made by the program's own instructions.
+
+So when a variable changes "by itself" and `watch` stays silent, look at the system calls (and library functions) that were handed a pointer to nearby memory, and inspect memory right after each.
 
 **Fix:** never accept more bytes than the buffer holds. `read_line(buffer, capacity)` from Chapter 10 stores at most `capacity` bytes and discards the rest of the line. `fixed.asm` uses it: `Bartholomew` is cut to `Bartholo` and `Level` stays 1. (An alternative is `mov edx, 8` for the `read`, but then the unread letters stay in the input and are misread as the next command.)
 
