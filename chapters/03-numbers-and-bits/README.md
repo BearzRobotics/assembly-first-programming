@@ -67,6 +67,8 @@ Signed range for *n* bits: −2ⁿ⁻¹ to 2ⁿ⁻¹ − 1 (8 bits: −128 to 12
 
 The CPU has no idea which interpretation you intend. You choose, by the instructions you use afterward (Chapter 5).
 
+> **Look it up.** The Intel manual, Volume 1, chapter *Data Types* (integers, signed integers in two's complement) and chapter *Basic Execution Environment* (the flags register). Section numbers shift between editions, so search by title. See [`reference/resources.md`](../../reference/resources.md).
+
 ## 3.5 Overflow
 
 If a result does not fit in the register width, the extra bits are **discarded**: the number *wraps around*. For 8 bits, 255 + 1 gives 0. There is no error. The CPU records that a carry happened in the **carry flag (CF)**, one bit of the flags register. Chapter 5 puts flags to work.
@@ -74,6 +76,8 @@ If a result does not fit in the register width, the extra bits are **discarded**
 ## 3.6 Observe: bits in registers and memory
 
 File: [`bits.asm`](bits.asm). Build with `make`, then open it in GDB with `gdb -q ./bits`, `break _start`, and `run`. We use GDB's `p` (print) command with a format: `p/t` binary, `p/x` hex, `p/d` signed decimal, `p/u` unsigned decimal.
+
+> **Look it up.** GDB's print formats (`/t`, `/x`, `/d`, `/u`, `/c`) are in [Output Formats](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Output-Formats.html); `x/4xb` is explained under [Examining Memory](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Memory.html). NASM number syntax (`0x12`, `0b1010`, `1010b`): [NASM 3.4.1, Numeric Constants](https://www.nasm.us/doc/nasm03.html#section-3.4.1).
 
 ### Registers have smaller names
 

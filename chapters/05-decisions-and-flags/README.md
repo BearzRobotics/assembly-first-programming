@@ -26,6 +26,8 @@ How does a conditional jump know the condition? Many instructions record facts a
 
 `add`, `sub`, `cmp`, `and`, `or`, `xor`, `test`, `inc`, `dec` and others update flags. `mov` does not. (Which flags exactly each instruction changes is listed in the Intel manual; §5.9.)
 
+> **Look it up.** The flags are defined in Intel Volume 1, *Basic Execution Environment*, section *EFLAGS Register*. Each instruction's page ends with *Flags Affected*: [add](https://www.felixcloutier.com/x86/add), [cmp](https://www.felixcloutier.com/x86/cmp), [mov](https://www.felixcloutier.com/x86/mov) (affects none).
+
 ## 5.3 `cmp` and conditional jumps
 
 `cmp a, b` computes `a − b`, **throws the result away**, and keeps only the flags. A conditional jump then reads them:
@@ -34,6 +36,8 @@ How does a conditional jump know the condition? Many instructions record facts a
 cmp   eax, 9
 jb    .low          ; jump if eax < 9 (unsigned)
 ```
+
+> **Look it up.** [Jcc](https://www.felixcloutier.com/x86/jcc) has the full table of conditional jumps and the flags each tests; [jmp](https://www.felixcloutier.com/x86/jmp); [cmp](https://www.felixcloutier.com/x86/cmp). NASM local labels (`.low`): [NASM 3.9](https://www.nasm.us/doc/nasm03.html#section-3.9).
 
 The jump names are mnemonics for flag conditions:
 
@@ -87,6 +91,8 @@ eflags         0x282               [ SF IF ]
 **Rule:** you decide signedness when you pick the jump. Use `ja/jb…` for counts, sizes, and addresses; `jg/jl…` for values that can be negative. Mixing them up is a classic source of bugs.
 
 ## 5.5 Boolean logic on bits
+
+> **Look it up.** [and](https://www.felixcloutier.com/x86/and), [or](https://www.felixcloutier.com/x86/or), [xor](https://www.felixcloutier.com/x86/xor), [not](https://www.felixcloutier.com/x86/not), [test](https://www.felixcloutier.com/x86/test). Binary literals in NASM: [3.4.1, Numeric Constants](https://www.nasm.us/doc/nasm03.html#section-3.4.1).
 
 File: [`logic.asm`](logic.asm). The bitwise instructions work on every bit position independently:
 

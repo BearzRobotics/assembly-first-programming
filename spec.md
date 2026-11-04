@@ -77,6 +77,8 @@ A successful reader can:
 
 **R11 — Safety and accuracy:** Distinguish instruction set, assembler syntax, ABI, OS services, firmware services, and direct hardware access. Explain undefined/unsafe behavior where relevant; avoid misleading simplifications.
 
+**R12 — Cited sources at first use:** The first time a chapter uses a system call, instruction, assembler directive, tool, or ABI rule, it points readers to an authoritative place to look it up (local `man` page and/or primary online reference), using a consistent "Look it up" callout. Link targets are checked, and `reference/resources.md` collects them. Cite the source that actually documents the claim, and verify it.
+
 ## 6. Primary technical baseline
 
 | Area | Decision |
@@ -184,7 +186,7 @@ Every chapter should include, where appropriate:
 4. Observation step (debugger, memory/register diagram, or inspection tool).
 5. Guided exercise and independent challenge.
 6. Deliberately broken example with a diagnostic task and root-cause write-up.
-7. Documentation exercise with authoritative references.
+7. Documentation exercise with authoritative references, plus a "Look it up" callout at the first use of each new system call, instruction, directive, or tool.
 8. OSE milestone or an explicit note that this chapter is independent.
 9. Summary and a short transfer-to-other-languages reflection.
 

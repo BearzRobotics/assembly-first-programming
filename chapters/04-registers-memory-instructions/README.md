@@ -34,6 +34,8 @@ Most are interchangeable scratch space, but some have special jobs: `rsp` is the
 
 That is why compilers and this book prefer `mov eax, 60` to `mov rax, 60`: it is shorter and has the same effect.
 
+> **Look it up.** Register names and sizes: Intel manual Volume 1, *Basic Execution Environment*, section *General-Purpose Registers*.
+
 ## 4.2 Reading an instruction
 
 ```nasm
@@ -49,6 +51,8 @@ The pattern is `instruction destination, source`. The destination comes first. O
 - **Memory:** an address in square brackets, like `[scores]` or `[scores + 2]`
 
 An instruction may have at most one memory operand. Brackets mean *"the contents at this address"*; no brackets means *the address itself* (or the plain number): `mov rsi, scores` loads an address, `mov al, [scores]` loads a byte from it.
+
+> **Look it up.** Memory operands and bracket syntax: [NASM 3.3, Effective Addresses](https://www.nasm.us/doc/nasm03.html#section-3.3). Instructions: [mov](https://www.felixcloutier.com/x86/mov), [movzx](https://www.felixcloutier.com/x86/movzx), [movsx](https://www.felixcloutier.com/x86/movsx:movsxd).
 
 ### Operand size
 
@@ -76,6 +80,8 @@ Its sibling `movsx` extends the *sign* bit, so that a signed `-1` byte becomes a
 | `div b` | unsigned divide `edx:eax` by `b`; quotient → `eax`, remainder → `edx` |
 
 `div` is unusual. The 32-bit form divides the 64-bit number made of **`edx` (high half) and `eax` (low half)** by its operand. Always clear `edx` first, or `div` will divide a gigantic number and fail (see §4.7).
+
+> **Look it up.** [add](https://www.felixcloutier.com/x86/add), [sub](https://www.felixcloutier.com/x86/sub), [inc](https://www.felixcloutier.com/x86/inc), [dec](https://www.felixcloutier.com/x86/dec), [imul](https://www.felixcloutier.com/x86/imul), [div](https://www.felixcloutier.com/x86/div), [xor](https://www.felixcloutier.com/x86/xor). Each page lists operands, an *Operation* section, and *Flags Affected*. The implicit use of `edx:eax` is in the `DIV` description.
 
 ## 4.4 The program: sum and average
 

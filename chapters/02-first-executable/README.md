@@ -17,6 +17,8 @@ $ sudo apt install nasm make binutils gdb
 
 From the repository root, `make check-tools` lists any that are missing.
 
+> **Look it up.** Each tool documents itself: `man nasm`, `man ld`, `info make`, `man objdump`. Online: [NASM manual](https://www.nasm.us/doc/), [GNU Make manual](https://www.gnu.org/software/make/manual/), [GDB manual](https://sourceware.org/gdb/current/onlinedocs/gdb.html), [GNU Binutils](https://sourceware.org/binutils/docs/binutils/). All of these are collected in [`reference/resources.md`](../../reference/resources.md).
+
 ## 2.2 The program
 
 File: [`hello.asm`](hello.asm)
@@ -67,11 +69,22 @@ Hello, world!
 - `write` (number 1) needs: a file descriptor (`rdi`; 1 means standard output), an address (`rsi`), and a byte count (`rdx`).
 - `exit` (number 60) needs the exit status in `rdi`.
 
+> **Look it up: system calls.**
+> - What `write` and `exit` do: `man 2 write`, `man 2 _exit` ([write(2)](https://man7.org/linux/man-pages/man2/write.2.html), [_exit(2)](https://man7.org/linux/man-pages/man2/exit.2.html)).
+> - Which register holds which argument: `man 2 syscall`, in the table titled *Architecture calling conventions* ([syscall(2)](https://man7.org/linux/man-pages/man2/syscall.2.html)). For x86-64 it says: number in `rax`, arguments in `rdi`, `rsi`, `rdx`, `r10`, `r8`, `r9`.
+> - Which number is which call: `grep -w __NR_write /usr/include/x86_64-linux-gnu/asm/unistd_64.h` (prints `1`), or the [kernel's syscall table](https://github.com/torvalds/linux/blob/master/arch/x86/entry/syscalls/syscall_64.tbl).
+>
+> **Look it up: instructions and directives.**
+> - `mov` and `syscall`: Intel manual Volume 2, or [mov](https://www.felixcloutier.com/x86/mov) / [syscall](https://www.felixcloutier.com/x86/syscall) (an unofficial but convenient copy).
+> - `db`: [NASM 3.2.1](https://www.nasm.us/doc/nasm03.html#section-3.2.1). `equ`: [3.2.4](https://www.nasm.us/doc/nasm03.html#section-3.2.4). `section`: [8.3](https://www.nasm.us/doc/nasm08.html#section-8.3). `global`: [8.7](https://www.nasm.us/doc/nasm08.html#section-8.7).
+
 **Boilerplate for now.** `global _start` and the section lines are ceremony you can copy. `_start` is where Linux begins running your program; we explain sections and symbols properly in Chapter 19.
 
 > **Which registers, which numbers?** These come from the Linux system-call ABI, not from the CPU itself. You will learn to look them up yourself in Chapter 18.
 
 ## 2.4 Observe: look inside the executable
+
+> **Look it up.** `man objdump` and the [objdump manual](https://sourceware.org/binutils/docs/binutils/objdump.html) explain `-d` (disassemble) and `-M intel`; `man readelf` / [readelf](https://sourceware.org/binutils/docs/binutils/readelf.html) explains `-h` (file header).
 
 The assembler turned your readable text into numbers. See them:
 
@@ -116,6 +129,8 @@ Build it, run it through `od -c` (which shows every byte), and write a short roo
 ## 2.8 GDB first steps
 
 `objdump` shows the program at rest. **GDB**, the GNU debugger, lets you run it one instruction at a time and watch the registers change. We assembled with `-g -F dwarf`, which lets GDB show our source lines and labels.
+
+> **Look it up.** [Starting](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Starting.html), [Breakpoints](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Set-Breaks.html), [Continuing and Stepping](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Continuing-and-Stepping.html) (`stepi`), [Registers](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Registers.html) (`info registers`), [Examining Memory](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Memory.html) (`x`). Inside GDB, `help break`, `help stepi`, `help x` work offline.
 
 Start it and stop at the first instruction:
 
