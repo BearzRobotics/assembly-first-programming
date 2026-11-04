@@ -193,6 +193,8 @@ Each higher level is more convenient and hides more. "Compiled" and "interpreted
 | **NASM** | the assembler, with Intel syntax | clear, widely used, and the same on Linux and Windows |
 | **GDB** | the debugger | it lets us watch registers and memory change |
 
+**If you learned 32-bit assembly:** this book is 64-bit. The ideas are the same, and the 32-bit register names (`eax`, `ebx`, ...) are still there as the lower halves of the 64-bit registers, but a few things differ: there are sixteen registers instead of eight, a pointer is 8 bytes, and a program calls the kernel with `syscall` rather than `int 0x80`. Chapter 2 shows the same program both ways, and Appendix C §C.8 compares them in detail.
+
 (ARM processors, used in phones, Raspberry Pi boards, and Apple Silicon Macs, are a different instruction set. We meet one more, AVR, and a modern open one, RISC-V, in Part V. Seeing a second and third machine is how you learn what is general and what is specific to x86.)
 
 > **Look it up.** Intel describes the history and the 64-bit architecture in the [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200), Volume 1, §2.1 *Brief History of Intel® 64 and IA-32 Architectures*.

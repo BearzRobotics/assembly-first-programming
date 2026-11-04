@@ -148,6 +148,24 @@ Hello, world!
 
 > **Which registers, which numbers?** These come from the Linux system-call ABI, not from the CPU itself. You will learn to look them up yourself in Chapter 18.
 
+### Coming from 32-bit assembly, or from an older tutorial?
+
+Many books and tutorials teach **32-bit** Linux assembly, where a program calls the kernel with `int 0x80`. This book uses **64-bit** Linux and the `syscall` instruction. The two look alike but are different interfaces. Here is the same call both ways:
+
+```text
+        64-bit (this book)                     32-bit (older tutorials)
+        ------------------                     ------------------------
+        mov rax, 1      ; write                mov eax, 4      ; write
+        mov rdi, 1      ; stdout               mov ebx, 1      ; stdout
+        mov rsi, message                       mov ecx, message
+        mov rdx, length                        mov edx, length
+        syscall                                int 0x80
+```
+
+The system call **numbers differ** (`write` is 1 in the 64-bit table and 4 in the 32-bit table; `exit` is 60 and 1), and so do the **argument registers** (`rdi, rsi, rdx, r10, r8, r9` against `ebx, ecx, edx, esi, edi, ebp`). The optional file [`hello32.asm`](hello32.asm) is the complete 32-bit version of this chapter's program; build it with `make hello32` and run `./hello32`. It needs a Linux kernel with 32-bit support, which most have (the one this book was written on does).
+
+Do not mix the two. `int 0x80` still works inside a 64-bit program, but it uses the **32-bit** table and registers, which is the classic mistake in §2.7. Appendix C §C.8 compares 32-bit and 64-bit in full, including the 32-bit function-call convention and a checklist for porting 32-bit code.
+
 ## 2.4 Observe: look inside the executable
 
 > **Cheat sheet.** Appendix E §E.4: `objdump`, `readelf`, `nm`, and friends, each with the flags that matter.
@@ -193,6 +211,8 @@ Make the program print two lines, "Hello" and "World", using two separate `write
 [`debugging/broken/02-wrong-length/`](../../debugging/broken/02-wrong-length/) contains a version that prints extra junk after the greeting.
 
 Build it, run it through `od -c` (which shows every byte), and write a short root-cause explanation: *which line is wrong, and why does the extra output appear?* Do not just fix it; say why it behaved that way.
+
+**A second broken program, for anyone who knows 32-bit assembly:** [`debugging/broken/02-int80-wrong-table/`](../../debugging/broken/02-int80-wrong-table/) is a 64-bit program that should print the greeting and exit with status 3. It prints nothing and exits with status 0. Find out why (hint: compare the system call numbers in `unistd_32.h` and `unistd_64.h`, and use GDB to see *where* the program ends).
 
 ## 2.8 GDB first steps
 

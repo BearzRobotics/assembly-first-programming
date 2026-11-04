@@ -6,7 +6,7 @@ A cheat sheet for talking to the kernel, and for finding anything this book does
 
 ## D.1 Making a system call
 
-Put the **call number in `rax`**, up to six **arguments in `rdi`, `rsi`, `rdx`, `r10`, `r8`, `r9`** (in that order: note `r10`, not `rcx`), and execute `syscall`. The **result comes back in `rax`**. The instruction destroys `rcx` and `r11` and nothing else. (See Appendix C §C.6.)
+Put the **call number in `rax`**, up to six **arguments in `rdi`, `rsi`, `rdx`, `r10`, `r8`, `r9`** (in that order: note `r10`, not `rcx`), and execute `syscall`. The **result comes back in `rax`**. The instruction destroys `rcx` and `r11` and nothing else. (See Appendix C §C.6.) **Older 32-bit programs use a different interface** (`int 0x80`, different numbers, arguments in `ebx`, `ecx`, `edx`, `esi`, `edi`, `ebp`): see Appendix C §C.8. Every number in this appendix is for the 64-bit `syscall` interface.
 
 ```nasm
     mov   eax, 1            ; number: write

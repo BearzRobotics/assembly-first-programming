@@ -49,6 +49,7 @@ Every chapter points to authoritative sources the **first time** it uses somethi
 
 ## Calling conventions (used from Chapter 9 on)
 
+- [System V Intel386 ABI, version 1.1 (32-bit)](https://github.com/hjl-tools/x86-psABI/wiki/intel386-psABI-1.1.pdf): §2.2 *Function Calling Sequence*, Table 2.3 *Register Usage*. The 32-bit Linux system call numbers: [`syscall_32.tbl`](https://github.com/torvalds/linux/blob/master/arch/x86/entry/syscalls/syscall_32.tbl) (Appendix C §C.8)
 - [System V AMD64 psABI](https://gitlab.com/x86-psabi/x86-64-abi) ⚠: the official repository. Appendix A.2.1 covers the Linux kernel calling convention (item 2: the kernel destroys `%rcx` and `%r11` on `syscall`).
 
 ## Debugger and binary tools

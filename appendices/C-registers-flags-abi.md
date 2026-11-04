@@ -200,3 +200,92 @@ lea   rax, [rbx + rcx*2 + 5]        ; arithmetic only: rax = rbx + 2*rcx + 5, no
 ```
 
 At most **one** operand of an instruction may be in memory.
+
+## C.8 32-bit x86 (IA-32) and `int 0x80`
+
+This book is 64-bit. Much older material, and some current embedded and legacy code, is **32-bit** x86 ("IA-32", "i386"). It is the same family of processors, so almost everything you learned carries over. This section lists what changes. [Chapter 2]
+
+> **Look it up.** `man 2 syscall`, the architecture tables (the `i386` row: instruction `int $0x80`, number in `eax`, arguments `ebx ecx edx esi edi ebp`). The 32-bit system call numbers: `/usr/include/x86_64-linux-gnu/asm/unistd_32.h` or the kernel's [32-bit table](https://github.com/torvalds/linux/blob/master/arch/x86/entry/syscalls/syscall_32.tbl). The 32-bit function-call rules: the [System V Intel386 ABI](https://github.com/hjl-tools/x86-psABI/wiki/intel386-psABI-1.1.pdf), version 1.1, §2.2 *Function Calling Sequence* (Table 2.3, *Register Usage*; §2.2.3, *Parameter Passing and Returning Values*).
+
+### What differs
+
+| | **64-bit** (this book) | **32-bit** (older tutorials) |
+|---|---|---|
+| General registers | 16: `rax` ... `r15` | **8**: `eax`, `ebx`, `ecx`, `edx`, `esi`, `edi`, `ebp`, `esp` |
+| Pointer / address size | 8 bytes | 4 bytes (a 4 GB address space) |
+| `push`, `pop`, `call` move | 8 bytes | 4 bytes |
+| Register names | `rax`, `eax`, `ax`, `al`, `sil`, `r8`..`r15` | only `eax`, `ax`, `al`/`ah` style names: **no** `rax`, `r8`–`r15`, `sil`, `dil` (NASM rejects them in `bits 32`) |
+| Enter the kernel | `syscall` | `int 0x80` |
+| `write` / `exit` / `read` / `open` | 1 / 60 / 0 / 2 | **4 / 1 / 3 / 5** |
+| System call arguments | `rdi`, `rsi`, `rdx`, `r10`, `r8`, `r9` | `ebx`, `ecx`, `edx`, `esi`, `edi`, `ebp` |
+| System call number and result | `rax` | `eax` |
+| Function arguments | first six in registers | **on the stack**, pushed in reverse order |
+| Function result | `rax` (`rdx`) | `eax` (`edx` for the upper half of a 64-bit result) |
+| Registers a function must preserve | `rbx`, `rbp`, `r12`–`r15`, `rsp` | `ebx`, `ebp`, `esi`, `edi`, `esp` |
+| Scratch registers | `rax`, `rcx`, `rdx`, `rsi`, `rdi`, `r8`–`r11` | `eax`, `ecx`, `edx` |
+| NASM output format | `nasm -f elf64`, `ld` | `nasm -f elf32`, `ld -m elf_i386` (and `bits 32`) |
+
+Everything else (flags, `cmp` and the jumps, `mov`, `add`, `lea`, `imul`, strings, the stack growing down, little-endian) works the same. I checked the register-name limits by assembling in `bits 32`: `mov rax, rbx`, `mov r8d, 1`, `mov sil, 1`, and `push rax` are all rejected, while `eax`, `ax`, `al`, and `ah` are accepted. The 32-bit calling-convention rows come from Table 2.3 and §2.2.3 of the Intel386 ABI, and the system call rows from `syscall(2)` and the header `unistd_32.h`. A few more 32-bit call numbers (from the header): `close` 6, `brk` 45, `getpid` 20, `lseek` 19, `unlink` 10, `mmap2` 192, `getrandom` 355.
+
+### The same program in 32-bit
+
+[`hello32.asm`](../chapters/02-first-executable/hello32.asm), tested (`make hello32 && ./hello32` prints `Hello, world!`):
+
+```nasm
+bits 32
+global _start
+section .data
+message: db "Hello, world!", 10
+length:  equ $ - message
+section .text
+_start:
+    mov eax, 4              ; write  (64-bit: 1)
+    mov ebx, 1              ; fd
+    mov ecx, message
+    mov edx, length
+    int 0x80
+    mov eax, 1              ; exit   (64-bit: 60)
+    mov ebx, 0
+    int 0x80
+```
+
+### The 32-bit function-call convention
+
+[`cdecl32.asm`](../chapters/02-first-executable/cdecl32.asm), tested: `add3(1, 2, 3)` leaves `6` as the program's exit status. The arguments are pushed last-first, `call` pushes the return address, and the function finds the arguments just above it. In GDB, stopped at the first instruction of `add3` (I ran `x/4wx $esp`):
+
+```text
+          lower addresses
+            +-----------------+
+   esp ---> | return address  |   [esp]       0x08049019  (an address in this build)
+            +-----------------+
+            | a = 1           |   [esp + 4]   pushed last
+            +-----------------+
+            | b = 2           |   [esp + 8]
+            +-----------------+
+            | c = 3           |   [esp + 12]  pushed first
+            +-----------------+
+          higher addresses
+```
+
+In the example the *caller* removes the arguments after the call (`add esp, 12`), the way C code commonly does, and the function returns its result in `eax`. (Which side removes the arguments is part of the convention in use; I did not find a rule for it in the ABI text, so follow the documentation of the compiler you use.)
+
+### Mixing the two: a trap
+
+On a 64-bit Linux kernel, `int 0x80` still works, **even inside a 64-bit program**, but it always uses the **32-bit** interface: the 32-bit numbers, the 32-bit argument registers, and only the **low 32 bits** of each register. Two consequences, both tested:
+
+1. A 64-bit program that loads `rax = 1` (64-bit `write`) and executes `int 0x80` actually calls **`exit`** (32-bit number 1). It prints nothing and exits with status 0, silently. That is the broken program `debugging/broken/02-int80-wrong-table`.
+2. A buffer on the stack (address `0x7fffffffdba0`) is truncated to 32 bits, and the call fails with `-14` (`EFAULT`). It only seems to work when the data happens to have a low address, as static data does.
+
+(Some kernels are built without 32-bit support; the one used here has `CONFIG_IA32_EMULATION=y`. If `./hello32` refuses to run on your system, that is the likely reason; it is not a problem with the program.)
+
+### Porting 32-bit code to 64-bit: a checklist
+
+1. `bits 32` → `bits 64` (or nothing with `-f elf64`); `-f elf32` → `-f elf64`; drop `-m elf_i386`.
+2. Pointers and addresses need the 64-bit register names (`mov rsi, message`, `lea rax, [rbx+rcx*4]`).
+3. `int 0x80` → `syscall`; replace every system call number (§C.8 table, or the 64-bit header); rename the argument registers (`ebx, ecx, edx` → `rdi, rsi, rdx`).
+4. Remember `syscall` destroys `rcx` and `r11` (§C.6).
+5. Function arguments now travel in registers (§C.6); the stack must be 16-byte aligned at a `call`.
+6. `default rel` at the top of the file (Chapter 3).
+7. Re-check anything that assumed a 4-byte pointer or a 4-byte `push`.
+
+Build and debug 32-bit programs with the same tools: `nasm -f elf32 -g -F dwarf x.asm -o x.o`, `ld -m elf_i386 -o x x.o`, then `gdb ./x` (it shows `esp` and `eip`; the default disassembly flavor is AT&T, as always). Both build lines and GDB on a 32-bit program were tested.
