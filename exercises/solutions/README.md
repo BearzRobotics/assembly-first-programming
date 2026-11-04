@@ -41,3 +41,9 @@ $ nasm -f elf64 -g -F dwarf ex2-exit-42.asm -o ex.o && ld -o ex ex.o && ./ex; ec
 | ch08 ex4 | `'}'` = 125 (0x7D), space = 32 (0x20), newline = 10 (0x0A); verified with `p/d` and `p/x` in GDB |
 | ch08 ex5 | hex output for `0, 255, 4096, 4294967295` is `0 FF 1000 FFFFFFFF` |
 | ch08 challenge | signed output for `0, 7, -42, 1234567, -2147483648, 2147483647` is correct. `-2147483648` works because `neg` leaves `0x80000000`, which as an unsigned number is 2147483648. |
+| ch09 ex1 | `push` lowers `rsp` by 8, `pop` raises it by 8; `call` lowers it by 8 (return address pushed) and `ret` raises it by 8 (popped into `rip`). See the table in Chapter 9 §9.2. |
+| ch09 ex2 | `max2(7, 12)` = 12 (in `rbx` in GDB), `max2(200, 3)` = 200 (exit status) |
+| ch09 ex3 | `highest` over the six scores = 15 |
+| ch09 ex4 | `power(3, 5)` = 243. The recursive function keeps the base in callee-saved `rbx`, so it must save the caller's `rbx` first and restore it. |
+| ch09 challenge 1 | `sum7(1..7)` = 28. The 7th argument is at `[rsp + 8]` at entry; the caller does `sub rsp, 8` then `push 7` so `rsp` is 16-aligned at the `call`, and `add rsp, 16` afterward. |
+| ch09 challenge 2 | `fib(10)` = 55 |
