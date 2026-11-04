@@ -1,0 +1,18 @@
+# Decisions
+
+Resolutions of the open items in spec.md §13. Items marked **deferred** get decided when the relevant chapter is written.
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Format | Markdown source, PDF output (pandoc). Voice: neutral textbook, friendly tone. |
+| 2 | Chapter count | Keep 26 chapters; the count can be explained in the intro if needed. |
+| 3 | OSE rules | Simplified rules, labeled as simplified; original character data; no copied tables or text. Check OSE licensing before publishing. |
+| 4 | Save format | INI-style text file (`[section]`, `key=value`). Binary formats are contrasted briefly in Chapter 16. |
+| 5 | Toolchain baseline | Ubuntu 26.04 (author's environment, GCC 15.2, Clang 21.1). CI strategy deferred. |
+| 6 | BIOS stretch | Deferred. |
+| 7 | Compilers | Show both GCC and Clang in Chapter 20. Both accept `-masm=intel`, so AT&T is taught for reading only; readers can ask either compiler for Intel output. |
+| 8 | AVR tooling | Deferred. |
+| 9 | RISC-V details | Deferred. |
+| 10 | Windows tooling | Deferred. |
+| 11 | Solutions | Same repository, clearly marked as spoilers. |
+| UEFI | Build method | Deferred to Chapter 23. |

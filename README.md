@@ -1,0 +1,25 @@
+# Assembly-First Programming
+
+A beginner-oriented introduction to programming through x86-64 Linux assembly (NASM, Intel syntax).
+
+- [spec.md](spec.md) — project specification
+- [outline.md](outline.md) — book outline
+- [decisions.md](decisions.md) — resolved open questions
+
+## Layout
+
+| Directory | Contents |
+|---|---|
+| `book/` | Assembled book output |
+| `chapters/` | One directory per chapter: prose, examples, Makefile |
+| `exercises/` | Chapter exercises |
+| `debugging/` | `broken/` programs and `solutions/` (spoilers) |
+| `projects/ose-character-manager/` | The evolving OSE CLI project |
+| `capstones/` | Windows CLI (optional), BIOS, UEFI, Arduino, RISC-V |
+| `reference/`, `appendices/` | Reference material |
+
+## Toolchain
+
+Linux x86-64 (WSL is fine): `nasm`, `make`, `ld`, `gdb`, `gcc`, `clang`, `objdump`, `readelf`, `nm`, `qemu-system-x86_64`, `pandoc` (PDF build).
+
+Run `make check-tools` to verify.
