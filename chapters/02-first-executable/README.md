@@ -1,23 +1,71 @@
 # Chapter 2 — Set Up and Run Your First Program
 
-**Prerequisites:** Chapter 1; a Linux terminal (Windows users: WSL).
+**Prerequisites:** Chapter 1; a computer that can run x86-64 Linux (Windows users: WSL, set up in §2.1).
 
 **By the end of this chapter you can:**
 - Assemble, link, and run a small program using `nasm`, `ld`, and `make`.
 - Say what each line of the example does (at first, as "magic words" we revisit later).
 - Look inside the finished executable.
 
-## 2.1 Tools
+## 2.1 Set up your environment
 
-You need `nasm` (assembler), `ld` (linker), `make`, `gdb` (debugger), and `objdump`/`readelf` (inspection tools). On Ubuntu or WSL:
+Every program in this book runs on **x86-64 Linux** (NASM, Intel syntax). If you already use Linux on an Intel or AMD computer, skip to *Install the tools*. If you use Windows, install **WSL**, which runs a real Linux inside Windows.
+
+### Check your processor
+
+The programs are machine code for x86-64 processors (Intel and AMD). In a Linux terminal, run:
 
 ```console
-$ sudo apt install nasm make binutils gdb
+$ uname -m
+x86_64
 ```
 
-From the repository root, `make check-tools` lists any that are missing.
+If it prints `x86_64`, you are set. If it prints `aarch64` or `arm64`, your processor is ARM (Apple Silicon Macs, Raspberry Pi, Windows-on-ARM laptops) and the book's examples **will not run natively**; use an x86-64 computer, or an x86-64 Linux virtual machine or cloud server. (macOS setup is not covered in this book.)
+
+### Windows: install WSL
+
+**WSL** (Windows Subsystem for Linux) is Microsoft's way to run Linux on Windows. You need Windows 10 version 2004 (build 19041) or later, or Windows 11.
+
+1. Open **PowerShell** or **Command Prompt** *as administrator* (right-click it, "Run as administrator").
+2. Run:
+
+   ```console
+   > wsl --install
+   ```
+
+3. **Restart** your computer when asked. After the restart, Ubuntu finishes installing and asks you to create a Linux **username and password**. (The password is for `sudo`; it does not echo as you type.)
+4. Open the **Ubuntu** app (or **Windows Terminal**, then the Ubuntu tab). You now have a Linux prompt. Everything below happens *there*, not in PowerShell.
+
+Check that it is WSL 2 (the version this book was tested on): in PowerShell run `wsl -l -v` and look for `2` under `VERSION`. If the install fails or hangs, see Appendix A for troubleshooting. Common causes are virtualization switched off in the BIOS and a stuck download.
+
+**Keep your files inside Linux.** Work in your Linux home directory (for example `~/asm-book`), *not* under `/mnt/c/...` (your Windows drives). Microsoft recommends storing files in the WSL file system for the best speed when you work in Linux tools.
+
+> **Look it up (Microsoft's official documentation).** [Install WSL](https://learn.microsoft.com/en-us/windows/wsl/install), [Basic WSL commands](https://learn.microsoft.com/en-us/windows/wsl/basic-commands), [Set up a WSL development environment](https://learn.microsoft.com/en-us/windows/wsl/setup/environment), [Working across file systems](https://learn.microsoft.com/en-us/windows/wsl/filesystems), [Troubleshooting WSL](https://learn.microsoft.com/en-us/windows/wsl/troubleshooting). Appendix A has the details, and a quick troubleshooting list.
+
+### Install the tools
+
+You need `nasm` (assembler), `ld` (linker, part of `binutils`), `make`, `gdb` (debugger), and `objdump`/`readelf` (inspection tools, also in `binutils`). We also install `gcc` now because later chapters use it. On Ubuntu (including WSL):
+
+```console
+$ sudo apt update
+$ sudo apt install nasm make binutils gdb gcc
+```
+
+`sudo` runs a command as the administrator and asks for the password you created. Check that everything is there:
+
+```console
+$ nasm -v
+$ ld --version | head -1
+$ gdb --version | head -1
+```
+
+Version numbers will differ from ours. This book was tested with NASM 3.01, GNU binutils 2.46, GDB 17.1, GCC 15.2, and Make 4.4.1 on Ubuntu 26.04. Older versions mostly work, but exact output (and a few warnings) can differ. From the repository root, `make check-tools` lists any tool that is missing; `clang`, `qemu-system-x86_64`, and `pandoc` are not needed until later.
 
 > **Look it up.** Each tool documents itself: `man nasm`, `man ld`, `info make`, `man objdump`. Online: [NASM manual](https://www.nasm.us/doc/), [GNU Make manual](https://www.gnu.org/software/make/manual/), [GDB manual](https://sourceware.org/gdb/current/onlinedocs/gdb.html), [GNU Binutils](https://sourceware.org/binutils/docs/binutils/). All of these are collected in [`reference/resources.md`](../../reference/resources.md).
+
+### An editor
+
+Any text editor works. In the terminal, `nano hello.asm` is the simplest. If you prefer Visual Studio Code on Windows, its WSL extension opens your Linux folders directly (official guide: [Developing in WSL](https://code.visualstudio.com/docs/remote/wsl)).
 
 ## 2.2 The program
 
@@ -75,7 +123,7 @@ Hello, world!
 > - Which number is which call: `grep -w __NR_write /usr/include/x86_64-linux-gnu/asm/unistd_64.h` (prints `1`), or the [kernel's syscall table](https://github.com/torvalds/linux/blob/master/arch/x86/entry/syscalls/syscall_64.tbl).
 >
 > **Look it up: instructions and directives.**
-> - `mov` and `syscall`: Intel manual Volume 2, or [mov](https://www.felixcloutier.com/x86/mov) / [syscall](https://www.felixcloutier.com/x86/syscall) (an unofficial but convenient copy).
+> - `mov` and `syscall`: [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2, *MOV—Move*, *SYSCALL—Fast System Call*. The *Intel® 64 and IA-32 Architectures Software Developer's Manual* (SDM) is one large PDF; open it and search (Ctrl-F) for the entry title. Volume 2 has one entry per instruction, each with a *Description*, an *Operation* section in pseudocode, and *Flags Affected*. (Intel's [SDM landing page](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) lists the current edition; section numbers can shift between editions.)
 > - `db`: [NASM 3.2.1](https://www.nasm.us/doc/nasm03.html#section-3.2.1). `equ`: [3.2.4](https://www.nasm.us/doc/nasm03.html#section-3.2.4). `section`: [8.3](https://www.nasm.us/doc/nasm08.html#section-8.3). `global`: [8.7](https://www.nasm.us/doc/nasm08.html#section-8.7).
 
 **Boilerplate for now.** `global _start` and the section lines are ceremony you can copy. `_start` is where Linux begins running your program; we explain sections and symbols properly in Chapter 19.

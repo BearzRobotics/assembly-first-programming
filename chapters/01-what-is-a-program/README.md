@@ -52,6 +52,8 @@ You will probably not write most of your future software in assembly. We start h
 
 This book uses **x86-64** (the instruction set of most desktop and laptop CPUs), the **NASM** assembler, and **Linux**.
 
+**Before Chapter 2:** you will need a Linux environment. Windows users install WSL (Windows Subsystem for Linux), which Chapter 2 §2.1 walks through step by step.
+
 ## 1.5 Summary
 
 - A program is a list of tiny instructions.

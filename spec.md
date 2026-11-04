@@ -77,7 +77,7 @@ A successful reader can:
 
 **R11 — Safety and accuracy:** Distinguish instruction set, assembler syntax, ABI, OS services, firmware services, and direct hardware access. Explain undefined/unsafe behavior where relevant; avoid misleading simplifications.
 
-**R12 — Cited sources at first use:** The first time a chapter uses a system call, instruction, assembler directive, tool, or ABI rule, it points readers to an authoritative place to look it up (local `man` page and/or primary online reference), using a consistent "Look it up" callout. Link targets are checked, and `reference/resources.md` collects them. Cite the source that actually documents the claim, and verify it.
+**R12 — Cited sources at first use:** The first time a chapter uses a system call, instruction, assembler directive, tool, or ABI rule, it points readers to an authoritative place to look it up (local `man` page and/or primary online reference), using a consistent "Look it up" callout. **Official documentation MUST be cited when it exists**; it may never be replaced by a blog, tutorial, or third-party mirror. Blogs and tutorials may be cited where no official documentation covers the point, and are labeled as such. Link targets and section numbers are verified, `make check-links` passes, and `reference/resources.md` collects the sources and states this policy.
 
 ## 6. Primary technical baseline
 

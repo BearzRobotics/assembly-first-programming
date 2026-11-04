@@ -26,7 +26,7 @@ How does a conditional jump know the condition? Many instructions record facts a
 
 `add`, `sub`, `cmp`, `and`, `or`, `xor`, `test`, `inc`, `dec` and others update flags. `mov` does not. (Which flags exactly each instruction changes is listed in the Intel manual; §5.9.)
 
-> **Look it up.** The flags are defined in Intel Volume 1, *Basic Execution Environment*, section *EFLAGS Register*. Each instruction's page ends with *Flags Affected*: [add](https://www.felixcloutier.com/x86/add), [cmp](https://www.felixcloutier.com/x86/cmp), [mov](https://www.felixcloutier.com/x86/mov) (affects none).
+> **Look it up.** The flags are defined in [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 1, §3.4.3 *EFLAGS Register* and §3.4.3.1 *Status Flags*. Each instruction's Vol. 2 entry ends with *Flags Affected*: compare *ADD—Add* and *CMP—Compare Two Operands* with *MOV—Move* (which affects none).
 
 ## 5.3 `cmp` and conditional jumps
 
@@ -37,7 +37,7 @@ cmp   eax, 9
 jb    .low          ; jump if eax < 9 (unsigned)
 ```
 
-> **Look it up.** [Jcc](https://www.felixcloutier.com/x86/jcc) has the full table of conditional jumps and the flags each tests; [jmp](https://www.felixcloutier.com/x86/jmp); [cmp](https://www.felixcloutier.com/x86/cmp). NASM local labels (`.low`): [NASM 3.9](https://www.nasm.us/doc/nasm03.html#section-3.9).
+> **Look it up.** [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2, *Jcc—Jump if Condition Is Met*, *JMP—Jump*, *CMP—Compare Two Operands*. The *Jcc* entry has the full table of conditional jumps and the flags each tests. NASM local labels (`.low`): [NASM 3.9](https://www.nasm.us/doc/nasm03.html#section-3.9).
 
 The jump names are mnemonics for flag conditions:
 
@@ -92,7 +92,7 @@ eflags         0x282               [ SF IF ]
 
 ## 5.5 Boolean logic on bits
 
-> **Look it up.** [and](https://www.felixcloutier.com/x86/and), [or](https://www.felixcloutier.com/x86/or), [xor](https://www.felixcloutier.com/x86/xor), [not](https://www.felixcloutier.com/x86/not), [test](https://www.felixcloutier.com/x86/test). Binary literals in NASM: [3.4.1, Numeric Constants](https://www.nasm.us/doc/nasm03.html#section-3.4.1).
+> **Look it up.** [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2, *AND—Logical AND*, *OR—Logical Inclusive OR*, *XOR—Logical Exclusive OR*, *NOT—One's Complement Negation*, *TEST—Logical Compare*. Binary literals in NASM: [3.4.1, Numeric Constants](https://www.nasm.us/doc/nasm03.html#section-3.4.1).
 
 File: [`logic.asm`](logic.asm). The bitwise instructions work on every bit position independently:
 

@@ -22,4 +22,6 @@ A beginner-oriented introduction to programming through x86-64 Linux assembly (N
 
 Linux x86-64 (WSL is fine): `nasm`, `make`, `ld`, `gdb`, `gcc`, `clang`, `objdump`, `readelf`, `nm`, `qemu-system-x86_64`, `pandoc` (PDF build).
 
+Windows users: set up WSL first; see [appendices/A-linux-wsl-setup.md](appendices/A-linux-wsl-setup.md) and Chapter 2 §2.1.
+
 Run `make check-tools` to verify.

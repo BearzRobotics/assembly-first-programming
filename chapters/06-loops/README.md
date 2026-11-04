@@ -120,13 +120,13 @@ This is the **main loop** (also called the *event loop* or *REPL* for text inter
 
 It returns in `rax` the number of bytes read, `0` at **end of input** (you can type Ctrl-D in a terminal to cause this, or a file or pipe can run out), or a negative number on error. A program must check this; ignoring it can loop forever.
 
-> **Look it up.** `resb` and friends: [NASM 3.2.2](https://www.nasm.us/doc/nasm03.html#section-3.2.2). `%macro`: [NASM 5.6, Multi-Line Macros](https://www.nasm.us/doc/nasm05.html#section-5.6). Character constants like `'1'`: [NASM 3.4.3](https://www.nasm.us/doc/nasm03.html#section-3.4.3). `dec`/`inc`: [dec](https://www.felixcloutier.com/x86/dec), [inc](https://www.felixcloutier.com/x86/inc).
+> **Look it up.** `resb` and friends: [NASM 3.2.2](https://www.nasm.us/doc/nasm03.html#section-3.2.2). `%macro`: [NASM 5.6, Multi-Line Macros](https://www.nasm.us/doc/nasm05.html#section-5.6). Character constants like `'1'`: [NASM 3.4.3](https://www.nasm.us/doc/nasm03.html#section-3.4.3). `dec`/`inc`: [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2, *DEC—Decrement by 1*, *INC—Increment by 1*.
 
 **Uninitialized data.** `section .bss` reserves space that starts out all zeros: `buf: resb 1` reserves one byte. Use it for buffers, instead of listing zeros in `.data`.
 
 **Assembler macros.** We now repeat the same five-instruction `write` sequence often. A NASM **macro** (`%macro name count` … `%endmacro`) tells the *assembler* to paste those lines wherever the name is used. It is just text substitution at assembly time; there is no call and no return, and it is not a function (those arrive in Chapter 9).
 
-**A gotcha with `syscall`.** The kernel clobbers three registers on every `syscall`: `rax` (the return value), `rcx`, and `r11`. Never keep a loop counter or other needed value in `rcx` or `r11` across a `syscall`. The menu keeps its choice in `ebx`, which `syscall` preserves. *Source: System V psABI, Appendix A.2.1 item 2 ("The kernel destroys registers %rcx and %r11"); and the Intel [SYSCALL](https://www.felixcloutier.com/x86/syscall) entry, where the CPU saves the return address in `rcx` and the flags in `r11`. Note that `man 2 syscall` does *not* spell this out.*
+**A gotcha with `syscall`.** The kernel clobbers three registers on every `syscall`: `rax` (the return value), `rcx`, and `r11`. Never keep a loop counter or other needed value in `rcx` or `r11` across a `syscall`. The menu keeps its choice in `ebx`, which `syscall` preserves. *Source: System V psABI, Appendix A.2.1 item 2 ("The kernel destroys registers %rcx and %r11"); and the [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2 entry *SYSCALL—Fast System Call*, where the CPU saves the return address in `rcx` and the flags in `r11`. Note that `man 2 syscall` does *not* spell this out.*
 
 ## 6.6 OSE milestone: a menu skeleton
 

@@ -67,7 +67,7 @@ Signed range for *n* bits: −2ⁿ⁻¹ to 2ⁿ⁻¹ − 1 (8 bits: −128 to 12
 
 The CPU has no idea which interpretation you intend. You choose, by the instructions you use afterward (Chapter 5).
 
-> **Look it up.** The Intel manual, Volume 1, chapter *Data Types* (integers, signed integers in two's complement) and chapter *Basic Execution Environment* (the flags register). Section numbers shift between editions, so search by title. See [`reference/resources.md`](../../reference/resources.md).
+> **Look it up.** [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 1: §4.2.1 *Integers*, esp. §4.2.1.2 *Signed Integers* (two's complement); §3.4.3 *EFLAGS Register* (the carry flag); §1.3.1 *Bit and Byte Order* (endianness). Section numbers can shift between editions, so search by title. See [`reference/resources.md`](../../reference/resources.md).
 
 ## 3.5 Overflow
 

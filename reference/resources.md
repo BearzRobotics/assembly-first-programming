@@ -37,8 +37,15 @@ Every chapter points to authoritative sources the **first time** it uses somethi
 
 ## The x86-64 instruction set
 
-- **Authoritative:** [Intel® 64 and IA-32 Architectures Software Developer's Manual](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) ⚠. Volume 1 describes registers, flags, and data types; **Volume 2** is the instruction-set reference (one entry per instruction, with *Operation* pseudocode and *Flags Affected*). Section numbers can shift between editions, so search by title. (AMD publishes an equivalent manual.)
-- **Convenient lookup (unofficial):** [felixcloutier.com/x86](https://www.felixcloutier.com/x86/) reproduces the Volume 2 entries as web pages with one page per instruction, e.g. [mov](https://www.felixcloutier.com/x86/mov), [movzx](https://www.felixcloutier.com/x86/movzx), [add](https://www.felixcloutier.com/x86/add), [sub](https://www.felixcloutier.com/x86/sub), [imul](https://www.felixcloutier.com/x86/imul), [div](https://www.felixcloutier.com/x86/div), [cmp](https://www.felixcloutier.com/x86/cmp), [Jcc](https://www.felixcloutier.com/x86/jcc), [jmp](https://www.felixcloutier.com/x86/jmp), [test](https://www.felixcloutier.com/x86/test), [and](https://www.felixcloutier.com/x86/and), [or](https://www.felixcloutier.com/x86/or), [xor](https://www.felixcloutier.com/x86/xor), [not](https://www.felixcloutier.com/x86/not), [inc](https://www.felixcloutier.com/x86/inc), [dec](https://www.felixcloutier.com/x86/dec), [syscall](https://www.felixcloutier.com/x86/syscall). Handy, but if it ever disagrees with Intel's manual, Intel wins.
+- **Authoritative:** [Intel® 64 and IA-32 Architectures Software Developer's Manual (combined volumes, PDF)](https://cdrdv2.intel.com/v1/dl/getContent/671200), and Intel's [SDM landing page](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) ⚠ for the current edition. Volume 1 describes registers, flags, and data types (§3.4.1 General-Purpose Registers, §3.4.3 EFLAGS Register, §4.2.1 Integers, §1.3.1 Bit and Byte Order). **Volume 2** is the instruction-set reference, with one entry per instruction, titled like *DIV—Unsigned Divide*: a *Description*, *Operation* pseudocode, and *Flags Affected*. The PDF is large; search for the entry title. (AMD publishes an equivalent manual.)
+- Third-party web copies of the Intel entries exist and can be easier to browse, but **book chapters cite Intel's manual**, not copies. See the citation policy below.
+
+## Citation policy
+
+1. **Official documentation must be cited when it exists** (manual pages, the NASM and GDB manuals, Intel and AMD manuals, the System V ABI, kernel sources, Microsoft documentation). Never cite a blog or mirror *instead of* an official source for the same claim.
+2. **Blogs, tutorials, and talks are fine when no official documentation covers the point** (for example, an explanation of a teaching technique, or a tool quirk the manuals leave out). Label them as such and say what they add.
+3. Cite the source that actually contains the claim, and verify it. (Example: `man 2 syscall` does not say the kernel destroys `rcx` and `r11`; the System V ABI, Appendix A.2.1, and Intel's *SYSCALL* entry do.)
+4. Run `make check-links` before publishing a chapter.
 
 ## Calling conventions (used from Chapter 9 on)
 
@@ -49,6 +56,12 @@ Every chapter points to authoritative sources the **first time** it uses somethi
 - [GDB manual](https://sourceware.org/gdb/current/onlinedocs/gdb.html): [Starting](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Starting.html), [Breakpoints](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Set-Breaks.html), [Continuing and Stepping](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Continuing-and-Stepping.html), [Registers](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Registers.html), [Examining Memory](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Memory.html), [Output Formats](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Output-Formats.html)
 - [GNU Binutils](https://sourceware.org/binutils/docs/binutils/): [objdump](https://sourceware.org/binutils/docs/binutils/objdump.html), [readelf](https://sourceware.org/binutils/docs/binutils/readelf.html)
 - [GNU Make manual](https://www.gnu.org/software/make/manual/) ⚠
+
+## Windows and WSL
+
+- Microsoft Learn, official: [Install WSL](https://learn.microsoft.com/en-us/windows/wsl/install), [Basic commands](https://learn.microsoft.com/en-us/windows/wsl/basic-commands), [Set up a development environment](https://learn.microsoft.com/en-us/windows/wsl/setup/environment), [File systems](https://learn.microsoft.com/en-us/windows/wsl/filesystems), [Troubleshooting](https://learn.microsoft.com/en-us/windows/wsl/troubleshooting), [Compare WSL versions](https://learn.microsoft.com/en-us/windows/wsl/compare-versions)
+- Visual Studio Code, official: [Developing in WSL](https://code.visualstudio.com/docs/remote/wsl)
+- Setup walk-through with troubleshooting: [Appendix A](../appendices/A-linux-wsl-setup.md)
 
 ## Habits for reading a reference
 
