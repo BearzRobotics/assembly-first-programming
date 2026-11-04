@@ -1,0 +1,165 @@
+# Chapter 5 — Decisions and Flags
+
+**Prerequisites:** Chapters 3–4 (bits, signed vs unsigned, registers, `add`/`sub`).
+
+**By the end of this chapter you can:**
+- Explain what the four main flags record: `ZF`, `SF`, `CF`, `OF`.
+- Use `cmp` and conditional jumps to make decisions.
+- Choose between the signed and unsigned versions of a jump, and say why they differ.
+- Use `and`, `or`, `xor`, `not`, and `test` on bits.
+- Compute an ability-score modifier (OSE milestone).
+
+## 5.1 Jumps change the instruction pointer
+
+Until now the CPU ran instructions strictly in order. A **jump** instead sets the instruction pointer somewhere else. `jmp label` always jumps; a **conditional jump** jumps only if some condition holds, otherwise execution falls through to the next instruction. That is the only mechanism assembly has for `if`, `else`, and (next chapter) loops.
+
+## 5.2 Flags
+
+How does a conditional jump know the condition? Many instructions record facts about their result in the **flags register** (`rflags`). Each flag is one bit:
+
+| Flag | Name | Set (1) when… |
+|---|---|---|
+| `ZF` | zero | the result was zero |
+| `SF` | sign | the result's top bit is 1 (negative if read as signed) |
+| `CF` | carry | an **unsigned** result did not fit (carry out / borrow) |
+| `OF` | overflow | a **signed** result did not fit |
+
+`add`, `sub`, `cmp`, `and`, `or`, `xor`, `test`, `inc`, `dec` and others update flags. `mov` does not. (Which flags exactly each instruction changes is listed in the Intel manual; §5.9.)
+
+## 5.3 `cmp` and conditional jumps
+
+`cmp a, b` computes `a − b`, **throws the result away**, and keeps only the flags. A conditional jump then reads them:
+
+```nasm
+cmp   eax, 9
+jb    .low          ; jump if eax < 9 (unsigned)
+```
+
+The jump names are mnemonics for flag conditions:
+
+| Meaning (after `cmp a, b`) | Unsigned | Signed |
+|---|---|---|
+| a = b | `je` / `jz` | `je` / `jz` |
+| a ≠ b | `jne` / `jnz` | `jne` / `jnz` |
+| a > b | `ja` (above) | `jg` (greater) |
+| a ≥ b | `jae` | `jge` |
+| a < b | `jb` (below) | `jl` (less) |
+| a ≤ b | `jbe` | `jle` |
+
+Equality does not depend on signedness, but order does, as the next section shows.
+
+## 5.4 Signed or unsigned? The CPU only has flags
+
+From Chapter 3: the bits `0xFFFFFFFF` are 4,294,967,295 unsigned but −1 signed. So is `0xFFFFFFFF` bigger than 1? It depends on which question you ask. File: [`cmpdemo.asm`](cmpdemo.asm).
+
+```nasm
+    mov   eax, -1
+    mov   ebx, 1
+    xor   edi, edi
+    cmp   eax, ebx
+    jbe   .not_above         ; unsigned test
+    or    edi, 1
+.not_above:
+    cmp   eax, ebx           ; compare again: `or` changed the flags
+    jle   .not_greater       ; signed test
+    or    edi, 2
+.not_greater:
+    ...
+```
+
+```console
+$ make && ./cmpdemo; echo $?
+1
+```
+
+Exit status 1: the unsigned test said "above" (bit 0 set) and the signed test said "not greater" (bit 1 clear). Same bits, same `cmp`, different answers. Unsigned jumps read `CF` (and `ZF`); signed jumps read `SF`, `OF` (and `ZF`). Look at the flags in GDB:
+
+```console
+(gdb) info registers eflags     # just before the cmp
+eflags         0x246               [ PF ZF IF ]
+(gdb) stepi
+(gdb) info registers eflags     # after the cmp
+eflags         0x282               [ SF IF ]
+```
+
+`-1 − 1` = `0xFFFFFFFE`, which has its top bit set (`SF`). No unsigned borrow occurred (`CF` is clear). That is why the unsigned test is "above", and the signed test (`SF` ≠ `OF`) is "less".
+
+**Rule:** you decide signedness when you pick the jump. Use `ja/jb…` for counts, sizes, and addresses; `jg/jl…` for values that can be negative. Mixing them up is a classic source of bugs.
+
+## 5.5 Boolean logic on bits
+
+File: [`logic.asm`](logic.asm). The bitwise instructions work on every bit position independently:
+
+| Instruction | Effect | Use |
+|---|---|---|
+| `and a, b` | 1 only where both are 1 | **mask**: keep selected bits |
+| `or a, b` | 1 where either is 1 | **set** bits |
+| `xor a, b` | 1 where they differ | **flip** bits |
+| `not a` | flip every bit | |
+| `test a, b` | like `and`, but only sets flags | check bits without changing `a` |
+
+With `eax = 0b11001100`:
+
+```text
+and eax, 0x0F   →  0b00001100  (12)
+or  ebx, 0x0F   →  0b11001111  (207)
+xor ecx, 0xFF   →  0b00110011  (51)
+```
+
+`test esi, 1` checks the lowest bit: for 7 (odd) the result is non-zero, `ZF` is clear, and `jz` is not taken; for 8 (even) `ZF` is set. The program exits 1 for odd, 0 for even. (This is also how `xor eax, eax` clears a register: every bit is the same as itself, so every bit becomes 0.)
+
+## 5.6 OSE milestone: ability-score modifiers
+
+File: [`projects/ose-character-manager/ch05-modifier/modifier.asm`](../../projects/ose-character-manager/ch05-modifier/modifier.asm)
+
+> **Simplified rule.** Old-School Essentials gives modifiers based on ability scores, but the exact table is not reproduced here. This book uses its own simplified rule: **3–8 → −1, 9–12 → 0, 13–18 → +1.** (The book is not a rules reference; consult the real rules for play.)
+
+The program reads one score from memory, picks a message with two comparisons, and prints it. Because we cannot yet turn a number into text, the program picks one of three prepared strings:
+
+```nasm
+    movzx eax, byte [score]
+    cmp   eax, 9
+    jb    .low              ; score < 9
+    cmp   eax, 13
+    jae   .high             ; score >= 13
+    ...                     ; otherwise 9..12
+```
+
+```console
+$ make && ./modifier
+Modifier: +1
+```
+
+Change `score: db 13` and rebuild. Tested: 3 and 8 print `-1`; 9 and 12 print `0`; 13 and 18 print `+1`. Note the boundaries, 8/9 and 12/13: the choice between `jb` and `jbe` decides which side a boundary value lands on. Chapter 6 revisits this kind of off-by-one.
+
+## 5.7 Guided exercises
+
+1. Run `modifier` with scores 3, 8, 9, 12, 13, and 18. Do the outputs match the rule?
+2. In `cmpdemo.asm`, change `mov eax, -1` to `mov eax, 5`. Predict the exit status before running. Why do both tests now agree?
+3. In `logic.asm`, change `mov esi, 7` to `mov esi, 8`. What is the exit status, and which flag changed?
+
+## 5.8 Independent challenge
+
+Extend the modifier rule to five tiers: **3–5 → −2, 6–8 → −1, 9–12 → 0, 13–15 → +1, 16–18 → +2.** You will need two more message strings and a chain of `cmp`/`jb`. Test every boundary (5/6, 8/9, 12/13, 15/16).
+
+## 5.9 Broken program
+
+[`debugging/broken/05-stale-flags/`](../../debugging/broken/05-stale-flags/) prints `Modifier: +1` for a score of 9, which should give `0`. The comparison and jump both look right. Use GDB to watch `eflags` between the `cmp` and the jump, then write a root-cause explanation.
+
+## 5.10 Documentation exercise
+
+In the Intel manual, Volume 2, find the `Jcc` entry (the table of conditional jumps). For `JL`, `JGE`, `JA`, and `JB`, write down which flags each tests. Then find `ADD` and read its "Flags Affected" section; compare it with `MOV`.
+
+## 5.11 Summary
+
+- Flags record facts about the last arithmetic or logic result; conditional jumps read them.
+- `cmp a, b` is a `sub` that keeps only the flags.
+- Signed and unsigned comparisons need different jumps because they read different flags.
+- Nothing that changes flags may sit between a `cmp` and the jump that depends on it.
+- `and`, `or`, `xor`, `not`, `test` are the bit toolkit.
+
+## 5.12 Transfer
+
+Every `if`, `while`, and `&&` in a high-level language becomes compare-and-jump like this. C's `unsigned` versus `int` types decide whether the compiler emits `jb` or `jl`; that is why comparing a negative `int` with an `unsigned` in C gives surprising results: C silently picks the unsigned reading.
+
+**OSE milestone:** ability-score modifiers (simplified rule), as a standalone program; they are folded into the sheet in Chapter 10.

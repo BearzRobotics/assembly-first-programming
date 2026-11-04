@@ -21,3 +21,7 @@ $ nasm -f elf64 -g -F dwarf ex2-exit-42.asm -o ex.o && ld -o ex ex.o && ./ex; ec
 | ch04 ex3 | exit status 20 |
 | ch04 ex4 | `mov eax, 5` → `rax = 0x5`; `mov ax, 5` → `rbx = 0xffffffffffff0005` |
 | ch04 challenge | exit status 5, equal to the remainder `div` leaves in `edx` |
+| ch05 ex1 | 3, 8 → `-1`; 9, 12 → `0`; 13, 18 → `+1` |
+| ch05 ex2 | with `eax = 5`, exit status 3: both tests say "greater" |
+| ch05 ex3 | with `esi = 8`, exit status 0: `test esi, 1` gives zero, so `ZF` is set and `jz` is taken |
+| ch05 challenge | five tiers; verified 3, 5 → −2; 6, 8 → −1; 9, 12 → 0; 13, 15 → +1; 16, 18 → +2 |
