@@ -47,3 +47,10 @@ $ nasm -f elf64 -g -F dwarf ex2-exit-42.asm -o ex.o && ld -o ex ex.o && ./ex; ec
 | ch09 ex4 | `power(3, 5)` = 243. The recursive function keeps the base in callee-saved `rbx`, so it must save the caller's `rbx` first and restore it. |
 | ch09 challenge 1 | `sum7(1..7)` = 28. The 7th argument is at `[rsp + 8]` at entry; the caller does `sub rsp, 8` then `push 7` so `rsp` is 16-aligned at the `call`, and `add rsp, 16` afterward. |
 | ch09 challenge 2 | `fib(10)` = 55 |
+| ch10 ex1 | with capacity 32: a 31- or 32-character name gives `edx = 0`; a 33-character name stores 32 characters and sets `edx = 1`. (Verified by running `readline` with capacity 32 and 31, 32, and 33 characters.) |
+| ch10 ex2 | `"42\r\n"` leaves a byte 13 at the end of the line, which is not a digit, so `parse_uint` returns status 2. The solution drops it before parsing; with the fix `42` and `7` are accepted, and the empty line and `abc` are still rejected. |
+| ch10 ex3 | option 4 with `ask_number(…, 1, 14)`: 0 and 15 give the range message, `abc` gives "Please type a whole number.", 7 is stored and the sheet shows `Level: 7` |
+| ch10 ex4 | the check goes right after the length is known and before anything is copied to `name`; with it, ` Bob` and `Bob ` are rejected and `Bob Ross` is accepted |
+| ch10 challenge | `parse_int`: tested `0 -0 +5 -5 42 2147483647 -2147483648` (accepted, with the right values), and `2147483648 -2147483649` (status 3), `- + --5 5- 12a` (status 2), and the empty line (status 1). The limit is one larger for negatives because two's complement has one more negative value than positive. |
+
+*Build note for ch10 files:* these include `io.inc`, so assemble with `nasm -f elf64 -g -F dwarf -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.

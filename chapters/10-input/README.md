@@ -1,0 +1,232 @@
+# Chapter 10 — Interactive Input and Validation
+
+**Prerequisites:** Chapters 6, 8, and 9 (the main loop, text and numbers, functions and the calling convention).
+
+**By the end of this chapter you can:**
+- Read one line of input safely into a fixed-size buffer.
+- Convert typed text to a number, and report *why* a conversion failed.
+- Validate in layers (is it a number? is it in range? is it a sensible value?) and re-ask until it is right.
+- Explain why input is the most dangerous thing a program handles, and what a buffer overflow is.
+- Share code between programs with `%include`, and write repeatable tests for an interactive program.
+- Complete OSE **Checkpoint B**: an interactive menu, ability modifiers, and validated editing.
+
+## 10.1 Never trust input
+
+Until now every number in our programs was typed into the source. A real program reads values from a person (or a file, or the network), and people make mistakes, press Enter too early, paste a novel, or send input meant to break things. A program that has only ever been tried with good input has not been tried.
+
+Three habits run through this chapter:
+
+1. **Know the limits.** Every buffer has a size. Every read must be told that size.
+2. **Validate, then commit.** Check the input completely before changing any of the program's state.
+3. **Say what was wrong.** "Invalid input" helps nobody. "Please enter a number from 3 to 18" does.
+
+## 10.2 Reading a line
+
+When you type on a terminal, nothing reaches your program until you press Enter. The terminal is in *canonical mode*: it collects the keystrokes (letting you correct mistakes with Backspace) and hands your program a whole line at once. Files and pipes have no such rule; a single `read` can return many lines or half of one.
+
+> **Look it up.** [termios(3)](https://man7.org/linux/man-pages/man3/termios.3.html), section *Canonical and noncanonical mode* (`man 3 termios`): "Input is made available line by line." And `man 2 read` ([read(2)](https://man7.org/linux/man-pages/man2/read.2.html)): `read` may return fewer bytes than requested.
+
+To behave the same everywhere, our `read_line` reads **one byte at a time** until it sees the newline (Chapter 6's approach, now as a proper function). Its contract is written above it in [`projects/ose-character-manager/lib/io.inc`](../../projects/ose-character-manager/lib/io.inc):
+
+```text
+read_line(rdi = buffer, rsi = capacity) -> rax = bytes stored, or -1 at end of input
+                                           edx = 1 if the line was longer than the capacity
+```
+
+| What happened | `rax` | `edx` |
+|---|---|---|
+| A normal line | its length (newline **not** included) | 0 |
+| An empty line (just Enter) | 0 | 0 |
+| A line longer than `capacity` | `capacity` (the rest is read and thrown away) | 1 |
+| End of input, nothing read | -1 | 0 |
+| End of input after some text, no final newline | the text's length | 0 |
+
+Notice what the function does **not** do: it never writes more than `capacity` bytes, and it does not add a zero terminator, because the length is returned. This is the "pointer plus length" convention from Chapter 8.
+
+It returns *two* values, `rax` and `edx`. The System V ABI allows this: `rax` is the first return register and `rdx` the second (Chapter 9, Figure 3.4 in the psABI). Compilers use that for functions that return two 64-bit values.
+
+File: [`readline.asm`](readline.asm) asks for a name with a 16-byte buffer:
+
+```console
+$ printf 'Mira\n' | ./readline
+Name: Hello, Mira!
+$ printf 'Bartholomew the Magnificent\n' | ./readline
+Name: Hello, Bartholomew the !
+(your name was longer than 16 characters, so it was cut)
+```
+
+## 10.3 Sharing code: `%include`
+
+The helpers from Chapter 9 (`write_buf`, `write_num`, …) are now needed in several programs. Pasting them into each file would mean fixing every bug many times. Until Chapter 19 teaches real linking, we use **textual inclusion**: `%include "io.inc"` makes the assembler paste the file at that point. The Makefile tells NASM where to look: `nasm -I ../../projects/ose-character-manager/lib/ …`.
+
+> **Look it up.** [NASM 5.9.1, `%include`](https://www.nasm.us/doc/nasm05.html#section-5.9.1) and [NASM 2.1.18, the include-path option](https://www.nasm.us/doc/nasm02.html#section-2.1.18).
+
+`io.inc` also defines two small macros so that programs stay readable:
+
+```nasm
+defstr ask, "Name: "     ; defines  ask  (the bytes)  and  ask_len  (their count)
+say ask                  ; prints it:  mov rdi, ask / mov esi, ask_len / call write_buf
+```
+
+`defstr` takes everything after the first comma as the text (a *greedy* parameter, written `2+`; [NASM 5.6.3](https://www.nasm.us/doc/nasm05.html#section-5.6.3)), so `defstr menu, 10, "1) Show", 10` works with several pieces.
+
+## 10.4 Text to number: `parse_uint`
+
+Chapter 8 turned a number into text by dividing by 10. Going back is the reverse: for each digit character, multiply the value so far by 10 and add the digit.
+
+```text
+"407":  0 → 0×10+4 = 4 → 4×10+0 = 40 → 40×10+7 = 407
+```
+
+```nasm
+.next:
+    movzx edx, byte [rdi + rcx]
+    sub   edx, '0'              ; digit value, or a huge number if the byte was below '0'
+    cmp   edx, 9
+    ja    .not_digit            ; unsigned compare: rejects anything but '0'..'9'
+    imul  rax, rax, 10
+    add   rax, rdx
+    cmp   rax, r8               ; r8 = 4294967295
+    ja    .too_big              ; checked at every digit
+```
+
+The `sub`/`cmp`/`ja` pair is the one-compare range check from Chapter 7. Checking against the limit **after every digit**, not just at the end, matters: a 30-digit number would otherwise overflow the register silently and might wrap around to a small, valid-looking value. (That is exactly the bug in Chapter 3, with typed input as the cause.)
+
+The function reports *what went wrong*, not just that something did:
+
+| `edx` | Meaning |
+|---|---|
+| 0 | OK: the number is in `rax` |
+| 1 | empty |
+| 2 | a character that is not a digit |
+| 3 | too large (> 4294967295) |
+
+This is how error handling looks at the machine level: a status code returned in a register, and the caller must check it. (Rust's `"12x".parse::<u32>()` returns a `Result`; Python's `int("12x")` raises `ValueError`. Both are the same idea with the checking built into the language.)
+
+In GDB, break just after the call (`break number.asm:34`) and look at the result registers:
+
+```text
+input '42'           rax=42  edx=0
+input '007'          rax=7   edx=0     leading zeros are accepted
+input '12x'          rax=0   edx=2
+input '4294967296'   rax=0   edx=3     one more than the largest 32-bit value
+input ''             rax=0   edx=1
+```
+
+File: [`number.asm`](number.asm). I also ran `-5` and ` 7` (a leading space): both are rejected with status 2, since `parse_uint` accepts only the characters 0–9. A 23-digit number gets status 3. That strictness is a design choice; the exercises relax it.
+
+> **Look it up.** [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2: *IMUL—Signed Multiply* (the three-operand form `imul rax, rax, 10`).
+
+## 10.5 Validate in layers
+
+"Is this a valid score?" is really three questions:
+
+1. **Syntax:** is it a whole number at all? (`parse_uint`'s job)
+2. **Range:** is it between 3 and 18? (a comparison)
+3. **Meaning:** is it something the program can accept? (for a name: not empty, not too long, plain ASCII; a score can't be anything else)
+
+`ask_number(prompt, prompt length, min, max)` in the Checkpoint B source asks until all of the above hold, and prints a message that says which layer failed:
+
+```text
+Ability (1=STR 2=INT 3=WIS 4=DEX 5=CON 6=CHA): x
+Please type a whole number.
+Ability (1=STR 2=INT 3=WIS 4=DEX 5=CON 6=CHA): 7
+Please enter a number from 1 to 6.
+Ability (1=STR 2=INT 3=WIS 4=DEX 5=CON 6=CHA): 3
+```
+
+(The program prints no input echo; the lines above are what you see when typing.)
+
+There is a fourth outcome that is not an error: **end of input** (Ctrl-D, or a script that runs out). `ask_number` returns -1 for it, and its callers then *cancel* instead of asking forever. Forgetting that case turns a pipe that ends early into an infinite loop.
+
+The calling convention shows up everywhere here. `ask_number` keeps its five working values in `rbx`, `r12`, `r13`, `r14`, and a stack buffer, because it calls other functions (which may change every caller-saved register), and saves/restores the callee-saved ones it uses. The comments in the source show how many pushes and how large a `sub rsp` keep the stack 16-byte aligned.
+
+## 10.6 OSE Checkpoint B
+
+File: [`projects/ose-character-manager/checkpoint-b/character.asm`](../../projects/ose-character-manager/checkpoint-b/character.asm)
+
+> **Simplified rule** (this book's own, not the OSE table): 3–8 → −1, 9–12 → 0, 13–18 → +1.
+
+```text
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+q) Quit
+> 1
+=== Character Sheet ===
+Name:  Brannoc Thistledown
+Class: Fighter    Level: 1
+-----------------------
+STR 10  (mod  0)
+INT 12  (mod  0)
+WIS 14  (mod +1)
+DEX  9  (mod  0)
+CON 15  (mod +1)
+CHA 11  (mod  0)
+```
+
+Options 2 and 3 use the validated input functions. Editing a name shows **validate, then commit**: the new name is read into a temporary stack buffer, checked byte by byte (printable ASCII only, 32 to 126, using the unsigned range trick), and only then copied over the real name. A rejected name leaves the old one untouched. Names are limited to ASCII because correctly handling UTF-8 (Chapter 8) is outside this project; the program says so instead of mangling `René`.
+
+### Tests
+
+An interactive program can still be tested: feed it a script on standard input and compare its output with a saved, reviewed copy.
+
+```console
+$ make test
+pass  tests/edit-name-length.in
+pass  tests/edit-name-nonascii.in
+pass  tests/edit-name-validation.in
+pass  tests/edit-score-validation.in
+pass  tests/eof-mid-prompt.in
+pass  tests/modifier-boundaries.in
+pass  tests/show-sheet.in
+pass  tests/unknown-choices.in
+```
+
+The eight scripts cover: a bad ability number, a bad score (too high, empty, too low), an empty name, a name with a control character, a 33-character name versus a 32-character one, a non-ASCII name, input that ends in the middle of a prompt, and unknown menu choices. `modifier-boundaries` sets the six scores to 3, 8, 9, 12, 13, and 18 and checks the modifiers are −1, −1, 0, 0, +1, +1.
+
+The expected-output files (`tests/*.out`) were produced by the program and then **read by hand** before being accepted; a "golden file" test only protects you if the golden file is right. To check that the harness itself can fail, I changed one expected line and confirmed that `make test` reported `FAIL` with a diff and exited non-zero.
+
+## 10.7 When input overflows a buffer
+
+[`debugging/broken/10-overflow/`](../../debugging/broken/10-overflow/) asks for a name in an 8-byte buffer, but tells `read` it may store 64 bytes. Every short name works. Type `Bartholomew` and the *character's level* changes from 1 to 109.
+
+Nothing is "wrong" as far as the CPU is concerned: the extra letters are written to addresses that really belong to the program, so they are allowed. Memory next to the buffer holds another variable, and the overflow overwrites it. This is a **buffer overflow**, one of the most common and most damaging classes of software bug when the input comes from someone else, because the attacker chooses what gets overwritten. Chapter 2's over-read and Chapter 7's out-of-bounds table lookup were the same mistake pointing the other way.
+
+> **Look it up.** MITRE's [CWE-120: Buffer Copy without Checking Size of Input](https://cwe.mitre.org/data/definitions/120.html) (the standard catalog entry for this weakness).
+
+The cure is this chapter's first habit: every operation that fills a buffer receives that buffer's size. `read_line(buffer, capacity)` does.
+
+## 10.8 Guided exercises
+
+1. In `readline.asm` change the capacity to 32 and test with 31, 32, and 33 characters. What does `edx` say at each length?
+2. Input produced on Windows ends lines with *two* bytes, carriage return (13) then newline (10). Run `printf '42\r\n' | ./number`: it is rejected. Why? Fix it in the caller by dropping a trailing byte 13 before `parse_uint`.
+3. Add a menu option **4) Edit the level** that asks for a number from 1 to 14 (an arbitrary limit for this exercise) and stores it. Reuse `ask_number`. Test 0, 15, `abc`, and 7.
+4. Reject names that begin or end with a space. Where must the check go so that the old name stays untouched?
+
+## 10.9 Independent challenge
+
+Write `parse_int(rdi = text, rsi = length) -> rax = signed value, edx = status` that accepts an optional leading `+` or `-` and returns a signed 32-bit result (−2147483648 to 2147483647). Reuse `parse_uint` for the digits. Think about: `-` alone; `--5`; `5-`; and why the limit for a negative number is one larger than for a positive one. (This is the Chapter 8 `-2147483648` trap, now on the way in.)
+
+## 10.10 Broken program
+
+[`debugging/broken/10-overflow/`](../../debugging/broken/10-overflow/): find out why `Bartholomew` changes the level. Use `x/10xb &name` to see the bytes after the read. Then try GDB's `watch` on the level (hint: a plain `watch level` is rejected in assembly, because labels have no type) and describe what you see, and what that tells you about *who* changed the byte.
+
+## 10.11 Documentation exercise
+
+Read `man 2 read`. (a) What does it say about the return value when the count is smaller than what is available? (b) Under what conditions can it return 0? (c) Why does the book's `read_line` read a single byte per call instead of reading a big block and searching it for the newline? Think about the next `read_line` call and what unread bytes would do. (Then think about what a faster design would have to do instead.)
+
+## 10.12 Summary
+
+- Treat all input as hostile or mistaken. Know every buffer's size and pass it on every read.
+- A line reader returns a length, a truncation flag, and a distinct end-of-input result.
+- Converting text to a number: multiply by 10, add the digit, check the limit at *every* digit. Return a status that says what was wrong.
+- Validate in layers, give specific messages, and don't change program state until the whole input is valid.
+- End of input is a normal event; handle it by cancelling, not looping.
+- Share code with `%include` until real linking arrives; test interactive programs by scripting standard input.
+
+## 10.13 Transfer
+
+C's `fgets(buf, size, stdin)` takes a size, like `read_line`; the old `gets(buf)` took none, was impossible to use safely, and was removed from the language in C11. `scanf("%d")` converts and reports failure through its return value, the same status-code style as `parse_uint`. Rust's `read_line` grows a `String` so a plain overflow cannot happen, and `parse::<u32>()` returns a `Result` you must handle. Python's `int(input())` raises `ValueError`. In each, the work you just did by hand (limit the read, convert, check the range, handle failure) is still being done; the language only decides who has to remember to do it.
+
+**OSE milestone:** **Checkpoint B** — interactive menu, ability modifiers, validated editing of scores and name, with `make test`.
