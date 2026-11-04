@@ -1,5 +1,13 @@
+# Compiled programs have no file extension. Ignore every extensionless FILE, but keep directories,
+# files with an extension (source, docs, test inputs and expected outputs), and Makefiles.
+**/*
+!**/
+!**/*.*
+!**/Makefile
+
+# Build products that DO have an extension
 *.o
 *.lst
 *.map
-*.out
+a.out
 /build/

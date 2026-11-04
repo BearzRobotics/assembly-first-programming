@@ -62,3 +62,10 @@ $ nasm -f elf64 -g -F dwarf ex2-exit-42.asm -o ex.o && ld -o ex ex.o && ./ex; ec
 | ch11 doc | `CPUID.01H:ECX[30]` is the `rdrand` bit (SDM Vol. 1 §7.3.17 and the `RDRAND` entry state it); on this machine `grep -m1 -w rdrand /proc/cpuinfo` lists it |
 
 *Build note for ch11 files:* they include `io.inc` and `random.inc`: `nasm -f elf64 -g -F dwarf -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.
+| ch12 ex1 | `{u8 a; u16 b; u8 c; u32 d; u8 e}`: `a@0 b@2 c@4 d@8 e@12`, size 16. Reordered `{u32 d; u16 b; u8 a; u8 c; u8 e}`: `d@0 b@4 a@6 c@7 e@8`, size 12 (9 bytes of data rounded up to a multiple of 4). Checked with GCC (`ex1-layout-check.c`). |
+| ch12 ex2 | after inserting `.gold: resd 1` after `.xp`, `character_size` is **56** (was 52) and every later offset moved by 4, yet no other file changed and all 12 tests still passed: the program uses `character.field` names, never numbers. (Tested on a scratch copy of the library.) |
+| ch12 ex3 | `character_copy` with `mov ecx, character_size` / `rep movsb`: after changing the copy's level to 5, the source still shows level 1, and the copy's name is `Hero` |
+| ch12 ex4 | option 6 with `ask_number(…, 1, 4)`, then `dec eax` and store in `class_id`: `0` and `5` give the range message, `abc` gives "Please type a whole number.", `3` gives `Class: Magic-User` |
+| ch12 challenge | `party_total_level` computes each record's address with `imul rdx, rcx, character_size`; levels 1, 2, 3 give exit status 6 |
+
+*Build note for ch12 files:* they include `io.inc` and `character.inc`: `nasm -f elf64 -g -F dwarf -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.

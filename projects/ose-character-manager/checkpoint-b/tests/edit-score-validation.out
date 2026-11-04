@@ -1,0 +1,32 @@
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+q) Quit
+> Ability (1=STR 2=INT 3=WIS 4=DEX 5=CON 6=CHA): Please enter a number from 1 to 6.
+Ability (1=STR 2=INT 3=WIS 4=DEX 5=CON 6=CHA): Please type a whole number.
+Ability (1=STR 2=INT 3=WIS 4=DEX 5=CON 6=CHA): New score (3-18): Please enter a number from 3 to 18.
+New score (3-18): Please type a whole number.
+New score (3-18): Please enter a number from 3 to 18.
+New score (3-18): Updated.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+q) Quit
+> === Character Sheet ===
+Name:  Brannoc Thistledown
+Class: Fighter    Level: 1
+-----------------------
+STR 10  (mod  0)
+INT 12  (mod  0)
+WIS 17  (mod +1)
+DEX  9  (mod  0)
+CON 15  (mod +1)
+CHA 11  (mod  0)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+q) Quit
+> Goodbye.
