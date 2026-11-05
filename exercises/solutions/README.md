@@ -72,7 +72,14 @@ $ nasm -f elf64 -g -F dwarf ex2-exit-42.asm -o ex.o && ld -o ex ex.o && ./ex; ec
 | ch13 ex3 | "Pip" → Pip Underbough; "Isolde V" → Isolde Verrane; "Zed" → no match; a text longer than the name → no match |
 | ch13 ex4 | changing `jbe .place` to `jae .place` sorts descending: `41 29 23 19 17 11 8 5 3 2` |
 | ch13 challenge | levels 3, 1, 2, 1 → Pip (1), Brannoc (1), Isolde (2), Zenobar (3): the two level-1 characters keep their order |
+| ch14 ex1 | asking `mem_usable` first: **1** resize for 1000 numbers (4000 bytes fit in the 4080 usable bytes of the first page), **2** for 1100 (4400 bytes need a second page) |
+| ch14 ex2 | `bump_alloc` on `brk`: blocks of 10, 100, 1 bytes start 16 and 112 bytes apart (sizes rounded up to multiples of 16); an absurd size returns 0 because the kernel keeps the old break; it cannot free one block because `brk` only moves the end |
+| ch14 ex3 | freeing twice in a row: segmentation fault (`mem_free` reads the header from unmapped memory), exit 139. Free A, allocate B (same address: yes), free A again: unmaps B, so the next write to B faults, exit 139 |
+| ch14 ex4 | `cap + cap/2 + 1` for 1000 numbers: capacity **1064**, **16** resizes (an independent Python simulation of the rule gives the same) |
+| ch14 challenge | `mem_dup` of "Brannoc", copy changed to "Frannoc": the original still prints `Brannoc` |
 
 *Build note for ch12 files:* they include `io.inc` and `character.inc`: `nasm -f elf64 -g -F dwarf -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.
 
 *Build note for ch13 files:* the assembly ones include `io.inc` (and `character.inc` for ex3 and the challenge): `nasm -f elf64 -g -F dwarf -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`. `ex1-binary-trace.py` runs with `python3`.
+
+*Build note for ch14 files:* they include `io.inc` and `heap.inc` (and `character.inc` where noted in the file): `nasm -f elf64 -g -F dwarf -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`. `ex3-double-free.asm` has two variants: add `-DTWICE_IN_A_ROW` for the first.

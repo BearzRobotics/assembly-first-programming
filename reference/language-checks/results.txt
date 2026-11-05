@@ -32,13 +32,13 @@ checked_add:  None
 x + one:      0
 --- Zig, default (Debug) build:
 wrapping +%: 0
-thread 185576 panic: integer overflow
+thread 229074 panic: integer overflow
 ######## ch04: integer division by zero (the zero is a run-time value)
-/bin/bash: line 1: 185586 Floating point exception   out/ch04_c > /dev/null 2>&1
+/bin/bash: line 1: 229216 Floating point exception   out/ch04_c > /dev/null 2>&1
 C:      exit status 136 (128 + signal 8, SIGFPE)
 Python: ZeroDivisionError: division by zero
-Rust:   thread 'main' (185621) panicked at ch04_divzero.rs:1:76: attempt to divide by zero 
-Zig:    thread 185644 panic: division by zero
+Rust:   thread 'main' (229514) panicked at ch04_divzero.rs:1:76: attempt to divide by zero 
+Zig:    thread 229861 panic: division by zero
 --- the C compiler's instructions:
    cdq
    idiv	DWORD PTR -4[rbp]
@@ -103,7 +103,7 @@ a[2] = 30   *(a + 2) = 30   2[a] = 30
    ret
 Rust:   index out of bounds: the len is 3 but the index is 5
 Python: IndexError: list index out of range
-Zig:    thread 185780 panic: index out of bounds: index 5, len 3
+Zig:    thread 231223 panic: index out of bounds: index 5, len 3
 --- the bounds check Rust compiled in:
    get:
    cmp	rdx, rsi
@@ -126,17 +126,17 @@ Zig s.len       = 17 bytes;  utf8CountCodepoints = 13
    (-O0:)
    call	f@PLT
 --- Rust backtrace (RUST_BACKTRACE=1):
-   thread 'main' (185878) panicked at ch09_backtrace.rs:1:51:
+   thread 'main' (232135) panicked at ch09_backtrace.rs:1:51:
    3: ch09_backtrace::c
    4: ch09_backtrace::b
    5: ch09_backtrace::a
    6: ch09_backtrace::main
 Python frames are objects of type frame: c <- b <- a <- <module>
 --- infinite recursion: what happens when the stack runs out?
-/bin/bash: line 1: 185891 Segmentation fault         out/ch09_rec_c > /dev/null 2>&1
+/bin/bash: line 1: 232262 Segmentation fault         out/ch09_rec_c > /dev/null 2>&1
 C:      exit status 139 (128 + signal 11 = 139 is SIGSEGV)
-thread 'main' (185923) has overflowed its stack
-/bin/bash: line 1: 185927 Aborted                    out/ch09_rec_rs > /dev/null 2>&1
+thread 'main' (232333) has overflowed its stack
+/bin/bash: line 1: 232340 Aborted                    out/ch09_rec_rs > /dev/null 2>&1
 Rust:   exit status 134 (128 + signal 6 = 134 is SIGABRT)
 Python: RecursionError: maximum recursion depth exceeded
 ######## ch10: gets, scanf, parse, read_line
@@ -162,7 +162,7 @@ Python: [4, 6, 1]
 Python: [4, 6, 1]
 C srand/rand: 4 6 6 (note: rand() % 6, the biased method of Chapter 11)
 C srand/rand: 4 6 6 (note: rand() % 6, the biased method of Chapter 11)
-arc4random_uniform(6) = 5 (declared in stdlib.h in this glibc)
+arc4random_uniform(6) = 2 (declared in stdlib.h in this glibc)
 Zig:  3 4 3
 Zig:  3 4 3
 Rust rand: [4, 2, 6]
@@ -191,3 +191,29 @@ Zig  pdq sort 1000 pseudo-random numbers: 11782 comparisons (sorted: true)
 Zig  insertion sort, same numbers:        256407 comparisons
 Zig  binarySearch for 1999998 in 1000000: 999999, 19 comparisons
 Zig  binarySearch for 7 in 1000000: null, 20 comparisons
+######## ch14: which system calls does each language's allocator make?
+C: brk calls in the whole run: 3
+   write(2, "== malloc(100)\n", 15)        = 15
+   write(2, "== malloc(1 MiB)\n", 17)      = 17
+   mmap(NULL, 1052672, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x726dd02f8000
+   write(2, "== free(1 MiB)\n", 15)        = 15
+   munmap(0x726dd02f8000, 1052672)         = 0
+   write(2, "== free(100)\n", 13)          = 13
+   write(2, "== done\n", 8)                = 8
+--- C use after free: plain build, then -fsanitize=address
+read after free: -1352564794
+==232621==ERROR: AddressSanitizer: heap-use-after-free on address 0x79
+READ of size 4 at 0x7996cd3e0010 thread T0
+Vec<u32> capacity as we push 1..=70: 0 -> 4 (at len 1) -> 8 (at len 5) -> 16 (at len 9) -> 32 (at len 17) -> 64 (at len 33) -> 128 (at len 65)
+--- Rust, holding a reference into a Vec while pushing (expected to fail to compile):
+error[E0502]: cannot borrow `scores` as mutable because it is also borrowed as immutable
+Python list: size in bytes after the append that changed it (len:bytes): 0:56 1:88 5:120 9:184 17:248 25:312 33:376
+Zig ArrayList(u32) capacity as we append 1..=70: 0 -> 33 (at len 1) -> 83 (at len 34)
+--- Zig page_allocator: alloc 100 bytes, then free:
+   writev(2, [{iov_base="== alloc 100 bytes\n", iov_len=19}], 1) = 19
+   mmap(NULL, 4096, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x74478e333000
+   writev(2, [{iov_base="== free\n", iov_len=8}], 1) = 8
+   munmap(0x74478e333000, 4096)            = 0
+   writev(2, [{iov_base="== done\n", iov_len=8}], 1) = 8
+error(DebugAllocator): memory address 0x76ab31b20000 leaked:
+DebugAllocator.deinit() reported: leak

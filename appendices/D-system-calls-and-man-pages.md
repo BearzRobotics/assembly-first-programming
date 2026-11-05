@@ -39,7 +39,7 @@ I took the numbers from the system header `unistd_64.h` and checked the argument
 | 257 | `openat` | `dirfd`, `pathname`, `flags`, `mode` | a file descriptor | |
 | 318 | `getrandom` | `buf`, `buflen`, `flags` | bytes stored | Ch. 11 |
 
-Notes: `brk`, `nanosleep`, `getpid`, `kill`, `exit_group`, and `openat` are numbers verified in the header but not exercised by the test program; read their manual pages before relying on them. (`exit` ends the calling thread; `exit_group` ends the whole process. In a single-threaded program they behave the same.)
+Notes: `brk` was exercised in Chapter 14 (`brk(0)` returned the break; moving it up 8192 bytes made two pages usable; moving it back returned the original; an absurd request returned the unchanged break, as the manual says the raw call does). `nanosleep`, `getpid`, `kill`, `exit_group`, and `openat` are numbers verified in the header but not exercised by the test program; read their manual pages before relying on them. (`exit` ends the calling thread; `exit_group` ends the whole process. In a single-threaded program they behave the same.)
 
 ## D.3 Constants you will need
 

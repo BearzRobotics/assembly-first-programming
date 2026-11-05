@@ -10,8 +10,8 @@ OUT := out
 RUSTC := rustc --edition 2024
 ASM := -S -masm=intel -fno-asynchronous-unwind-tables
 
-.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13
-all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13
+.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14
+all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14
 
 # ---- Chapter 1: an interpreter is itself a machine-code program
 ch01:
@@ -137,3 +137,16 @@ ch13: | out
 > @$(RUSTC) -o out/ch13_rs ch13_sortsearch.rs 2>&1 | grep -E '^error' | head -2; out/ch13_rs
 > @python3 ch13_sortsearch.py
 > @zig build-exe ch13_sortsearch.zig -femit-bin=out/ch13_zig 2>&1 | head -3; out/ch13_zig 2>&1
+
+# ---- Chapter 14: dynamic memory
+ch14: | out
+> @echo "######## ch14: which system calls does each language's allocator make?"
+> @gcc -O0 -o out/ch14_c ch14_alloc.c && strace -e trace=brk,mmap,munmap,write -o out/ch14.st out/ch14_c >/dev/null 2>&1; echo "C: brk calls in the whole run: $$(grep -c '^brk' out/ch14.st)"; awk '/== malloc\(100\)/,0' out/ch14.st | grep -E '^(write|mmap|munmap|brk)' | grep -v 'write(1' | cut -c1-100 | sed 's/^/   /'
+> @echo "--- C use after free: plain build, then -fsanitize=address"
+> @gcc -g -o out/ch14_uaf ch14_uaf.c && out/ch14_uaf; gcc -g -fsanitize=address -o out/ch14_uaf_asan ch14_uaf.c && out/ch14_uaf_asan 2>&1 | grep -E 'ERROR|READ of' | cut -c1-70
+> @$(RUSTC) -o out/ch14_rs ch14_vec.rs 2>&1 | grep -E '^error' | head -2; out/ch14_rs
+> @echo "--- Rust, holding a reference into a Vec while pushing (expected to fail to compile):"; $(RUSTC) -o out/ch14_stale ch14_stale.rs 2>&1 | grep -E '^error' | head -1
+> @python3 ch14_growth.py
+> @zig build-exe ch14_alloc.zig -femit-bin=out/ch14_zig 2>&1 | head -3; out/ch14_zig 2>&1
+> @zig build-exe ch14_pagealloc.zig -femit-bin=out/ch14_page 2>&1 | head -3; echo "--- Zig page_allocator: alloc 100 bytes, then free:"; strace -e trace=mmap,munmap,write,writev -o out/ch14z.st out/ch14_page >/dev/null 2>&1; awk '/== alloc/,0' out/ch14z.st | grep -E '^(writev|mmap|munmap)' | cut -c1-100 | sed 's/^/   /'
+> @zig build-exe ch14_leak.zig -femit-bin=out/ch14_leak 2>&1 | head -3; out/ch14_leak 2>&1 | grep -E 'leaked|reported' | cut -c1-60

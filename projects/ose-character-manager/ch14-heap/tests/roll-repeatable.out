@@ -1,0 +1,77 @@
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+q) Quit
+> Seed (0-4294967295): Seed set to 99.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+q) Quit
+> Rolled 3d6 for each ability:
+=== Character Sheet ===
+Name:  Brannoc Thistledown
+Class: Fighter    Level: 1
+HP: 8/8   XP: 0
+-----------------------
+STR  7  (mod -1)
+INT  8  (mod -1)
+WIS  8  (mod -1)
+DEX 10  (mod  0)
+CON 13  (mod +1)
+CHA 13  (mod +1)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+q) Quit
+> Seed (0-4294967295): Seed set to 99.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+q) Quit
+> Rolled 3d6 for each ability:
+=== Character Sheet ===
+Name:  Brannoc Thistledown
+Class: Fighter    Level: 1
+HP: 8/8   XP: 0
+-----------------------
+STR  7  (mod -1)
+INT  8  (mod -1)
+WIS  8  (mod -1)
+DEX 10  (mod  0)
+CON 13  (mod +1)
+CHA 13  (mod +1)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+q) Quit
+> Goodbye.
