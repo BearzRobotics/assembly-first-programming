@@ -77,6 +77,13 @@ Every chapter points to authoritative sources the **first time** it uses somethi
 - **Ubuntu:** [Download](https://ubuntu.com/download), [Run Ubuntu Desktop on a VM using VirtualBox](https://ubuntu.com/tutorials/how-to-run-ubuntu-desktop-on-a-virtual-machine-using-virtualbox)
 - **UTM / QEMU:** [UTM](https://mac.getutm.app/), [UTM documentation](https://docs.getutm.app/) (see [Settings (QEMU): System](https://docs.getutm.app/settings-qemu/system/)), [QEMU system emulation](https://www.qemu.org/docs/master/system/index.html)
 
+## Other languages (Transfer sections)
+
+- [Rust: install](https://www.rust-lang.org/tools/install), [The Rust Reference](https://doc.rust-lang.org/reference/) (type layout, `extern` blocks, the `no_mangle` attribute)
+- [Zig: download](https://ziglang.org/download/), [Zig documentation](https://ziglang.org/documentation/master/)
+- [GCC manual](https://gcc.gnu.org/onlinedocs/gcc/) (for example `-fwrapv` in Code Generation Options)
+- The checks themselves: [`reference/language-checks/`](language-checks/README.md)
+
 ## Habits for reading a reference
 
 1. Start from the **question** ("what does `div` put in `edx`?"), not from page one.

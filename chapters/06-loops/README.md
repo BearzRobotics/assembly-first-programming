@@ -208,6 +208,22 @@ Run `man 2 read` and find: (a) what the return value means, (b) what `EAGAIN` an
 
 ## 6.12 Transfer
 
-`for`, `while`, and `do … while` in other languages all compile to this: a label, a body, a compare, and a conditional jump back. Python's `for x in list` hides the index, but the machine still has one. The main loop reappears as `while (true) { … }` in C servers, `loop {}` in Rust, and the event loops of GUI toolkits and JavaScript runtimes.
+*Checked:* the code and results below come from `ch06` files in [`reference/language-checks/`](../../reference/language-checks/) (rerun with `make`); tested with GCC 15.2, rustc 1.99.1, Zig 0.17.0, Python 3.14.4.
+
+`for`, `while`, and `do … while` all compile to this: a label, a body, a compare, and a conditional jump back. This is the C function `sum` (a `for` loop over an array) at `-O0`; the loop is the lines from `.L3` to `jl .L3`:
+
+```nasm
+        jmp   .L2                       ; go to the test first
+.L3:    mov   eax, DWORD PTR [rbp-4]    ; the body: total += a[i]
+        ...
+        add   DWORD PTR [rbp-4], 1      ; i += 1
+.L2:    mov   eax, DWORD PTR [rbp-4]
+        cmp   eax, DWORD PTR [rbp-28]   ; i < n ?
+        jl    .L3                       ; yes: jump back
+```
+
+An infinite loop is a jump to itself: C's `while (1) { }` compiled at `-O2` to `.L2: jmp .L2`, and Rust's `loop {}` to `.LBB1_1: jmp .LBB1_1`.
+
+**Python** does not run on the CPU's jump instructions directly. Its compiled *bytecode* for `for x in lst:` has the same shape (`GET_ITER`, `FOR_ITER`, and a `JUMP_BACKWARD`), but it is the interpreter, itself a machine-code program, that carries it out.
 
 **OSE milestone:** menu skeleton with a main loop (first part of Checkpoint B).

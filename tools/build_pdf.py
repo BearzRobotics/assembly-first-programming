@@ -32,6 +32,7 @@ from pygments.util import ClassNotFound
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "build")
 OUT_PDF = os.path.join(OUT_DIR, "assembly-first-programming.pdf")
+OUT_HTML = os.path.join(OUT_DIR, "assembly-first-programming.html")
 
 TITLE = "Assembly-First Programming"
 SUBTITLE = "A beginner's introduction to programming through x86-64 Linux assembly"
@@ -108,6 +109,20 @@ hr { border: 0; border-top: 1px solid #ccc; margin: 1.2em 0; }
 .hl .nc, .hl .nd, .hl .nt { color: #1d4f9c; }
 .hl .gp { color: #888; }
 .hl .go { color: #333; }
+"""
+
+
+# Extra rules for reading (and COPYING) on screen. A browser copies the text of a <pre> block exactly, spaces and all,
+# which a PDF viewer cannot promise (many collapse repeated spaces). Page numbers make no sense on screen.
+SCREEN_CSS = r"""
+@media screen {
+  body { max-width: 58rem; margin: 0 auto; padding: 1.2rem 1.4rem 4rem; }
+  html { font-size: 17px; }
+  pre { font-size: 13.5px; overflow-x: auto; }
+  .cover, .part { min-height: 0; padding: 2.5rem 0; }
+  .toc .pg, .toc .dots { display: none; }
+  .toc li { display: block; }
+}
 """
 
 
@@ -201,7 +216,7 @@ def versions():
     }
 
 
-def build_html(docs, page_numbers):
+def build_html(docs, page_numbers, screen=False):
     today = datetime.date.today().isoformat()
     chapters = [d for d in docs if d[0] == "chapter"]
     first, last = chapters[0][1], chapters[-1][1]
@@ -238,7 +253,7 @@ Source, examples, and solutions: the project repository</div>
 
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>{html.escape(TITLE)}</title>
-<style>{CSS}</style></head>
+<style>{CSS}{SCREEN_CSS if screen else ""}</style></head>
 <body>
 {chr(10).join(parts)}
 </body></html>"""
@@ -290,10 +305,13 @@ def main():
     with open(html_path, "w", encoding="utf-8") as f:
         f.write(build_html(docs, pages))
     chrome_to_pdf(html_path, OUT_PDF)
+    with open(OUT_HTML, "w", encoding="utf-8") as f:
+        f.write(build_html(docs, pages, screen=True))
     missing = [d[2] for d in docs if d[2] not in pages]
     n_pages = subprocess.run(["pdfinfo", OUT_PDF], capture_output=True, text=True).stdout
     m = re.search(r"Pages:\s+(\d+)", n_pages)
     print(f"wrote {os.path.relpath(OUT_PDF, ROOT)}  ({m.group(1) if m else '?'} pages, {os.path.getsize(OUT_PDF)//1024} KiB)")
+    print(f"wrote {os.path.relpath(OUT_HTML, ROOT)}  ({os.path.getsize(OUT_HTML)//1024} KiB): same book for reading and copying on screen")
     if missing:
         print("warning: could not find the start page of:", ", ".join(missing))
 

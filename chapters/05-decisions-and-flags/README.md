@@ -170,6 +170,13 @@ In the Intel manual, Volume 2, find the `Jcc` entry (the table of conditional ju
 
 ## 5.12 Transfer
 
-Every `if`, `while`, and `&&` in a high-level language becomes compare-and-jump like this. C's `unsigned` versus `int` types decide whether the compiler emits `jb` or `jl`; that is why comparing a negative `int` with an `unsigned` in C gives surprising results: C silently picks the unsigned reading.
+*Checked:* the code and results below come from `ch05` files in [`reference/language-checks/`](../../reference/language-checks/) (rerun with `make`); tested with GCC 15.2, rustc 1.99.1, Zig 0.17.0, Python 3.14.4.
+
+Every `if`, `while`, and `&&` in a high-level language becomes compare-and-jump like this. The signed/unsigned choice of §5.4 shows up in every language, handled differently. Comparing `int` −1 with `unsigned` 1:
+
+- **C** silently picks the unsigned reading: `-1 < 1u` evaluated to **0**. GCC with `-Wextra` warns (`comparison of integer expressions of different signedness`). In the generated code the comparison of an `int` with an `unsigned` ends in `setb` (unsigned "below"), while `int < int` ends in `setl` (signed "less"). That is the `jb` versus `jl` of §5.3.
+- **Python** has one kind of integer: `-1 < 1` is `True`.
+- **Rust** refuses to compile it: `error[E0308]: mismatched types`; you must convert one side explicitly.
+- **Zig** compiled `a < b` for an `i32` and a `u32` and gave `true`: it compares the values, not the bit patterns.
 
 **OSE milestone:** ability-score modifiers (simplified rule), as a standalone program; they are folded into the sheet in Chapter 10.

@@ -339,6 +339,17 @@ Open the manual page `man 2 write`. Find the signature of `write`, then match it
 
 ## 2.11 Transfer
 
-`print("Hello, world!")` in Python, `printf` in C, and `println!` in Rust all end up executing a `write` system call like the one you just wrote.
+*Checked:* the code and results below come from `ch02` files in [`reference/language-checks/`](../../reference/language-checks/) (rerun with `make`); tested with GCC 15.2, rustc 1.99.1, Zig 0.17.0, Python 3.14.4.
+
+`print("Hello, world!")` in Python, `printf` in C, and `println!` in Rust all end up asking the kernel to write bytes. I ran each program under `strace` (§2.8) and looked at its `write` calls:
+
+```text
+python3 ch02_hello.py   write(1, "Hello, world!\n", 14)         = 14
+C (printf)              write(1, "Hello, world!\n", 14)         = 14
+Rust (println!)         write(1, "Hello, world!\n", 14)         = 14
+Zig (std.debug.print)   writev(2, [{iov_base="Hello, world!\n", iov_len=14}], 1) = 14
+```
+
+The first three make exactly the call you wrote: file descriptor 1, the bytes, a count of 14. Zig's `std.debug.print` writes to standard error (descriptor 2) and uses the related system call `writev`, which hands the kernel a list of buffers; it is the same idea with a different call.
 
 **OSE milestone:** none yet; Checkpoint A begins in Chapter 4.

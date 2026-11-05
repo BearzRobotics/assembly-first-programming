@@ -128,6 +128,16 @@ $ sudo apt install nasm make binutils gdb gcc strace git
 | `qemu-system-x86` | runs the BIOS and UEFI programs and the RISC-V programs | Part V |
 | `poppler-utils`, `python3-markdown-it`, `python3-pygments`, and Google Chrome or Chromium | build the book as a PDF (`make pdf`) | only if you build the PDF |
 
+**For the "other languages" examples** (optional; the Transfer sections and Chapter 19 compare the assembly with C, Rust, Zig, and Python, and every one of those examples can be rerun):
+
+| Tool | How to get it |
+|---|---|
+| Python 3 | already part of Ubuntu (`python3`) |
+| Rust (`rustc` and `cargo`) | the official installer, [rustup](https://www.rust-lang.org/tools/install) (not an `apt` package) |
+| Zig | a release from [ziglang.org/download](https://ziglang.org/download/) |
+
+Rust and Zig change quickly; the book was tested with rustc 1.99.1 and Zig 0.17.0, and `reference/language-checks/README.md` says what to do if a check fails on a newer version.
+
 **Everything at once** (Google Chrome or Chromium is a separate download):
 
 ```console
@@ -150,6 +160,9 @@ The book's examples and every captured output were produced on:
 | Clang | 21.1.8 |
 | GNU Make | 4.4.1 |
 | LLDB | 21.1.8 |
+| rustc / cargo | 1.99.1 |
+| Zig | 0.17.0 |
+| Python | 3.14.4 |
 | strace | 6.19 |
 | ltrace | 0.7.91 |
 | QEMU | 10.2.1 |

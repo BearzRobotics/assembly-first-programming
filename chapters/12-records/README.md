@@ -399,6 +399,19 @@ Write `party_total_level(rdi = address of the first record, esi = count) -> eax`
 
 ## 12.13 Transfer
 
-This is exactly C's `struct`: `s.level` compiles to `[ptr + offset]`, and `sizeof(struct character)` is `character_size`. `offsetof` tells a C programmer the numbers `struc` computes for you. C keeps fields in the order you wrote them, so reordering to save space is a decision *you* make. Rust's default struct layout is different: the [Rust Reference](https://doc.rust-lang.org/reference/type-layout.html) guarantees only that "the offset of a field is divisible by that field's alignment" and that fields do not overlap, and says the ordering "does not have to be the same as the order in which the fields are specified in the declaration", so the compiler is free to do the sorting for you. A `#[repr(C)]` attribute asks for the C layout, which matters when records are shared with C code (Chapter 20) or written to a file (Chapter 16). In Python, Java, or JavaScript an object's fields are usually looked up by name at run time, which costs extra memory and time compared to a fixed offset, and is the price of their flexibility.
+*Checked:* the code and results below come from `ch12` files in [`reference/language-checks/`](../../reference/language-checks/) (rerun with `make`); tested with GCC 15.2, rustc 1.99.1, Zig 0.17.0, Python 3.14.4.
+
+This is exactly C's `struct`: `s.level` compiles to `[ptr + offset]`, `sizeof(struct character)` is `character_size`, and `offsetof` gives the numbers `struc` computes. C keeps fields in the order you wrote them (16 bytes for the careless record, 12 for the tidy one, 52 for `character`, as GCC and Clang reported).
+
+**Rust and Zig reorder by default, and give you the C layout on request.** For the careless record `{ a: u8, b: u32, c: u8, d: u32 }`:
+
+| | default layout | C layout |
+|---|---|---|
+| **Rust** | `struct`: size **12** (the compiler sorted the fields) | `#[repr(C)] struct`: size **16**, offsets `a=0 b=4 c=8 d=12` |
+| **Zig** | `struct`: size **12** | `extern struct`: size **16**, offsets `a=0 b=4 c=8 d=12` |
+
+And the book's `character` record, declared as a `#[repr(C)] struct` in Rust and an `extern struct` in Zig, has **size 52 and exactly the offsets of the NASM `struc`**: `xp=0 hp_max=4 hp_cur=6 name_len=8 name=9 class_id=41 level=42 scores=43`. The Rust Reference describes why: the default layout guarantees only that "the offset of a field is divisible by that field's alignment" and that fields do not overlap, and says the ordering "does not have to be the same as the order in which the fields are specified in the declaration" ([Type layout](https://doc.rust-lang.org/reference/type-layout.html)). Use the C layout whenever a record is shared with C code (Chapter 20) or written to a file (Chapter 16).
+
+**Python** objects are different: an instance keeps its fields in a dictionary and finds them **by name at run time**. For an object with `xp`, `level`, and `name`, `c.__dict__` printed `{'xp': 0, 'level': 1, 'name': 'Brannoc'}`, and `c.__dict__["level"]` looked `level` up by its name, where assembly (and C) use a fixed offset. That flexibility has a price in memory and time.
 
 **OSE milestone:** the character manager is built on a `character` record; all functions take a pointer; the existing tests pass unchanged, and the sheet gains an HP/XP line.

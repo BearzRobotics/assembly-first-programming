@@ -240,6 +240,21 @@ Read `man 2 read`. (a) What does it say about the return value when the count is
 
 ## 10.13 Transfer
 
-C's `fgets(buf, size, stdin)` takes a size, like `read_line`; the old `gets(buf)` took none, was impossible to use safely, and was removed from the language in C11. `scanf("%d")` converts and reports failure through its return value, the same status-code style as `parse_uint`. Rust's `read_line` grows a `String` so a plain overflow cannot happen, and `parse::<u32>()` returns a `Result` you must handle. Python's `int(input())` raises `ValueError`. In each, the work you just did by hand (limit the read, convert, check the range, handle failure) is still being done; the language only decides who has to remember to do it.
+*Checked:* the code and results below come from `ch10` files in [`reference/language-checks/`](../../reference/language-checks/) (rerun with `make`); tested with GCC 15.2, rustc 1.99.1, Zig 0.17.0, Python 3.14.4.
+
+**C.** `fgets(buf, size, stdin)` takes a size, like `read_line`. The old `gets(buf)` took none and cannot be used safely. With GCC, `-std=c99` still accepts it with `warning: 'gets' is deprecated`, but under `-std=c11` and `-std=c17` the program does not compile at all (`error: implicit declaration of function 'gets'; did you mean 'fgets'?`), because the function was removed from the language in C11. `scanf("%d", &n)` reports failure through its **return value**, the status-code style of `parse_uint`: it returned 1 for `42` and 0 for `abc` (leaving `n` untouched).
+
+**Rust.** `read_line` appends to a `String` that grows, so a plain overflow cannot happen: reading a 5,001-byte line left a `String` with capacity 5,001, and a 3-byte line gave capacity 8. And `parse::<u32>()` returns a `Result` that you must handle. Its errors line up with `parse_uint`'s status codes:
+
+```text
+"42"         -> Ok(42)
+"12x"        -> Err(ParseIntError { kind: InvalidDigit })     parse_uint status 2
+""           -> Err(ParseIntError { kind: Empty })            parse_uint status 1
+"4294967296" -> Err(ParseIntError { kind: PosOverflow })      parse_uint status 3
+```
+
+**Python.** `int("12x")` and `int("")` raise `ValueError: invalid literal for int() with base 10: ...`, and `int("4294967296")` simply returns 4294967296: Python integers have no 32-bit limit, so there is no "too large" case at that size.
+
+In each, the work you did by hand (limit the read, convert, check the range, handle failure) is still being done; the language only decides who has to remember to do it.
 
 **OSE milestone:** **Checkpoint B** — interactive menu, ability modifiers, validated editing of scores and name, with `make test`.

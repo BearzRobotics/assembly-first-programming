@@ -186,6 +186,19 @@ The authoritative reference for every instruction is the *Intel® 64 and IA-32 A
 
 ## 4.12 Transfer
 
-In C, `int total = a + b;` compiles to roughly `mov`/`add` on registers. When a high-level language says "integer division by zero" or "divide overflow", this `div` instruction (and its hardware fault) is where it comes from; the language decides whether to check first or let the fault happen.
+*Checked:* the code and results below come from `ch04` files in [`reference/language-checks/`](../../reference/language-checks/) (rerun with `make`); tested with GCC 15.2, rustc 1.99.1, Zig 0.17.0, Python 3.14.4.
+
+In C, `int total = a + b;` compiles to a few `mov` and `add` instructions on registers (at `-O0`) or to a single `lea eax, [rdi+rsi]` (at `-O2`; see Appendix E §E.5).
+
+For **division by zero** the languages differ in what they do *before* reaching the `div`/`idiv` instruction you met in this chapter. In each program the zero was a run-time value (so the compiler could not reject it in advance):
+
+| Language | What happened |
+|---|---|
+| **C** | no check: the compiler emitted `cdq` and `idiv DWORD PTR -4[rbp]`, the CPU faulted, and the shell reported `Floating point exception` (exit status 136, which is 128 + signal 8) |
+| **Python** | `ZeroDivisionError: division by zero` |
+| **Rust** | `panicked ... attempt to divide by zero` (the compiler inserted a check before the division) |
+| **Zig** | `panic: division by zero` |
+
+That is the choice this chapter's broken program (§4.9) made visible: let the hardware fault happen (C), or test first and report it in the language's own way (the other three).
 
 **OSE milestone:** Checkpoint A (fixed character sheet).

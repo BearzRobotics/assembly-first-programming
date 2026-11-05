@@ -271,6 +271,19 @@ There is also a sanity script, `tests/check_ranges.sh`: it rolls with 300 differ
 
 ## 11.12 Transfer
 
-Python's `random.randint`, C's `rand()` (and the safer `arc4random_uniform`), and Rust's `rand` crate all do what you just built: a seeded generator, then a conversion to a range. Many of them offer a `seed` call for the same reason as option 5. `arc4random_uniform` exists precisely because `rand() % n` is biased. Game engines keep the seed and the sequence of draws so a battle can be replayed exactly; scientific papers record seeds so others can reproduce results.
+*Checked:* the code and results below come from `ch11` files in [`reference/language-checks/`](../../reference/language-checks/) (rerun with `make`); tested with GCC 15.2, rustc 1.99.1, Zig 0.17.0, Python 3.14.4.
+
+Every language has the pattern you built: a seeded generator, then a conversion to a range. With seed 12345 and three rolls of a d6, each ran twice and repeated itself exactly:
+
+| Language | Rolls | How |
+|---|---|---|
+| **Python** | `[4, 6, 1]` | `random.seed(12345)`, `random.randint(1, 6)` |
+| **C** | `4 6 6` | `srand(12345)`, `rand() % 6 + 1` (the *biased* method of §11.4) |
+| **Zig** | `3 4 3` | `std.Random.DefaultPrng.init(12345)`, `intRangeAtMost(u8, 1, 6)` |
+| **Rust** (`rand` crate 0.10.3) | `[4, 2, 6]` | `StdRng::seed_from_u64(12345)`, `random_range(1..=6)` |
+
+The sequences differ between languages because each uses a different generator; what matches is that a *seed* makes a run repeatable, option 5 of the menu. (In `rand` 0.10.3 the method comes from the trait `RngExt`; the crate's API has changed between versions.)
+
+glibc also provides `arc4random_uniform(upper_bound)`: this system's `man arc4random` says it "returns a uniformly-distributed value less than" the bound, the same promise `rng_uniform` makes with rejection sampling (§11.4). Called in two separate runs, it printed 3 and then 0: unlike the seeded generators above, it is not repeatable.
 
 **OSE milestone:** **Checkpoint C** — dice rolls (3d6), editable fields, and structured functions.

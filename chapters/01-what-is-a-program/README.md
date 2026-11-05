@@ -235,6 +235,8 @@ The project grows in five **checkpoints**, each a complete working program:
 Not every chapter changes the project. Some chapters are independent exercises about a single idea.
 
 > **Rules note.** The character sheet uses **simplified rules of this book's own**; they are not the rules of any published game, and no text or tables are copied from one. Old-School Essentials is a tabletop game published by Necrotic Gnome ([necroticgnome.com](https://necroticgnome.com/)); if you play, get the real rules from them. This book is an independent project and is not affiliated with or endorsed by the publisher. The names and numbers of characters in the examples are invented for this book.
+>
+> **A word on licensing.** The publisher explains how others may build on OSE on its page [Publishing for Old-School Essentials](https://necroticgnome.com/pages/publishing-for-old-school-essentials): an OSE Third-Party License for publishers, guidance on using the **Open Game License** to copy or adapt material from printings *before 2026*, and a newer license for the 2026 edition. This book uses only its own simplified rules and invented data and copies no OSE text or tables, so it does not rely on any of these. If you extend the project with real OSE tables or wording, read the license that applies to the printing you are using first, and include whatever notices it asks for. (This is a pointer, not legal advice.)
 
 The game is only a vehicle. A character sheet happens to need everything programs need: text, numbers, decisions, repetition, lists, searching, sorting, storage, and files.
 
@@ -294,18 +296,6 @@ The solutions are kept apart so you can avoid them while you work:
 ## 1.9 A map of the book
 
 The book has five parts, 26 chapters, and appendices. This is the whole route; do not worry if some terms are unfamiliar yet. Each is introduced when it is needed.
-
-```text
-   Part V    Beyond Linux          BIOS, UEFI, Arduino, RISC-V: new machines, same ideas
-      ^
-   Part IV   Seeing and Fixing     debugging, reading manuals, linking, calling C, a final audit
-      ^
-   Part III  Building Abstractions records, algorithms, memory, data structures, files
-      ^
-   Part II   Learning to Program   decisions, loops, arrays, text, functions, input, dice
-      ^
-   Part I    First Contact         run a program, numbers, registers
-```
 
 ### Part I — First Contact with the Machine
 
@@ -408,6 +398,7 @@ A few more notes:
 
 - Filenames and instructions in the text appear `like this`.
 - **Output is real.** Where the book shows the output of a program, it was produced by running it. Memory addresses and a few messages vary between computers and tool versions; the book says so where it matters, and Appendix A lists the versions the book was tested with.
+- **Copying code.** I want you to type the early examples, because typing is how the instructions stick. But when you do copy, the formatting should survive. Every example is a real file in the book's repository (the chapter folders); copy from those and nothing is lost. The book also comes as an HTML edition, which copies exactly. Some PDF viewers collapse runs of spaces when you copy, which squashes the indentation and the aligned comments; the PDF itself holds the correct text, and a different viewer (or `pdftotext -layout`) shows it.
 - **Hexadecimal** numbers start with `0x`. You will learn to read them in Chapter 3.
 - Instructions are written in **Intel syntax**: the destination comes first, as in `mov rax, 2` (put 2 *into* rax). Another notation, AT&T, writes it the other way round; we meet it in Chapter 20.
 
@@ -452,6 +443,8 @@ These words come up constantly. Each is defined properly when it first matters; 
 
 ## 1.14 Transfer
 
-Every language you will ever use eventually becomes machine code like this. "Compiled" and "interpreted" differ in *when* and *how* that happens, not in what the CPU finally runs. When Python reports an error with a "traceback", when C crashes with a "segmentation fault", when Rust refuses to compile because of an ownership rule: each of these is a consequence of the machine model you just met, and by the end of this book you will recognize which.
+Every language you will ever use eventually becomes machine code like this. "Compiled" and "interpreted" differ in *when* and *how* that happens, not in what the CPU finally runs. Even an interpreter is an ordinary program: on this machine `file` reports that `/usr/bin/python3` is an `ELF 64-bit LSB executable, x86-64`, the same kind of file you will build yourself in Chapter 2.
+
+Each chapter from here on ends with a short look at how its idea appears in C, Rust, Zig, and Python. Every one of those sections was **built and run**, not just written down: the sources and their recorded output are in [`reference/language-checks/`](../../reference/language-checks/) (`make` there reruns them, and `results.txt` holds the last run). They were tested with GCC 15.2, rustc 1.99.1, Zig 0.17.0, and Python 3.14.4 on Ubuntu 26.04; other versions may behave differently.
 
 **OSE milestone:** none. This chapter is independent.

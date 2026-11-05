@@ -1,0 +1,179 @@
+language-checks results, generated 2026-11-04
+gcc:    gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+rustc:  rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo:  cargo 1.99.1 (5f94df478 2026-08-27)
+zig:    0.17.0
+python: Python 3.14.4
+glibc:  ldd (Ubuntu GLIBC 2.43-2ubuntu2.4) 2.43
+strace: strace -- version 6.19
+
+######## ch01: what is python3 itself?
+/usr/bin/python3: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/
+######## ch02: the system call behind a hello-world print
+python3 ch02_hello.py   write(1, "Hello, world!\n", 14)         = 14
+out/ch02_c              write(1, "Hello, world!\n", 14)         = 14
+out/ch02_rs             write(1, "Hello, world!\n", 14)         = 14
+out/ch02_zig            writev(2, [{iov_base="Hello, world!\n", iov_len=14}], 1) = 14
+######## ch03: signed/unsigned char, and overflow in C, Python, Rust, Zig
+0xF0 as unsigned char = 240, as signed char = -16
+UINT_MAX + 1 = 0  (defined: wraps)
+C, plain build:          INT_MAX + 1 = -2147483648
+C, -fwrapv:              INT_MAX + 1 = -2147483648
+C, -fsanitize=undefined: ch03_signed_overflow.c:5:7: runtime error: signed integer overflow: 2147483647 + 1 cannot be represented in type 'int'
+2**64     = 18446744073709551616
+2**64 + 1 = 18446744073709551617 (Python integers grow: no overflow)
+--- Rust, debug build:
+wrapping_add: 0
+checked_add:  None
+attempt to add with overflow
+--- Rust, release build (-O):
+wrapping_add: 0
+checked_add:  None
+x + one:      0
+--- Zig, default (Debug) build:
+wrapping +%: 0
+thread 146250 panic: integer overflow
+######## ch04: integer division by zero (the zero is a run-time value)
+/bin/bash: line 1: 146260 Floating point exception   out/ch04_c > /dev/null 2>&1
+C:      exit status 136 (128 + signal 8, SIGFPE)
+Python: ZeroDivisionError: division by zero
+Rust:   thread 'main' (146292) panicked at ch04_divzero.rs:1:76: attempt to divide by zero 
+Zig:    thread 146309 panic: division by zero
+--- the C compiler's instructions:
+   cdq
+   idiv	DWORD PTR -4[rbp]
+######## ch05: int -1 against unsigned 1
+ch05_compare.c:4:59: warning: comparison of integer expressions of different signedness: ‘int’ and ‘unsi
+a < b  (int -1 against unsigned 1) = 0
+a < (int)b                         = 1
+--- the instruction GCC chose (-O2):
+   lt_unsigned:
+   setb	al
+   lt_signed:
+   setl	al
+-1 < 1 = True
+--- Rust (expected to fail to compile):
+error[E0308]: mismatched types
+error: aborting due to 1 previous error
+Zig: true
+######## ch06: a C for loop at -O0 (labels and instructions)
+   sum:
+   endbr64
+   push	rbp
+   mov	rbp, rsp
+   mov	QWORD PTR [rbp-24], rdi
+   mov	DWORD PTR [rbp-28], esi
+   mov	DWORD PTR [rbp-8], 0
+   mov	DWORD PTR [rbp-4], 0
+   jmp	.L2
+   .L3:
+   mov	eax, DWORD PTR [rbp-4]
+   cdqe
+   lea	rdx, [0+rax*4]
+   mov	rax, QWORD PTR [rbp-24]
+   add	rax, rdx
+   mov	eax, DWORD PTR [rax]
+   add	DWORD PTR [rbp-8], eax
+   add	DWORD PTR [rbp-4], 1
+   .L2:
+   mov	eax, DWORD PTR [rbp-4]
+   cmp	eax, DWORD PTR [rbp-28]
+   jl	.L3
+   mov	eax, DWORD PTR [rbp-8]
+   pop	rbp
+   ret
+--- C while(1) at -O2:
+   spin:
+   .L2:
+   jmp	.L2
+--- Rust loop {} at opt-level=2:
+   spin:
+   .LBB1_1:
+   jmp	.LBB1_1
+--- Python bytecode:
+   GET_ITER
+   L1:     FOR_ITER                11 (to L2)
+   JUMP_BACKWARD           13 (to L1)
+   4   L2:     END_FOR
+######## ch07: a[i], bounds checks, and Python lists
+a[2] = 30   *(a + 2) = 30   2[a] = 30
+--- a[i] for 4-byte ints at -O2:
+   get:
+   mov	eax, DWORD PTR [rdi+rsi*4]
+   ret
+Rust:   index out of bounds: the len is 3 but the index is 5
+Python: IndexError: list index out of range
+Zig:    thread 146444 panic: index out of bounds: index 5, len 3
+--- the bounds check Rust compiled in:
+   get:
+   cmp	rdx, rsi
+   jae	.LBB0_2
+   mov	eax, dword ptr [rdi + 4*rdx]
+   ret
+[]                       56
+[1]                      64
+[1, 2]                   72
+["x" * 1000]             64 (a 1000-character string inside)
+[1, "hi", 3.14, None]    88 (four different kinds)
+######## ch08: the length of the string naive cafe euro-5 (with accents)
+C strlen        = 17 bytes
+Rust len()      = 17 bytes;  chars().count() = 13
+Python len() = 13 code points; len(s.encode()) = 17 bytes
+Zig s.len       = 17 bytes;  utf8CountCodepoints = 13
+######## ch09: tail call (g calls f as its last act), at -O2 and -O0
+   g:
+   jmp	f@PLT
+   (-O0:)
+   call	f@PLT
+--- Rust backtrace (RUST_BACKTRACE=1):
+   thread 'main' (146542) panicked at ch09_backtrace.rs:1:51:
+   3: ch09_backtrace::c
+   4: ch09_backtrace::b
+   5: ch09_backtrace::a
+   6: ch09_backtrace::main
+Python frames are objects of type frame: c <- b <- a <- <module>
+--- infinite recursion: what happens when the stack runs out?
+/bin/bash: line 1: 146555 Segmentation fault         out/ch09_rec_c > /dev/null 2>&1
+C:      exit status 139 (128 + signal 11 = 139 is SIGSEGV)
+thread 'main' (146581) has overflowed its stack
+/bin/bash: line 1: 146585 Aborted                    out/ch09_rec_rs > /dev/null 2>&1
+Rust:   exit status 134 (128 + signal 6 = 134 is SIGABRT)
+Python: RecursionError: maximum recursion depth exceeded
+######## ch10: gets, scanf, parse, read_line
+gcc -std=c99: ch10_gets.c:2:1: warning: ‘gets’ is deprecated [-Wdeprecated-declarations]
+gcc -std=c11: ch10_gets.c:2:31: error: implicit declaration of function ‘gets’; did you mean ‘fgets’? [-Wi
+   (no executable produced)
+gcc -std=c17: ch10_gets.c:2:31: error: implicit declaration of function ‘gets’; did you mean ‘fgets’? [-Wi
+   (no executable produced)
+scanf returned 1 (number of items converted); n = 42
+scanf returned 0 (number of items converted); n = -1
+"42" -> Ok(42)
+"12x" -> Err(ParseIntError { kind: InvalidDigit })
+"" -> Err(ParseIntError { kind: Empty })
+"4294967296" -> Err(ParseIntError { kind: PosOverflow })
+'42' -> 42
+'12x' -> ValueError: invalid literal for int() with base 10: '12x'
+'' -> ValueError: invalid literal for int() with base 10: ''
+'4294967296' -> 4294967296
+read 5001 bytes, String capacity now 5001
+read 3 bytes, String capacity now 8
+######## ch11: a fixed seed makes a run repeatable (seed 12345, run twice)
+Python: [4, 6, 1]
+Python: [4, 6, 1]
+C srand/rand: 4 6 6 (note: rand() % 6, the biased method of Chapter 11)
+C srand/rand: 4 6 6 (note: rand() % 6, the biased method of Chapter 11)
+arc4random_uniform(6) = 0 (declared in stdlib.h in this glibc)
+Zig:  3 4 3
+Zig:  3 4 3
+Rust rand: [4, 2, 6]
+Rust rand: [4, 2, 6]
+rand = "0.10.3"
+######## ch12: the Chapter 12 records in Rust, Zig, and Python (C: 16, 12, and 52 bytes)
+Rust default  Careless : size 12, align 4
+Rust repr(C)  Careless : size 16, offsets a=0 b=4 c=8 d=12
+Rust repr(C)  Character: size 52, offsets xp=0 hp_max=4 hp_cur=6 name_len=8 name=9 class_id=41 level=42 scores=43
+Zig struct         Careless : size 12
+Zig extern struct  CarelessX: size 16, offsets a=0 b=4 c=8 d=12
+Zig extern struct  Character: size 52, offsets xp=0 hp_max=4 hp_cur=6 name_len=8 name=9 class_id=41 level=42 scores=43
+fields of the object: {'xp': 0, 'level': 1, 'name': 'Brannoc'}
+level is found by NAME at run time: c.__dict__["level"] = 1

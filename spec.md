@@ -77,6 +77,8 @@ A successful reader can:
 
 **R11 — Safety and accuracy:** Distinguish instruction set, assembler syntax, ABI, OS services, firmware services, and direct hardware access. Explain undefined/unsafe behavior where relevant; avoid misleading simplifications.
 
+**R13 — Verified language comparisons:** Every claim in a chapter's *Transfer* section (or anywhere else) about how an idea looks in another language (C, Rust, Zig, Python, ...) must be backed by source that was **built and run**. The source lives in `reference/language-checks/` (or a chapter's own `languages/` directory), the recorded output in `results.txt`, and the tested versions are stated. A claim about a language that is not installed, or that cannot be checked, is left out. Where a language's syntax changes between editions or versions (as Rust's `#[unsafe(no_mangle)]` does), the book uses a form that works across them or says which version it needs.
+
 **R12 — Cited sources at first use:** The first time a chapter uses a system call, instruction, assembler directive, tool, or ABI rule, it points readers to an authoritative place to look it up (local `man` page and/or primary online reference), using a consistent "Look it up" callout. **Official documentation MUST be cited when it exists**; it may never be replaced by a blog, tutorial, or third-party mirror. Blogs and tutorials may be cited where no official documentation covers the point, and are labeled as such. Link targets and section numbers are verified, `make check-links` passes, and `reference/resources.md` collects the sources and states this policy.
 
 ## 6. Primary technical baseline
@@ -189,7 +191,7 @@ Every chapter should include, where appropriate:
 6. Deliberately broken example with a diagnostic task and root-cause write-up.
 7. Documentation exercise with authoritative references, plus a "Look it up" callout at the first use of each new system call, instruction, directive, or tool.
 8. OSE milestone or an explicit note that this chapter is independent.
-9. Summary and a short transfer-to-other-languages reflection.
+9. Summary and a short transfer-to-other-languages reflection, with every comparison verified by running real code (R13).
 
 Not every chapter needs an artificial bug or project change; use the pattern where pedagogically useful. Solutions should explain reasoning and common mistakes, not just paste final code.
 

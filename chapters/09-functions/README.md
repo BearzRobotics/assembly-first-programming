@@ -231,6 +231,20 @@ In the psABI, find Figure 3.4 *Register Usage* and list every register marked "Y
 
 ## 9.13 Transfer
 
-Every language you know has functions, and underneath they are this: arguments in registers, a return address on the stack, a frame per active call. A "stack trace" printed by Python, Java, or Rust after an error is a walk down the saved return addresses, as `bt` just did. C compilers follow this same ABI, which is why assembly and C can call each other (Chapter 20). "Stack overflow" is literally the stack running out of space, and tail-call optimization is the `jmp` trick in `write_z`.
+*Checked:* the code and results below come from `ch09` files in [`reference/language-checks/`](../../reference/language-checks/) (rerun with `make`); tested with GCC 15.2, rustc 1.99.1, Zig 0.17.0, Python 3.14.4.
+
+A "stack trace" is a walk down the call chain. **Rust** builds it from the machine stack, like GDB's `bt`: with `RUST_BACKTRACE=1`, a panic three calls deep prints the frames `c`, `b`, `a`, and `main`. **Python** builds its traceback from its *own* frame objects, not from machine frames: `sys._getframe()` returns an object of type `frame`, and following its `f_back` chain printed `c <- b <- a <- <module>`.
+
+**Tail calls.** In §9.7, `write_z` ends with `jmp write_buf` instead of `call` then `ret`. GCC does the same: for `int g(int x) { return f(x + 1); }` the `-O2` output ends in `jmp f@PLT`, and at `-O0` it is an ordinary `call f@PLT`.
+
+**Stack overflow** is literally the stack running out of space. For a function that calls itself forever:
+
+| Language | Result |
+|---|---|
+| **C** | `Segmentation fault` (exit status 139 = 128 + signal 11) |
+| **Rust** | `thread 'main' has overflowed its stack` (exit status 134 = signal 6, abort) |
+| **Python** | `RecursionError: maximum recursion depth exceeded`: Python counts the depth itself and stops with an exception |
+
+C compilers follow the System V calling convention of this chapter, and Rust and Zig do too for functions declared for it (`extern "C"` in Rust, `export` in Zig). That is why assembly can call them and they can call assembly: Chapter 19 links an assembly `main` to a C, a Rust, and a Zig function and runs the result.
 
 **OSE milestone:** the character sheet is built from reusable functions (`write_buf`, `write_z`, `write_p`, `write_num`, `strlen`) with the output unchanged.

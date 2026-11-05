@@ -169,6 +169,7 @@ The book's Makefiles use exactly these features (see `chapters/04-registers-memo
 | `nasm -I dir/ ...` | where `%include` looks for files |
 | `nasm ... -l x.lst` | also write a **listing**: source lines beside the address and machine code (Chapter 20) |
 | `ld -o x x.o` | link an object file into an executable |
+| `ld -e begin -o x x.o` | link with an entry point other than `_start` (here `begin`; Chapter 19) |
 | `ld -o x x.o -Map=x.map` | also write a **linker map**: where every section and symbol was placed (Chapter 20) |
 
 A listing line looks like `12 0000000A 4801D8  add rax, rbx`: line number, offset, machine code, source. The map shows, for example, `.text 0x0000000000401000 0x44` and `_start` at `0x401000`.
@@ -187,6 +188,13 @@ Tested on the practice program:
 | `readelf -S -W prog` | the section headers |
 | `readelf -s prog` | symbols |
 | `nm -n prog` | symbols sorted by address (`T` = code, `D`/`d` = data, lowercase = local) |
+| `objdump -dr -M intel file.o` | disassembly **with relocations**: each blank the linker must fill, such as `R_X86_64_PC32 print_greeting-0x4` (Chapter 19) |
+| `readelf -r file.o` | the relocation table (`.rela.text` for the code) |
+| `readelf -l -W prog` | the program headers (**segments**): what the kernel loads, and with which permissions |
+| `readelf -d prog` | the dynamic section: the `NEEDED` shared libraries of a dynamic program |
+| `nm -u file.o` | only the **undefined** symbols: what the file borrows from others |
+| `ldd prog` | the shared libraries a dynamic program needs; `not a dynamic executable` for a static one |
+| `strip prog` | remove the symbol tables (the program still runs; `nm` then says `no symbols`) |
 | `size prog` | bytes of code, data, and `.bss` |
 | `file prog` | what kind of file (`ELF 64-bit LSB executable, x86-64, ... statically linked`) |
 | `od -c`, `xxd`, `hexdump -C` | the raw bytes of any output or file (`./prog \| od -c`) |

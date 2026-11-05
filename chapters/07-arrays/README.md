@@ -201,6 +201,27 @@ Read Intel SDM Vol. 1, §3.7.5 *Specifying an Offset*. List the four components 
 
 ## 7.12 Transfer
 
-In C, `a[i]` is defined as `*(a + i)`: exactly *base + i × size*. C does not check bounds, so writing past the end of an array is the classic buffer overflow. Rust and Python check every index and stop the program (or raise an error) instead; the cost is the `cmp` and `ja` you just wrote, hidden inside the language. Python's `list` stores *addresses* of its elements, not the values themselves, so the elements need not all be the same size.
+*Checked:* the code and results below come from `ch07` files in [`reference/language-checks/`](../../reference/language-checks/) (rerun with `make`); tested with GCC 15.2, rustc 1.99.1, Zig 0.17.0, Python 3.14.4.
+
+**C.** `a[i]` is defined as `*(a + i)`: exactly *base + i × size*. For `int a[4] = {10, 20, 30, 40}` the program printed `a[2] = 30   *(a + 2) = 30   2[a] = 30` (the last form is legal C, because `*(2 + a)` is the same sum). Compiled at `-O2`, `return a[i]` for 4-byte ints is a single scaled load: `mov eax, DWORD PTR [rdi+rsi*4]`. C does not check bounds, so writing past the end of an array is the classic buffer overflow (Chapter 10).
+
+**Checked languages** put the `cmp` and `ja` you wrote into the program for you. For a 3-element array indexed with 5 (a run-time value):
+
+| Language | Result |
+|---|---|
+| **Rust** | `index out of bounds: the len is 3 but the index is 5` |
+| **Python** | `IndexError: list index out of range` |
+| **Zig** | `panic: index out of bounds: index 5, len 3` |
+
+and Rust's compiled `a[i]` shows the check itself (`rustc -O`, Intel syntax):
+
+```nasm
+get:    cmp   rdx, rsi                  ; is i inside the length?
+        jae   .LBB0_2                   ; no: jump to the panic code
+        mov   eax, dword ptr [rdi + 4*rdx]
+        ret
+```
+
+**Python lists** store *addresses* of their elements, not the values. `sys.getsizeof` grows by **8 bytes per element** whatever the element is: `[]` is 56 bytes, `[1]` is 64, `[1, 2]` is 72, a list holding one 1,000-character string is also 64, and a list of four different kinds of value (an int, a string, a float, `None`) is 88. So the elements need not be the same size.
 
 **OSE milestone:** the six ability scores as an array, with modifiers through a lookup table.

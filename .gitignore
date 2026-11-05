@@ -11,3 +11,6 @@
 *.map
 a.out
 /build/
+out/
+target/
+.zig-cache/

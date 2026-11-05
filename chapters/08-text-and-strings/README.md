@@ -211,6 +211,17 @@ In RFC 3629 §3, find the rule that says which byte patterns are *continuation b
 
 ## 8.12 Transfer
 
-C strings are zero-terminated, so `strlen` is the scan loop you wrote and a stray missing terminator is a classic bug. Rust's `str` is UTF-8 and its `len()` returns **bytes**; Python 3's `len()` of a `str` counts **code points** (the 13 above), which is why Python can hide the cost of indexing by character. Go strings are bytes, usually holding UTF-8. And `printf("%d")`, `str(42)`, and `format!("{}", 42)` all run a loop like `.digit` underneath.
+*Checked:* the code and results below come from `ch08` files in [`reference/language-checks/`](../../reference/language-checks/) (rerun with `make`); tested with GCC 15.2, rustc 1.99.1, Zig 0.17.0, Python 3.14.4.
+
+Bytes versus characters, for the string `"naïve café €5"` (13 characters, 17 bytes in UTF-8):
+
+| Language | What it reports |
+|---|---|
+| **C** | `strlen` = **17** bytes (it scans for the zero byte, the loop you wrote) |
+| **Rust** | `len()` = **17** bytes; `chars().count()` = **13** |
+| **Python 3** | `len(s)` = **13** code points; `len(s.encode())` = **17** bytes |
+| **Zig** | `s.len` = **17** bytes; `std.unicode.utf8CountCodepoints(s)` = **13** |
+
+Three of the four count *bytes* by default and make you ask for characters; Python counts code points and makes you ask for bytes. Either way, bytes and characters are different numbers, as §8.4 showed. And in every language, printing a number means turning it into decimal digits, the job of §8.5.
 
 **OSE milestone:** the character sheet is generated from stored data (name, class, level, six scores).

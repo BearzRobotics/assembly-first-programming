@@ -1,0 +1,131 @@
+# language-checks: every claim in the book's "Transfer" sections about C, Rust, Zig, and Python is rerun from here.
+# `make` runs all checks (output goes to the terminal); `make results` also saves it, with tool versions, in results.txt.
+# Everything is built in ./out/ (not tracked by git); `make clean` removes it (the Rust `rand` build is large).
+# Needs: gcc, rustc (edition 2024), zig, python3, strace, cargo (with network access, for the `rand` crate).
+#
+# (Recipe lines start with ">" instead of a TAB: see .RECIPEPREFIX in the GNU Make manual.)
+.RECIPEPREFIX = >
+SHELL := /bin/bash
+OUT := out
+RUSTC := rustc --edition 2024
+ASM := -S -masm=intel -fno-asynchronous-unwind-tables
+
+.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12
+all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12
+
+# ---- Chapter 1: an interpreter is itself a machine-code program
+ch01:
+> @echo "######## ch01: what is python3 itself?"
+> @file -L "$$(command -v python3)" | cut -c1-110
+
+out:
+> mkdir -p out
+
+versions:
+> @echo "gcc:    $$(gcc --version | head -1)"; echo "rustc:  $$(rustc --version)"; echo "cargo:  $$(cargo --version)"; echo "zig:    $$(zig version)"; echo "python: $$(python3 --version)"; echo "glibc:  $$(ldd --version | head -1)"; echo "strace: $$(strace -V | head -1)"
+
+results: | out
+> @{ echo "language-checks results, generated $$(date -I)"; $(MAKE) -s versions; echo; $(MAKE) -s all 2>&1; } > results.txt; echo "wrote results.txt"
+
+clean:
+> rm -rf out
+
+# ---- Chapter 2: does each language's print end in a write-family system call?
+ch02: | out
+> @echo "######## ch02: the system call behind a hello-world print"
+> @gcc -O0 -o out/ch02_c ch02_hello.c && $(RUSTC) -o out/ch02_rs ch02_hello.rs 2>&1 | head -2; zig build-exe ch02_hello.zig -femit-bin=out/ch02_zig 2>&1 | head -2
+> @for p in "python3 ch02_hello.py" "out/ch02_c" "out/ch02_rs" "out/ch02_zig"; do printf "%-24s" "$$p"; strace -e trace=write,writev -o out/st.txt $$p >/dev/null 2>&1; grep -E '^(write|writev)' out/st.txt | head -1 | cut -c1-72; done
+
+# ---- Chapter 3: bytes, wrapping, and overflow
+ch03: | out
+> @echo "######## ch03: signed/unsigned char, and overflow in C, Python, Rust, Zig"
+> @gcc -O0 -o out/ch03_chars ch03_chars.c && out/ch03_chars | head -2
+> @gcc -O0 -o out/ch03_sov ch03_signed_overflow.c && echo "C, plain build:          $$(out/ch03_sov)"
+> @gcc -O0 -fwrapv -o out/ch03_sov_w ch03_signed_overflow.c && echo "C, -fwrapv:              $$(out/ch03_sov_w)"
+> @gcc -O0 -fsanitize=undefined -o out/ch03_sov_ub ch03_signed_overflow.c && echo "C, -fsanitize=undefined: $$(out/ch03_sov_ub 2>&1 | head -1 | cut -c1-120)"
+> @python3 ch03_bigint.py
+> @$(RUSTC) -o out/ch03_rs_debug ch03_overflow.rs 2>&1 | head -2; $(RUSTC) -O -o out/ch03_rs_release ch03_overflow.rs 2>&1 | head -2
+> @echo "--- Rust, debug build:"; out/ch03_rs_debug 2>&1 | grep -E 'wrapping|checked|attempt|x \+' | cut -c1-90
+> @echo "--- Rust, release build (-O):"; out/ch03_rs_release 2>&1 | head -3
+> @zig build-exe ch03_overflow.zig -femit-bin=out/ch03_zig 2>&1 | head -3; echo "--- Zig, default (Debug) build:"; out/ch03_zig 2>&1 | grep -E 'wrapping|panic' | cut -c1-90
+
+# ---- Chapter 4: integer division by zero
+ch04: | out
+> @echo "######## ch04: integer division by zero (the zero is a run-time value)"
+> @gcc -O0 -o out/ch04_c ch04_divzero.c; out/ch04_c >/dev/null 2>&1; echo "C:      exit status $$? (128 + signal 8, SIGFPE)"
+> @echo -n "Python: "; python3 ch04_divzero.py 2>&1 | tail -1
+> @$(RUSTC) -o out/ch04_rs ch04_divzero.rs 2>&1 | head -2; echo -n "Rust:   "; out/ch04_rs 2>&1 | grep -E 'panicked|divide' | tr '\n' ' '; echo
+> @zig build-exe ch04_divzero.zig -femit-bin=out/ch04_zig 2>&1 | head -3; echo -n "Zig:    "; out/ch04_zig 2>&1 | head -1 | cut -c1-80
+> @echo "--- the C compiler's instructions:"; gcc -O0 $(ASM) -o - ch04_divzero.c | grep -E 'idiv|cdq' | sed 's/^\s*/   /'
+
+# ---- Chapter 5: comparing signed with unsigned
+ch05: | out
+> @echo "######## ch05: int -1 against unsigned 1"
+> @gcc -O0 -Wall -Wextra -o out/ch05_c ch05_compare.c 2>&1 | grep warning | cut -c1-110; out/ch05_c
+> @echo "--- the instruction GCC chose (-O2):"; gcc -O2 $(ASM) -o - ch05_compare_asm.c | grep -E '^lt_|set[a-z]+' | sed 's/^\s*/   /'
+> @python3 ch05_compare.py
+> @echo "--- Rust (expected to fail to compile):"; $(RUSTC) -o out/ch05_rs ch05_compare.rs 2>&1 | grep -E '^error' | head -2; true
+> @zig build-exe ch05_compare.zig -femit-bin=out/ch05_zig 2>&1 | grep error | head -2; echo -n "Zig: "; out/ch05_zig 2>&1 | head -1
+
+# ---- Chapter 6: loops
+ch06: | out
+> @echo "######## ch06: a C for loop at -O0 (labels and instructions)"
+> @gcc -O0 $(ASM) -fno-pie -o - ch06_forloop.c | awk '/^sum:/,/^[[:space:]]*ret/' | grep -v '^[[:space:]]*\.[a-z]' | sed 's/^\s*/   /'
+> @echo "--- C while(1) at -O2:"; gcc -O2 $(ASM) -o - ch06_spin.c | grep -E '^spin:|^\.L[0-9]+:|jmp' | sed 's/^\s*/   /'
+> @echo "--- Rust loop {} at opt-level=2:"; $(RUSTC) --crate-type=lib -C opt-level=2 -C panic=abort --emit=asm -C llvm-args=-x86-asm-syntax=intel -o out/ch06_spin.s ch06_spin.rs 2>&1 | head -2; awk '/^spin:/,/jmp/' out/ch06_spin.s | grep -v '^[[:space:]]*\.[a-z]' | sed 's/^\s*/   /'
+> @echo "--- Python bytecode:"; python3 ch06_forloop.py | grep -E 'GET_ITER|FOR_ITER|JUMP_BACKWARD|END_FOR' | sed 's/^\s*/   /'
+
+# ---- Chapter 7: arrays and bounds
+ch07: | out
+> @echo "######## ch07: a[i], bounds checks, and Python lists"
+> @gcc -O0 -o out/ch07_idx ch07_index.c && out/ch07_idx
+> @echo "--- a[i] for 4-byte ints at -O2:"; gcc -O2 $(ASM) -o - ch07_get.c | grep -E '^get:|mov|ret' | sed 's/^\s*/   /'
+> @$(RUSTC) -o out/ch07_rs ch07_bounds.rs 2>&1 | head -2; echo -n "Rust:   "; out/ch07_rs 2>&1 | grep 'index out' | head -1
+> @echo -n "Python: "; python3 ch07_bounds.py 2>&1 | tail -1
+> @zig build-exe ch07_bounds.zig -femit-bin=out/ch07_zig 2>&1 | head -3; echo -n "Zig:    "; out/ch07_zig 2>&1 | head -1 | cut -c1-90
+> @echo "--- the bounds check Rust compiled in:"; $(RUSTC) --crate-type=lib -C opt-level=2 -C panic=abort --emit=asm -C llvm-args=-x86-asm-syntax=intel -o out/ch07_chk.s ch07_boundscheck.rs 2>&1 | head -2; awk '/^get:/,/ret/' out/ch07_chk.s | grep -vE '^\s*\.' | sed 's/^\s*/   /' | head -6
+> @python3 ch07_listsize.py
+
+# ---- Chapter 8: bytes versus characters
+ch08: | out
+> @echo "######## ch08: the length of the string naive cafe euro-5 (with accents)"
+> @gcc -o out/ch08_c ch08_len.c && out/ch08_c
+> @$(RUSTC) -o out/ch08_rs ch08_len.rs 2>&1 | head -2; out/ch08_rs
+> @python3 ch08_len.py
+> @zig build-exe ch08_len.zig -femit-bin=out/ch08_zig 2>&1 | head -3; out/ch08_zig 2>&1 | head -1
+
+# ---- Chapter 9: tail calls and stack traces
+ch09: | out
+> @echo "######## ch09: tail call (g calls f as its last act), at -O2 and -O0"
+> @gcc -O2 $(ASM) -o - ch09_tail.c | grep -E '^g:|jmp|call' | sed 's/^\s*/   /'; echo "   (-O0:)"; gcc -O0 $(ASM) -o - ch09_tail.c | grep -E 'jmp|call' | sed 's/^\s*/   /'
+> @$(RUSTC) -C opt-level=0 -C debuginfo=1 -o out/ch09_rs ch09_backtrace.rs 2>&1 | head -2; echo "--- Rust backtrace (RUST_BACKTRACE=1):"; RUST_BACKTRACE=1 out/ch09_rs 2>&1 | grep -E 'ch09_backtrace::|panicked' | sed 's/^\s*/   /' | head -6
+> @python3 ch09_frames.py
+> @echo "--- infinite recursion: what happens when the stack runs out?"
+> @gcc -O0 -o out/ch09_rec_c ch09_recursion.c 2>&1 | head -2; out/ch09_rec_c >/dev/null 2>&1; echo "C:      exit status $$? (128 + signal 11 = 139 is SIGSEGV)"
+> @$(RUSTC) -o out/ch09_rec_rs ch09_recursion.rs 2>&1 | grep -E '^error' | head -2; out/ch09_rec_rs 2>&1 | grep -E 'overflow' | head -1 | cut -c1-90; out/ch09_rec_rs >/dev/null 2>&1; echo "Rust:   exit status $$? (128 + signal 6 = 134 is SIGABRT)"
+> @echo -n "Python: "; python3 ch09_recursion.py 2>&1 | tail -1 | cut -c1-90
+
+# ---- Chapter 10: reading and converting input
+ch10: | out
+> @echo "######## ch10: gets, scanf, parse, read_line"
+> @for std in c99 c11 c17; do printf "gcc -std=%s: " $$std; gcc -std=$$std -o out/ch10_gets_$$std ch10_gets.c 2>&1 | grep -E 'error|warning' | head -1 | cut -c1-100; [ -f out/ch10_gets_$$std ] || echo "   (no executable produced)"; done
+> @gcc -o out/ch10_scan ch10_scanf.c && echo 42 | out/ch10_scan && echo abc | out/ch10_scan
+> @$(RUSTC) -o out/ch10_rs_parse ch10_parse.rs 2>&1 | head -2; out/ch10_rs_parse
+> @python3 ch10_parse.py
+> @$(RUSTC) -o out/ch10_rs_rl ch10_readline.rs 2>&1 | head -2; python3 -c "print('x'*5000)" | out/ch10_rs_rl; echo hi | out/ch10_rs_rl
+
+# ---- Chapter 11: seeds
+ch11: | out
+> @echo "######## ch11: a fixed seed makes a run repeatable (seed 12345, run twice)"
+> @python3 ch11_seed.py; python3 ch11_seed.py
+> @gcc -o out/ch11_c ch11_rand.c && out/ch11_c && out/ch11_c
+> @gcc -o out/ch11_au ch11_arc4random.c 2>&1 | head -2; out/ch11_au
+> @zig build-exe ch11_seed.zig -femit-bin=out/ch11_zig 2>&1 | head -3; out/ch11_zig 2>&1; out/ch11_zig 2>&1
+> @cd ch11_rust_rand && CARGO_TARGET_DIR=../out/cargo-target cargo build -q 2>&1 | grep -E '^(error|warning)' | head -3; ../out/cargo-target/debug/randtest; ../out/cargo-target/debug/randtest; grep -E '^rand' Cargo.toml
+
+# ---- Chapter 12: record layout
+ch12: | out
+> @echo "######## ch12: the Chapter 12 records in Rust, Zig, and Python (C: 16, 12, and 52 bytes)"
+> @$(RUSTC) -o out/ch12_rs ch12_layout.rs 2>&1 | grep -E '^error' | head -2; out/ch12_rs | fold -w 118 -s
+> @zig build-exe ch12_layout.zig -femit-bin=out/ch12_zig 2>&1 | head -3; out/ch12_zig 2>&1 | fold -w 118 -s
+> @python3 ch12_objfields.py

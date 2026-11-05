@@ -169,6 +169,26 @@ Look up `p` formats in GDB: from inside GDB run `help x` and `help print`, or re
 
 ## 3.12 Transfer
 
-In C, `unsigned char` and `signed char` are exactly this distinction, and `int` overflow bugs come from it. Python integers never overflow because the language uses extra memory to grow them; Rust panics on overflow in debug builds and wraps in release builds unless you ask explicitly. All of these are choices layered over the same wrapping hardware.
+*Checked:* the code and results below come from `ch03` files in [`reference/language-checks/`](../../reference/language-checks/) (rerun with `make`); tested with GCC 15.2, rustc 1.99.1, Zig 0.17.0, Python 3.14.4.
+
+**C.** `unsigned char` and `signed char` are exactly this distinction: the byte `0xF0` is 240 as an `unsigned char` and −16 as a `signed char`. C defines what *unsigned* arithmetic does when it overflows (`UINT_MAX + 1` is 0), but overflow of a *signed* `int` is **undefined behavior**. An ordinary build happens to wrap like the hardware (`INT_MAX + 1` printed `-2147483648`), but the compiler is allowed to assume it never happens. GCC's undefined-behavior checker reports it when it does:
+
+```text
+runtime error: signed integer overflow: 2147483647 + 1 cannot be represented in type 'int'
+```
+
+(from `gcc -fsanitize=undefined`), and the option `-fwrapv` tells the compiler "to assume that signed arithmetic overflow of addition, subtraction and multiplication wraps around using twos-complement representation" ([GCC manual, Code Generation Options](https://gcc.gnu.org/onlinedocs/gcc/Code-Gen-Options.html)).
+
+**Python** integers do not overflow: the language uses more memory as they grow. `2**64 + 1` printed `18446744073709551617`.
+
+**Rust** and **Zig** check by default in debug builds and let you choose the behavior explicitly. For `255 + 1` in an 8-bit unsigned variable, with the 1 only known at run time:
+
+| | plain `+` | explicit wrapping | explicit check |
+|---|---|---|---|
+| **Rust, debug build** (`rustc`) | panics: `attempt to add with overflow` | `wrapping_add` → 0 | `checked_add` → `None` |
+| **Rust, release build** (`rustc -O`) | wraps: 0 | `wrapping_add` → 0 | `checked_add` → `None` |
+| **Zig, default (Debug) build** | panics: `integer overflow` | `+%` → 0 | |
+
+All of these are choices layered over the same wrapping hardware: the machine just sets the carry and overflow flags (Chapter 5), and each language decides whether to look at them.
 
 **OSE milestone:** none yet (ability scores are small numbers, 3 to 18, so they fit in a byte; we meet them in Chapter 4).
