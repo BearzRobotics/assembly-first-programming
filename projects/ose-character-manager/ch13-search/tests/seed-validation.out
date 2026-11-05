@@ -1,0 +1,42 @@
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+q) Quit
+> Seed (0-4294967295): Please type a whole number.
+Seed (0-4294967295): Please type a whole number.
+Seed (0-4294967295): Please enter a number from 0 to 4294967295.
+Seed (0-4294967295): Please type a whole number.
+Seed (0-4294967295): Seed set to 0.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+q) Quit
+> Rolled 3d6 for each ability:
+=== Character Sheet ===
+Name:  Brannoc Thistledown
+Class: Fighter    Level: 1
+HP: 8/8   XP: 0
+-----------------------
+STR 14  (mod +1)
+INT 11  (mod  0)
+WIS  6  (mod -1)
+DEX  6  (mod -1)
+CON 14  (mod +1)
+CHA 10  (mod  0)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+q) Quit
+> Goodbye.

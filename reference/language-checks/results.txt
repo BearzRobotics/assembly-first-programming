@@ -32,13 +32,13 @@ checked_add:  None
 x + one:      0
 --- Zig, default (Debug) build:
 wrapping +%: 0
-thread 146250 panic: integer overflow
+thread 185576 panic: integer overflow
 ######## ch04: integer division by zero (the zero is a run-time value)
-/bin/bash: line 1: 146260 Floating point exception   out/ch04_c > /dev/null 2>&1
+/bin/bash: line 1: 185586 Floating point exception   out/ch04_c > /dev/null 2>&1
 C:      exit status 136 (128 + signal 8, SIGFPE)
 Python: ZeroDivisionError: division by zero
-Rust:   thread 'main' (146292) panicked at ch04_divzero.rs:1:76: attempt to divide by zero 
-Zig:    thread 146309 panic: division by zero
+Rust:   thread 'main' (185621) panicked at ch04_divzero.rs:1:76: attempt to divide by zero 
+Zig:    thread 185644 panic: division by zero
 --- the C compiler's instructions:
    cdq
    idiv	DWORD PTR -4[rbp]
@@ -103,7 +103,7 @@ a[2] = 30   *(a + 2) = 30   2[a] = 30
    ret
 Rust:   index out of bounds: the len is 3 but the index is 5
 Python: IndexError: list index out of range
-Zig:    thread 146444 panic: index out of bounds: index 5, len 3
+Zig:    thread 185780 panic: index out of bounds: index 5, len 3
 --- the bounds check Rust compiled in:
    get:
    cmp	rdx, rsi
@@ -126,17 +126,17 @@ Zig s.len       = 17 bytes;  utf8CountCodepoints = 13
    (-O0:)
    call	f@PLT
 --- Rust backtrace (RUST_BACKTRACE=1):
-   thread 'main' (146542) panicked at ch09_backtrace.rs:1:51:
+   thread 'main' (185878) panicked at ch09_backtrace.rs:1:51:
    3: ch09_backtrace::c
    4: ch09_backtrace::b
    5: ch09_backtrace::a
    6: ch09_backtrace::main
 Python frames are objects of type frame: c <- b <- a <- <module>
 --- infinite recursion: what happens when the stack runs out?
-/bin/bash: line 1: 146555 Segmentation fault         out/ch09_rec_c > /dev/null 2>&1
+/bin/bash: line 1: 185891 Segmentation fault         out/ch09_rec_c > /dev/null 2>&1
 C:      exit status 139 (128 + signal 11 = 139 is SIGSEGV)
-thread 'main' (146581) has overflowed its stack
-/bin/bash: line 1: 146585 Aborted                    out/ch09_rec_rs > /dev/null 2>&1
+thread 'main' (185923) has overflowed its stack
+/bin/bash: line 1: 185927 Aborted                    out/ch09_rec_rs > /dev/null 2>&1
 Rust:   exit status 134 (128 + signal 6 = 134 is SIGABRT)
 Python: RecursionError: maximum recursion depth exceeded
 ######## ch10: gets, scanf, parse, read_line
@@ -162,7 +162,7 @@ Python: [4, 6, 1]
 Python: [4, 6, 1]
 C srand/rand: 4 6 6 (note: rand() % 6, the biased method of Chapter 11)
 C srand/rand: 4 6 6 (note: rand() % 6, the biased method of Chapter 11)
-arc4random_uniform(6) = 0 (declared in stdlib.h in this glibc)
+arc4random_uniform(6) = 5 (declared in stdlib.h in this glibc)
 Zig:  3 4 3
 Zig:  3 4 3
 Rust rand: [4, 2, 6]
@@ -177,3 +177,17 @@ Zig extern struct  CarelessX: size 16, offsets a=0 b=4 c=8 d=12
 Zig extern struct  Character: size 52, offsets xp=0 hp_max=4 hp_cur=6 name_len=8 name=9 class_id=41 level=42 scores=43
 fields of the object: {'xp': 0, 'level': 1, 'name': 'Brannoc'}
 level is found by NAME at run time: c.__dict__["level"] = 1
+######## ch13: sort 1000 pseudo-random numbers, binary-search 1000000 sorted numbers (comparisons counted)
+C   qsort 1000 pseudo-random numbers: 8728 comparisons
+C   bsearch for 1999998 in 1000000: found, 19 comparisons
+C   bsearch for 7 in 1000000: not found, 20 comparisons
+Rust sort 1000 pseudo-random numbers: 10619 comparisons (sorted: true)
+Rust binary_search for 1999998 in 1000000: Ok(999999), 21 comparisons
+Rust binary_search for 7 in 1000000: Err(4), 21 comparisons
+Python sort 1000 pseudo-random numbers: 8661 comparisons (sorted: True)
+Python bisect_left for 1999998 in 1000000: index 999999, present: True, 20 key calls
+Python bisect_left for 7 in 1000000: index 4, present: False, 20 key calls
+Zig  pdq sort 1000 pseudo-random numbers: 11782 comparisons (sorted: true)
+Zig  insertion sort, same numbers:        256407 comparisons
+Zig  binarySearch for 1999998 in 1000000: 999999, 19 comparisons
+Zig  binarySearch for 7 in 1000000: null, 20 comparisons

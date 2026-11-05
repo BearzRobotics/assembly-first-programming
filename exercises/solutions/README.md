@@ -69,3 +69,8 @@ $ nasm -f elf64 -g -F dwarf ex2-exit-42.asm -o ex.o && ld -o ex ex.o && ./ex; ec
 | ch12 challenge | `party_total_level` computes each record's address with `imul rdx, rcx, character_size`; levels 1, 2, 3 give exit status 6 |
 
 *Build note for ch12 files:* they include `io.inc` and `character.inc`: `nasm -f elf64 -g -F dwarf -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.
+| ch13 ex1 | binary search for 14 in 2, 4, …, 40: mid = 10, 5, 8, 7, 6, found in **5** comparisons (linear search: 7); `ex1-binary-trace.py` |
+| ch13 ex2 | selection sort of 29 3 17 8 41 5 23 11 2 19 → `2 3 5 8 11 17 19 23 29 41`, **45** comparisons (n(n−1)/2, whatever the order) |
+| ch13 ex3 | "Pip" → Pip Underbough; "Isolde V" → Isolde Verrane; "Zed" → no match; a text longer than the name → no match |
+| ch13 ex4 | changing `jbe .place` to `jae .place` sorts descending: `41 29 23 19 17 11 8 5 3 2` |
+| ch13 challenge | levels 3, 1, 2, 1 → Pip (1), Brannoc (1), Isolde (2), Zenobar (3): the two level-1 characters keep their order |

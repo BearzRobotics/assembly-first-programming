@@ -28,6 +28,7 @@ GCC 15.2.0, rustc 1.99.1 (edition 2024) and cargo 1.99.1, Zig 0.17.0, Python 3.1
 | 10 | `gets`, `scanf`, parsing numbers, reading a line | `ch10_*` |
 | 11 | seeded generators in each language | `ch11_*` (and the `ch11_rust_rand` Cargo project) |
 | 12 | struct layout in Rust, Zig, and Python | `ch12_*` |
+| 13 | library `sort`/`binary search` in C, Rust, Python, Zig, with comparisons counted | `ch13_sortsearch.*` |
 | 19 | object files, linking, and calling across languages | `chapters/19-linking/languages/` (its own Makefile) |
 
 ## Adding a check

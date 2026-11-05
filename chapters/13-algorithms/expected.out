@@ -1,0 +1,18 @@
+Searching 1000000 sorted numbers (0, 2, 4, ... 1999998):
+target 1999998:
+  linear search: found at index 999999, 1000000 comparisons
+  binary search: found at index 999999, 19 comparisons
+target 1000000:
+  linear search: found at index 500000, 500001 comparisons
+  binary search: found at index 500000, 1 comparisons
+target 7:
+  linear search: not found, 1000000 comparisons
+  binary search: not found, 20 comparisons
+
+Insertion sort of 1000 numbers:
+  already sorted: 999 comparisons
+  (result is sorted: yes)
+  reversed:       499500 comparisons
+  (result is sorted: yes)
+  pseudo-random:  256407 comparisons
+  (result is sorted: yes)

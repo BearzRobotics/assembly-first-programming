@@ -10,8 +10,8 @@ OUT := out
 RUSTC := rustc --edition 2024
 ASM := -S -masm=intel -fno-asynchronous-unwind-tables
 
-.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12
-all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12
+.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13
+all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13
 
 # ---- Chapter 1: an interpreter is itself a machine-code program
 ch01:
@@ -129,3 +129,11 @@ ch12: | out
 > @$(RUSTC) -o out/ch12_rs ch12_layout.rs 2>&1 | grep -E '^error' | head -2; out/ch12_rs | fold -w 118 -s
 > @zig build-exe ch12_layout.zig -femit-bin=out/ch12_zig 2>&1 | head -3; out/ch12_zig 2>&1 | fold -w 118 -s
 > @python3 ch12_objfields.py
+
+# ---- Chapter 13: library sorts and searches, with comparisons counted
+ch13: | out
+> @echo "######## ch13: sort 1000 pseudo-random numbers, binary-search 1000000 sorted numbers (comparisons counted)"
+> @gcc -O0 -o out/ch13_c ch13_sortsearch.c && out/ch13_c
+> @$(RUSTC) -o out/ch13_rs ch13_sortsearch.rs 2>&1 | grep -E '^error' | head -2; out/ch13_rs
+> @python3 ch13_sortsearch.py
+> @zig build-exe ch13_sortsearch.zig -femit-bin=out/ch13_zig 2>&1 | head -3; out/ch13_zig 2>&1
