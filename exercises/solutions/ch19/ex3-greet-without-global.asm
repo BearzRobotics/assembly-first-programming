@@ -1,21 +1,22 @@
-; greet.asm - the second file of a two-file program: it OFFERS a function and a counter to other files.
-; Build with main.asm:   make          Run: ./greeter; echo $?      (prints the greeting twice, exits with 2)
-default rel
+# greet.asm - the second file of a two-file program: it OFFERS a function and a counter to other files.
+# Build with main.asm:   make          Run: ./greeter; echo $?      (prints the greeting twice, exits with 2)
 
-global print_greeting               ; export these two names so that other files can use them
-; global greeting_count  (removed)
+.intel_syntax noprefix
 
-section .data
-greeting:       db "Hello from another file!", 10   ; not exported: only this file can see it
-greeting_len:   equ $ - greeting
-greeting_count: dd 0                ; how many times print_greeting has run (exported)
+.globl print_greeting               # export these two names so that other files can use them
+# global greeting_count  (removed)
 
-section .text
+.data
+greeting: .ascii "Hello from another file!\n"       # not exported: only this file can see it
+.equ greeting_len, . - greeting
+greeting_count: .long 0             # how many times print_greeting has run (exported)
+
+.text
 print_greeting:
-    mov   eax, 1                    ; write(1, greeting, greeting_len)
+    mov   eax, 1                    # write(1, greeting, greeting_len)
     mov   edi, 1
-    mov   rsi, greeting
-    mov   edx, greeting_len
+    mov   rsi, offset greeting
+    mov   edx, offset greeting_len
     syscall
-    inc   dword [greeting_count]    ; count it
+    inc   dword ptr [rip + greeting_count] # count it
     ret

@@ -1,14 +1,15 @@
-; main.asm - the first file: it USES a function and a variable that are defined in another file.
-default rel
+# main.asm - the first file: it USES a function and a variable that are defined in another file.
 
-extern print_greeting               ; "this name is defined somewhere else; the linker will find it"
-extern greeting_count
-global _start                       ; _start is the program's entry point
+.intel_syntax noprefix
 
-section .text
+.extern print_greeting              # "this name is defined somewhere else; the linker will find it"
+.extern greeting_count
+.globl _start                       # _start is the program's entry point
+
+.text
 _start:
     call  print_greeting
     call  print_greeting
-    mov   edi, [greeting_count]     ; read the other file's variable: 2
+    mov   edi, [rip + greeting_count] # read the other file's variable: 2
     mov   eax, 60
-    syscall                         ; exit(greeting_count)
+    syscall                         # exit(greeting_count)

@@ -34,18 +34,19 @@ That is our design: a few bytes from the kernel seed a fast generator, and the g
 
 File: [`random.asm`](random.asm). It gets three 32-bit numbers from `getrandom` and three from `rdrand`:
 
-```nasm
-    mov   eax, 318              ; getrandom(buf, 12, 0)
-    mov   rdi, buf
+```gas
+    mov   eax, 318              # getrandom(buf, 12, 0)
+    mov   rdi, offset buf
     mov   esi, 12
     xor   edx, edx
-    syscall                     ; rax = 12 on success, a negative error number otherwise
+    syscall                     # rax = 12 on success, a negative error number otherwise
+# MANUAL: ...
     ...
-.try:
-    rdrand eax                  ; CF = 1: eax holds a random value;  CF = 0: not available right now
-    jc    .got
+.L_start_try:
+    rdrand eax                  # CF = 1: eax holds a random value;  CF = 0: not available right now
+    jc    .L_start_got
     dec   r13d
-    jnz   .try                  ; at most 10 attempts
+    jnz   .L_start_try          # at most 10 attempts
 ```
 
 ```console
@@ -78,22 +79,22 @@ Two warnings. First, not every CPU (and not every virtual machine) has `rdrand`;
 
 File: [`lib/random.inc`](../../projects/ose-character-manager/lib/random.inc). The generator is **xorshift64\***: a 64-bit state, three shift-and-exclusive-or steps, then a multiplication.
 
-```nasm
+```gas
 rng_next32:
-    mov   rax, [rng_state]
+    mov   rax, [rip + rng_state]
     mov   rdx, rax
     shr   rdx, 12
-    xor   rax, rdx              ; x ^= x >> 12
+    xor   rax, rdx              # x ^= x >> 12
     mov   rdx, rax
     shl   rdx, 25
-    xor   rax, rdx              ; x ^= x << 25
+    xor   rax, rdx              # x ^= x << 25
     mov   rdx, rax
     shr   rdx, 27
-    xor   rax, rdx              ; x ^= x >> 27
-    mov   [rng_state], rax      ; the new state
+    xor   rax, rdx              # x ^= x >> 27
+    mov   [rip + rng_state], rax # the new state
     mov   rdx, 0x2545F4914F6CDD1D
-    imul  rax, rdx              ; scramble
-    shr   rax, 32               ; the output: the high 32 bits
+    imul  rax, rdx              # scramble
+    shr   rax, 32               # the output: the high 32 bits
     ret
 ```
 
@@ -131,18 +132,18 @@ Results 0–3 are 43/42 = 2.4% more likely than 4 and 5. That is **modulo bias**
 
 **The fix is rejection sampling.** Throw away the leftover values and draw again. Only the largest multiple of `n` that fits is used. This is the method of `rng_uniform`:
 
-```nasm
+```gas
     mov   eax, ebx
-    neg   eax                   ; 2^32 - n  (as an unsigned 32-bit number)
+    neg   eax                   # 2^32 - n  (as an unsigned 32-bit number)
     xor   edx, edx
-    div   ebx                   ; edx = (2^32 - n) mod n = 2^32 mod n
-    mov   r12d, edx             ; threshold: draws below it are rejected
-.again:
+    div   ebx                   # edx = (2^32 - n) mod n = 2^32 mod n
+    mov   r12d, edx             # threshold: draws below it are rejected
+.Lrng_uniform_again:
     call  rng_next32
     cmp   eax, r12d
-    jb    .again                ; too low: draw again
+    jb    .Lrng_uniform_again   # too low: draw again
     xor   edx, edx
-    div   ebx                   ; edx = eax mod n
+    div   ebx                   # edx = eax mod n
 ```
 
 Rejecting draws below `2^32 mod n` leaves exactly a multiple of `n` values, so every result is equally likely. The expected number of draws is barely above 1 for small `n`. The technique is described in Lemire's paper ([Fast Random Integer Generation in an Interval](https://arxiv.org/abs/1805.10941)), whose abstract describes a method that "avoids integer divisions with high probability" and notes that popular language libraries include a ranged generator for this reason. Ours favors being easy to read over being fast.
@@ -162,16 +163,16 @@ Statistical tests of the *quality* of a generator are a field of their own; what
 
 `roll_dice(count, sides)` rolls `count` dice of `sides` sides and returns the sum, i.e. the "3d6" of tabletop games:
 
-```nasm
-.next:
+```gas
+.Lrng_uniform_next:
     test  ebx, ebx
-    jz    .done
-    mov   edi, r12d             ; sides
-    call  rng_uniform           ; 0 .. sides-1
-    inc   eax                   ; 1 .. sides
+    jz    .Lrng_uniform_done
+    mov   edi, r12d             # sides
+    call  rng_uniform           # 0 .. sides-1
+    inc   eax                   # 1 .. sides
     add   r13d, eax
     dec   ebx
-    jmp   .next
+    jmp   .Lrng_uniform_next
 ```
 
 Note `inc eax`: `rng_uniform` returns `0 … n−1`, and a die shows `1 … n`. That off-by-one is the same boundary error as in Chapters 6 and 7, so it is worth writing down.

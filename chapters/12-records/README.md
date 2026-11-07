@@ -91,15 +91,15 @@ GCC 15.2 and Clang 21.1 both report offsets `a@0 b@4 c@8 d@12`, size 16 for the 
 
 Counting offsets by hand is exactly the job a human should not do. NASM's `struc` directive describes the layout, and the assembler computes every offset:
 
-```nasm
-struc careless
-    .a: resb 1
-        alignb 4                    ; skip to the next multiple of 4
-    .b: resd 1
-    .c: resb 1
-        alignb 4
-    .d: resd 1
-endstruc                            ; defines careless_size
+```gas
+# layout of careless: each field is a constant holding its byte offset
+.equ careless.a, 0
+        # size rounded up to a multiple of 4 # skip to the next multiple of 4
+.equ careless.b, ((careless.a + 1) + 3) & ~3
+.equ careless.c, careless.b + 4
+        # size rounded up to a multiple of 4
+.equ careless.d, ((careless.c + 1) + 3) & ~3
+.equ careless_size, careless.d + 4  # defines careless_size
 ```
 
 `struc` allocates nothing. It only defines **names for numbers**: `careless.a` is 0, `careless.b` is 4, `careless.c` is 8, `careless.d` is 12, and `careless_size` is 16. `resb`, `resw`, `resd`, `resq` reserve 1, 2, 4, 8 bytes per count (Chapter 6's `resb` again), and `alignb 4` advances to the next multiple of 4. File: [`layout.asm`](layout.asm) prints what the assembler computed:
@@ -134,33 +134,38 @@ These are the same numbers GCC and Clang printed for the C versions. (For `chara
 
 To *create* a record in memory, use `istruc`, `at`, and `iend`. Any field you do not mention is zero:
 
-```nasm
+```gas
 hero:
-    istruc character
-        at character.hp_max,   dw 8
-        at character.name_len, db 19
-        at character.name,     db "Brannoc Thistledown"
-        at character.level,    db 1
-        at character.scores,   db 10, 12, 14, 9, 15, 11
-    iend
+    1:
+        .fill character.hp_max - (. - 1b), 1, 0
+        .word 8
+        .fill character.name_len - (. - 1b), 1, 0
+        .byte 19
+        .fill character.name - (. - 1b), 1, 0
+        .ascii "Brannoc Thistledown"
+        .fill character.level - (. - 1b), 1, 0
+        .byte 1
+        .fill character.scores - (. - 1b), 1, 0
+        .byte 10, 12, 14, 9, 15, 11
+    .fill character_size - (. - 1b), 1, 0
 ```
 
 ## 12.4 The character record
 
 The OSE character manager's record is defined in [`projects/ose-character-manager/lib/character.inc`](../../projects/ose-character-manager/lib/character.inc):
 
-```nasm
-struc character
-    .xp:       resd 1               ; experience points
-    .hp_max:   resw 1               ; hit points, maximum
-    .hp_cur:   resw 1               ; hit points, current
-    .name_len: resb 1               ; length-prefixed name: the length byte ...
-    .name:     resb NAME_MAX        ; ... immediately followed by up to 32 characters
-    .class_id: resb 1               ; index into a table of class names
-    .level:    resb 1
-    .scores:   resb ABILITY_COUNT   ; STR INT WIS DEX CON CHA
-               alignb 4
-endstruc
+```gas
+# layout of character: each field is a constant holding its byte offset
+.equ character.xp, 0                # experience points
+.equ character.hp_max, character.xp + 4 # hit points, maximum
+.equ character.hp_cur, character.hp_max + 2 # hit points, current
+.equ character.name_len, character.hp_cur + 2 # length-prefixed name: the length byte ...
+.equ character.name, character.name_len + 1 # ... immediately followed by up to 32 characters
+.equ character.class_id, character.name + NAME_MAX # index into a table of class names
+.equ character.level, character.class_id + 1
+.equ character.scores, character.level + 1 # STR INT WIS DEX CON CHA
+               # size rounded up to a multiple of 4
+.equ character_size, ((character.scores + ABILITY_COUNT) + 3) & ~3
 ```
 
 Here is its layout, 16 bytes per row. (`len` is `name_len`, `cls` is `class_id`, `lvl` is `level`; the dotted cells are padding.)
@@ -269,10 +274,10 @@ A function that works on a character receives **the address of the record** in `
  A + 52     the next record would start here
 ```
 
-```nasm
-movzx eax, byte  [rdi + character.level]      ; 1 byte
-movzx eax, word  [rdi + character.hp_cur]     ; 2 bytes ("word")
-mov   eax,        [rdi + character.xp]        ; 4 bytes (the register name eax gives the size)
+```gas
+movzx eax, byte ptr [rdi + character.level]   # 1 byte
+movzx eax, word ptr [rdi + character.hp_cur]  # 2 bytes ("word")
+mov   eax, [rdi + character.xp]               # 4 bytes (the register name eax gives the size)
 ```
 
 The size of each access comes from the *field*: the layout says `hp_cur` is 2 bytes, so the code reads a `word`. Reading it with the wrong size is a silent bug: the assembler does not know what the field is *supposed* to be.
@@ -295,9 +300,9 @@ To copy one whole record to another, use the string-move instruction with a repe
    rep movsb          ; repeat ecx times:  copy the byte at [rsi] to [rdi], then rsi += 1, rdi += 1
 ```
 
-```nasm
-character_copy:                     ; (rdi = destination, rsi = source)
-    mov   ecx, character_size
+```gas
+character_copy:                     # (rdi = destination, rsi = source)
+    mov   ecx, offset character_size
     rep movsb
     ret
 ```

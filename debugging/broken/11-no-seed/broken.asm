@@ -1,15 +1,16 @@
-; broken.asm - roll 3d6 once and print the result. It never finishes. Find out why.
-; Build: make    Run: timeout 2 ./broken ; echo $?    (124 means "killed by timeout")
-default rel
-global _start
-%include "io.inc"
-%include "random.inc"
+# broken.asm - roll 3d6 once and print the result. It never finishes. Find out why.
+# Build: make    Run: timeout 2 ./broken ; echo $?    (124 means "killed by timeout")
+.intel_syntax noprefix
 
-section .data
+.globl _start
+.include "io.inc"
+.include "random.inc"
+
+.data
 defstr msg, "You rolled "
-defstr nl,  10
+defstr nl, "\n"
 
-section .text
+.text
 _start:
     mov   edi, 3
     mov   esi, 6

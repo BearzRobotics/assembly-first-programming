@@ -66,15 +66,15 @@ So to see whether the request worked, **compare** the answer with what you asked
 
 The newer and more flexible way: ask for any number of pages, anywhere, and return them independently.
 
-```nasm
-    xor   edi, edi        ; addr  = 0: let the kernel choose where
-    mov   rsi, 8192       ; length in bytes
-    mov   edx, 3          ; prot  = PROT_READ | PROT_WRITE
-    mov   r10d, 0x22      ; flags = MAP_PRIVATE | MAP_ANONYMOUS
-    mov   r8, -1          ; fd    = -1: not backed by a file
-    xor   r9d, r9d        ; offset = 0
-    mov   eax, 9          ; mmap
-    syscall               ; rax = the address of the new block, or -errno
+```gas
+    xor   edi, edi        # addr  = 0: let the kernel choose where
+    mov   rsi, 8192       # length in bytes
+    mov   edx, 3          # prot  = PROT_READ | PROT_WRITE
+    mov   r10d, 0x22      # flags = MAP_PRIVATE | MAP_ANONYMOUS
+    mov   r8, -1          # fd    = -1: not backed by a file
+    xor   r9d, r9d        # offset = 0
+    mov   eax, 9          # mmap
+    syscall               # rax = the address of the new block, or -errno
 ```
 
 (The fourth argument goes in `r10`, not `rcx`, because `syscall` itself overwrites `rcx`; Appendix D §D.1.) `munmap(address, length)`, system call 11, gives the block back. Two facts from the manual page matter for what follows:
@@ -92,29 +92,29 @@ Asking the kernel for a page for every 52-byte record would be absurd, so progra
 
 Writing a *good* allocator is a large subject. I wrote a *small, honest* one, in [`lib/heap_functions.inc`](../../projects/ose-character-manager/lib/heap_functions.inc), whose design fits in one paragraph: **every block is its own `mmap`**, with a 16-byte header in front that remembers the mapping's length. Here is the core of it:
 
-```nasm
-; mem_alloc(rdi = size in bytes) -> rax = pointer to `size` zeroed bytes, or 0 if out of memory
+```gas
+# mem_alloc(rdi = size in bytes) -> rax = pointer to `size` zeroed bytes, or 0 if out of memory
 mem_alloc:
-    mov   rax, 1 << 46              ; refuse absurd sizes now, so the arithmetic below cannot overflow
+    mov   rax, 1 << 46              # refuse absurd sizes now, so the arithmetic below cannot overflow
     cmp   rdi, rax
-    ja    .fail
-    lea   rsi, [rdi + 16 + 4095]    ; header + request, rounded UP to a whole number of pages
+    ja    .Lmem_alloc_fail
+    lea   rsi, [rdi + 16 + 4095]    # header + request, rounded UP to a whole number of pages
     and   rsi, -4096
     push  rsi
-    xor   edi, edi                  ; addr = 0: let the kernel choose
-    mov   edx, 3                    ; prot = PROT_READ | PROT_WRITE
-    mov   r10d, 0x22                ; flags = MAP_PRIVATE | MAP_ANONYMOUS
-    mov   r8, -1                    ; fd = -1 (no file)
-    xor   r9d, r9d                  ; offset = 0
-    mov   eax, 9                    ; mmap
+    xor   edi, edi                  # addr = 0: let the kernel choose
+    mov   edx, 3                    # prot = PROT_READ | PROT_WRITE
+    mov   r10d, 0x22                # flags = MAP_PRIVATE | MAP_ANONYMOUS
+    mov   r8, -1                    # fd = -1 (no file)
+    xor   r9d, r9d                  # offset = 0
+    mov   eax, 9                    # mmap
     syscall
     pop   rsi
     cmp   rax, -4095
-    ja    .fail                     ; -4095 .. -1 as unsigned: an error
-    mov   [rax], rsi                ; header: the length of the mapping
+    ja    .Lmem_alloc_fail          # -4095 .. -1 as unsigned: an error
+    mov   [rax], rsi                # header: the length of the mapping
     add   rax, 16
     ret
-.fail:
+.Lmem_alloc_fail:
     xor   eax, eax
     ret
 ```

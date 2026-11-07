@@ -145,15 +145,16 @@ The same conditions work with `set<cc>` (`sete`, `setl`, ... store 0 or 1 in a b
 
 Standard function skeleton:
 
-```nasm
-my_function:                    ; entry: (rsp + 8) % 16 == 0
+```gas
+my_function:                    # entry: (rsp + 8) % 16 == 0
     push  rbp
-    mov   rbp, rsp              ; frame pointer (optional)
-    push  rbx                   ; save any callee-saved register you will use
-    sub   rsp, 8                ; keep rsp 16-aligned for calls made below
+    mov   rbp, rsp              # frame pointer (optional)
+    push  rbx                   # save any callee-saved register you will use
+    sub   rsp, 8                # keep rsp 16-aligned for calls made below
+# MANUAL: ...
     ...
     add   rsp, 8
-    pop   rbx                   ; restore in reverse order
+    pop   rbx                   # restore in reverse order
     pop   rbp
     ret
 ```
@@ -192,11 +193,11 @@ A size keyword is needed only when no register in the instruction says the size.
 
 **Memory operand:** `[base + index*scale + displacement]`, where any part may be left out, `base` and `index` are 64-bit registers, and `scale` is **1, 2, 4, or 8**.
 
-```nasm
-mov   al,  [rdi]                    ; one byte at the address in rdi
-mov   eax, [table + rcx*4]          ; 4-byte element number rcx of an array
-movzx eax, byte [rdi + 8]           ; a field 8 bytes into a record
-lea   rax, [rbx + rcx*2 + 5]        ; arithmetic only: rax = rbx + 2*rcx + 5, no memory read
+```gas
+mov   al, [rdi]                     # one byte at the address in rdi
+mov   eax, [table + rcx*4]          # 4-byte element number rcx of an array
+movzx eax, byte ptr [rdi + 8]       # a field 8 bytes into a record
+lea   rax, [rbx + rcx*2 + 5]        # arithmetic only: rax = rbx + 2*rcx + 5, no memory read
 ```
 
 At most **one** operand of an instruction may be in memory.
@@ -231,20 +232,21 @@ Everything else (flags, `cmp` and the jumps, `mov`, `add`, `lea`, `imul`, string
 
 [`hello32.asm`](../chapters/02-first-executable/hello32.asm), tested (`make hello32 && ./hello32` prints `Hello, world!`):
 
-```nasm
-bits 32
-global _start
-section .data
-message: db "Hello, world!", 10
-length:  equ $ - message
-section .text
+```gas
+.intel_syntax noprefix
+
+.globl _start
+.data
+message: .ascii "Hello, world!\n"
+.equ length, . - message
+.text
 _start:
-    mov eax, 4              ; write  (64-bit: 1)
-    mov ebx, 1              ; fd
-    mov ecx, message
-    mov edx, length
+    mov eax, 4              # write  (64-bit: 1)
+    mov ebx, 1              # fd
+    mov ecx, offset message
+    mov edx, offset length
     int 0x80
-    mov eax, 1              ; exit   (64-bit: 60)
+    mov eax, 1              # exit   (64-bit: 60)
     mov ebx, 0
     int 0x80
 ```

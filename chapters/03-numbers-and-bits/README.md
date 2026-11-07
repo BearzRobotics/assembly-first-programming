@@ -23,7 +23,7 @@ place value:  128   64   32   16    8    4    2    1
 bits:           1    1    0    0    1    0    0    0
 ```
 
-Add the place values that have a 1: 128 + 64 + 8 = **200**. So 200 is `11001000` in binary. In NASM you can write it as `11001000b`.
+Add the place values that have a 1: 128 + 64 + 8 = **200**. So 200 is `11001000` in binary. In `llvm-mc` you write it with a `0b` prefix: `0b11001000`.
 
 **How many values fit?** *n* bits give 2ⁿ patterns:
 
@@ -43,7 +43,7 @@ Long binary strings are hard to read. **Hexadecimal** (hex) uses sixteen digits,
   C    8    hex      →  0xC8  = 12×16 + 8 = 200
 ```
 
-NASM and GDB write hex with a `0x` prefix. A byte is always two hex digits, a 64-bit value sixteen.
+`llvm-mc` and GDB write hex with a `0x` prefix. A byte is always two hex digits, a 64-bit value sixteen.
 
 ### Octal: groups of three bits
 
@@ -54,7 +54,7 @@ NASM and GDB write hex with a `0x` prefix. A byte is always two hex digits, a 64
   3   1   0   octal  →  0o310 = 3×64 + 1×8 + 0 = 200
 ```
 
-Hex is the everyday choice because a byte is exactly two hex digits. Octal survives in one place you will meet constantly on Linux: **file permissions and flags**. `chmod 755` and the `O_CREAT` value in Appendix D are octal, because each permission set (read, write, execute) is three bits. NASM writes octal as `0o755` (or `755o`). Beware: in some assemblers and in C a plain leading zero (`0755`) means octal, so never pad a decimal number with zeros.
+Hex is the everyday choice because a byte is exactly two hex digits. Octal survives in one place you will meet constantly on Linux: **file permissions and flags**. `chmod 755` and the `O_CREAT` value in Appendix D are octal, because each permission set (read, write, execute) is three bits. `llvm-mc` (like C and the GNU assembler) writes octal with a **leading zero**: `0755`. That is a trap: `010` is *eight*, not ten, so never pad a decimal number with leading zeros. (NASM, by contrast, uses `0o755`, and `llvm-mc` rejects that form.)
 
 ### Converting between bases
 
@@ -96,7 +96,7 @@ Worked example, decimal 493 to hex by repeated division by 16:
 read upward: 0x1ED        check: 1×256 + 14×16 + 13 = 493
 ```
 
-The same 493 in octal, dividing by 8, is `0o755`; `printf '%o %X\n' 493 493` prints `755 1ED` if you want to check. Your shell is a handy calculator: `echo $((16#1ED))` prints 493, and `printf '%X\n' 493` prints 1ED. In GDB, `p/x 493`, `p/o 493`, `p/t 493`, and `p/d 0x1ED` do the same.
+The same 493 in octal, dividing by 8, is `0755`; `printf '%o %X\n' 493 493` prints `755 1ED` if you want to check. Your shell is a handy calculator: `echo $((16#1ED))` prints 493, and `printf '%X\n' 493` prints 1ED. In GDB, `p/x 493`, `p/o 493`, `p/t 493`, and `p/d 0x1ED` do the same.
 
 ### Doing arithmetic in hex
 
@@ -117,7 +117,7 @@ Some shortcuts worth memorising:
 - **All ones**: `0xFF` is 255, `0xFFF` is 4095, `0x1000 - 1 = 0xFFF`. The largest value of *n* hex digits is one less than `1` followed by *n* zeros.
 - **Adding 1 to the top value overflows**: `0x7F + 1 = 0x80` (as bits, 127 becomes −128 when signed: §3.4), and `0xFF + 1 = 0x100`, which does not fit in a byte; the low byte becomes `0x00` and the carry flag is set (§3.5).
 - **Negating** a value means "invert, then add 1", or equivalently subtract from `0x100` (for a byte): `0x100 - 0x5A = 0xA6`, so `0xA6` is −90 as a signed byte.
-- **Sizes and addresses**: an address difference such as `0x40100d - 0x401005 = 8` tells you how many bytes the instructions in between occupy. You did exactly this in Chapter 1's trace table.
+- **Sizes and addresses**: an address difference such as `0x40100e - 0x401007 = 7` tells you how many bytes the instruction at the lower address occupies (here the 7-byte `mov rbx, 3`). You did exactly this in Chapter 1's trace table.
 
 > **Practice.** Do these by hand, then check with `printf '%X\n' $((0x...))`: `0x3A + 0x2B`, `0xC8 - 0x5A`, `0xFF + 0x01` (as a byte), `0x1000 - 0x1`, `0x7FFFFFFF + 1`. If you plan to debug a lot of assembly or read compiler output, this skill pays for itself quickly.
 
@@ -155,7 +155,7 @@ If a result does not fit in the register width, the extra bits are **discarded**
 
 File: [`bits.asm`](bits.asm). Build with `make`, then open it in GDB with `gdb -q ./bits`, `break _start`, and `run`. We use GDB's `p` (print) command with a format: `p/t` binary, `p/x` hex, `p/d` signed decimal, `p/u` unsigned decimal.
 
-> **Look it up.** GDB's print formats (`/t`, `/x`, `/d`, `/u`, `/c`) are in [Output Formats](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Output-Formats.html); `x/4xb` is explained under [Examining Memory](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Memory.html). NASM number syntax (`0x12`, `0b1010`, `1010b`): [NASM 3.4.1, Numeric Constants](https://www.nasm.us/doc/nasm03.html#section-3.4.1).
+> **Look it up.** GDB's print formats (`/t`, `/x`, `/d`, `/u`, `/c`) are in [Output Formats](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Output-Formats.html); `x/4xb` is explained under [Examining Memory](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Memory.html). Number syntax for the assembler (`0x12`, `0b1010`, `012` for octal): [Integers](https://sourceware.org/binutils/docs/as/Integers.html) in the GNU assembler manual, which `llvm-mc` follows.
 
 ### Registers have smaller names
 
@@ -210,9 +210,9 @@ $12 = 128
 
 ```console
 (gdb) x/4xb &word32
-0x402000 <word32>:	0x78	0x56	0x34	0x12
+0x402000:	0x78	0x56	0x34	0x12
 (gdb) x/xw &word32
-0x402000 <word32>:	0x12345678
+0x402000:	0x12345678
 ```
 
 Read byte by byte, memory shows `78 56 34 12`, but when the CPU loads all four bytes into a register it reassembles them as `0x12345678`. You will see reversed bytes whenever you dump memory; do not be alarmed. (*Big-endian* machines, and network protocols, use the opposite order.)
@@ -225,7 +225,7 @@ Read byte by byte, memory shows `78 56 34 12`, but when the CPU loads all four b
 
 ## 3.8 Independent challenge
 
-In a new program, store a 16-bit value with `dw 0x0102` and a 32-bit value with `dd 1` side by side. Predict the six bytes in memory, then check them with `x/6xb`. Explain each byte. Using only this chapter, no extra tools are needed.
+In a new program, store a 16-bit value with `.word 0x0102` and a 32-bit value with `.long 1` side by side. Predict the six bytes in memory, then check them with `x/6xb`. Explain each byte. Using only this chapter, no extra tools are needed.
 
 ## 3.9 Broken program
 

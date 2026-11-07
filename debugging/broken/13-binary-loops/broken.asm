@@ -1,47 +1,48 @@
-; broken.asm - binary search on 0, 2, 4, ... 18. Looking for 6 works. Looking for 7 never finishes.
-; Build: make    Run: ./broken   (press Ctrl-C to stop it)
-default rel
-global _start
-%include "io.inc"
+# broken.asm - binary search on 0, 2, 4, ... 18. Looking for 6 works. Looking for 7 never finishes.
+# Build: make    Run: ./broken   (press Ctrl-C to stop it)
+.intel_syntax noprefix
 
-section .data
-numbers: dd 0, 2, 4, 6, 8, 10, 12, 14, 16, 18
-N equ 10
+.globl _start
+.include "io.inc"
+
+.data
+numbers: .long 0, 2, 4, 6, 8, 10, 12, 14, 16, 18
+.equ N, 10
 defstr looking, "searching for "
-defstr colon,   ": "
+defstr colon, ": "
 defstr found_at, "found at index "
-defstr not_found, "not found", 10
-defstr nl, 10
+defstr not_found, "not found\n"
+defstr nl, "\n"
 
-section .text
-; binary_search(rdi = array, esi = count, edx = target) -> rax = index, or -1
+.text
+# binary_search(rdi = array, esi = count, edx = target) -> rax = index, or -1
 binary_search:
-    mov   r8d, edx                  ; the target
-    xor   ecx, ecx                  ; lo = 0
-    mov   r9d, esi                  ; hi = count
-.again:
+    mov   r8d, edx                  # the target
+    xor   ecx, ecx                  # lo = 0
+    mov   r9d, esi                  # hi = count
+.Lbinary_search_again:
     cmp   ecx, r9d
-    jae   .missing
+    jae   .Lbinary_search_missing
     mov   eax, r9d
     sub   eax, ecx
     shr   eax, 1
-    add   eax, ecx                  ; mid
+    add   eax, ecx                  # mid
     mov   r11d, [rdi + rax*4]
     cmp   r11d, r8d
-    je    .found
-    jb    .go_right
-    mov   r9d, eax                  ; hi = mid
-    jmp   .again
-.go_right:
-    mov   ecx, eax                  ; lo = mid
-    jmp   .again
-.found:
+    je    .Lbinary_search_found
+    jb    .Lbinary_search_go_right
+    mov   r9d, eax                  # hi = mid
+    jmp   .Lbinary_search_again
+.Lbinary_search_go_right:
+    mov   ecx, eax                  # lo = mid
+    jmp   .Lbinary_search_again
+.Lbinary_search_found:
     ret
-.missing:
+.Lbinary_search_missing:
     mov   rax, -1
     ret
 
-; try(edi = target)
+# try(edi = target)
 try:
     push  r12
     push  r13
@@ -50,21 +51,21 @@ try:
     mov   edi, r12d
     call  write_num
     say   colon
-    mov   rdi, numbers
-    mov   esi, N
+    mov   rdi, offset numbers
+    mov   esi, offset N
     mov   edx, r12d
     call  binary_search
     cmp   rax, -1
-    je    .no
+    je    .Ltry_no
     mov   r13d, eax
     say   found_at
     mov   edi, r13d
     call  write_num
     say   nl
-    jmp   .out
-.no:
+    jmp   .Ltry_out
+.Ltry_no:
     say   not_found
-.out:
+.Ltry_out:
     pop   r13
     pop   r12
     ret

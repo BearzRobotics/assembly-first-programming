@@ -28,25 +28,25 @@ File: [`chapters/13-algorithms/algos.asm`](algos.asm). Build and run it with `ma
 
 The simplest search: look at the elements one after another until you find the target or run out.
 
-```nasm
-; linear_search(rdi = array, esi = count, edx = target) -> rax = index, or -1;  rdx = comparisons made
+```gas
+# linear_search(rdi = array, esi = count, edx = target) -> rax = index, or -1;  rdx = comparisons made
 linear_search:
-    mov   r8d, edx                  ; the target (edx is needed for the result)
-    xor   ecx, ecx                  ; i = 0
-.next:
+    mov   r8d, edx                  # the target (edx is needed for the result)
+    xor   ecx, ecx                  # i = 0
+.Llinear_search_next:
     cmp   ecx, esi
-    jae   .missing                  ; ran out of elements
-    cmp   [rdi + rcx*4], r8d        ; one comparison: array[i] against the target
-    je    .found
+    jae   .Llinear_search_missing   # ran out of elements
+    cmp   [rdi + rcx*4], r8d        # one comparison: array[i] against the target
+    je    .Llinear_search_found
     inc   ecx
-    jmp   .next
-.found:
+    jmp   .Llinear_search_next
+.Llinear_search_found:
     mov   eax, ecx
-    lea   edx, [rcx + 1]            ; elements 0..i were compared: i + 1 comparisons
+    lea   edx, [rcx + 1]            # elements 0..i were compared: i + 1 comparisons
     ret
-.missing:
+.Llinear_search_missing:
     mov   rax, -1
-    mov   edx, esi                  ; every element was compared
+    mov   edx, esi                  # every element was compared
     ret
 ```
 
@@ -69,35 +69,35 @@ If the array is **sorted**, you can do far better. Look at the middle element. I
 
 Each step halves the range, so the number of steps is about log₂ *n*: how many times you can halve *n* before reaching 1. For a million elements that is 20.
 
-```nasm
-; binary_search(rdi = array, esi = count, edx = target) -> rax = index, or -1;  rdx = comparisons made
-; The array must be SORTED (ascending, unsigned). Invariant: if the target is present, its index is in [lo, hi).
+```gas
+# binary_search(rdi = array, esi = count, edx = target) -> rax = index, or -1;  rdx = comparisons made
+# The array must be SORTED (ascending, unsigned). Invariant: if the target is present, its index is in [lo, hi).
 binary_search:
-    mov   r8d, edx                  ; the target
-    xor   ecx, ecx                  ; lo = 0
-    mov   r9d, esi                  ; hi = count (one past the last candidate)
-    xor   r10d, r10d                ; comparisons so far
-.again:
+    mov   r8d, edx                  # the target
+    xor   ecx, ecx                  # lo = 0
+    mov   r9d, esi                  # hi = count (one past the last candidate)
+    xor   r10d, r10d                # comparisons so far
+.Lbinary_search_again:
     cmp   ecx, r9d
-    jae   .missing                  ; the range [lo, hi) is empty: the target is not here
+    jae   .Lbinary_search_missing   # the range [lo, hi) is empty: the target is not here
     mov   eax, r9d
     sub   eax, ecx
     shr   eax, 1
-    add   eax, ecx                  ; mid = lo + (hi - lo) / 2   (hi + lo could overflow 32 bits)
+    add   eax, ecx                  # mid = lo + (hi - lo) / 2   (hi + lo could overflow 32 bits)
     inc   r10d
     mov   r11d, [rdi + rax*4]
-    cmp   r11d, r8d                 ; one comparison: array[mid] against the target
-    je    .found
-    jb    .go_right                 ; array[mid] < target: the target can only be to the right
-    mov   r9d, eax                  ; array[mid] > target: hi = mid
-    jmp   .again
-.go_right:
-    lea   ecx, [rax + 1]            ; lo = mid + 1
-    jmp   .again
-.found:
+    cmp   r11d, r8d                 # one comparison: array[mid] against the target
+    je    .Lbinary_search_found
+    jb    .Lbinary_search_go_right  # array[mid] < target: the target can only be to the right
+    mov   r9d, eax                  # array[mid] > target: hi = mid
+    jmp   .Lbinary_search_again
+.Lbinary_search_go_right:
+    lea   ecx, [rax + 1]            # lo = mid + 1
+    jmp   .Lbinary_search_again
+.Lbinary_search_found:
     mov   edx, r10d
     ret
-.missing:
+.Lbinary_search_missing:
     mov   rax, -1
     mov   edx, r10d
     ret
@@ -166,32 +166,32 @@ To **sort** is to rearrange the elements into order. There are many algorithms. 
  [ 3  4  7  9 ] 4 is dropped in (3 <= 4 stops)   [ 3  4  7  9 ] | 1  8
 ```
 
-```nasm
-; insertion_sort(rdi = array, esi = count) -> rax = comparisons made
-; Invariant: before step i, array[0 .. i-1] is already sorted.
+```gas
+# insertion_sort(rdi = array, esi = count) -> rax = comparisons made
+# Invariant: before step i, array[0 .. i-1] is already sorted.
 insertion_sort:
-    xor   eax, eax                  ; comparisons
-    mov   ecx, 1                    ; i = 1 (one element is trivially sorted)
-.outer:
+    xor   eax, eax                  # comparisons
+    mov   ecx, 1                    # i = 1 (one element is trivially sorted)
+.Linsertion_sort_outer:
     cmp   ecx, esi
-    jae   .done
-    mov   r8d, [rdi + rcx*4]        ; the key
-    mov   edx, ecx                  ; j = i: where the key would go
-.inner:
+    jae   .Linsertion_sort_done
+    mov   r8d, [rdi + rcx*4]        # the key
+    mov   edx, ecx                  # j = i: where the key would go
+.Linsertion_sort_inner:
     test  edx, edx
-    jz    .place                    ; reached the front
-    inc   eax                       ; one comparison coming
-    mov   r9d, [rdi + rdx*4 - 4]    ; array[j-1]
+    jz    .Linsertion_sort_place    # reached the front
+    inc   eax                       # one comparison coming
+    mov   r9d, [rdi + rdx*4 - 4]    # array[j-1]
     cmp   r9d, r8d
-    jbe   .place                    ; array[j-1] <= key: the key belongs at j
-    mov   [rdi + rdx*4], r9d        ; shift the larger element one place right
+    jbe   .Linsertion_sort_place    # array[j-1] <= key: the key belongs at j
+    mov   [rdi + rdx*4], r9d        # shift the larger element one place right
     dec   edx
-    jmp   .inner
-.place:
+    jmp   .Linsertion_sort_inner
+.Linsertion_sort_place:
     mov   [rdi + rdx*4], r8d
     inc   ecx
-    jmp   .outer
-.done:
+    jmp   .Linsertion_sort_outer
+.Linsertion_sort_done:
     ret
 ```
 
@@ -250,13 +250,13 @@ File: [`projects/ose-character-manager/ch13-search/character.asm`](../../project
 
 So far the program has had one character. To have something to search, the program now holds a **party** of four: an **array of records** (Chapter 12), declared with a small macro that fills each record and lets `%strlen` count the name:
 
-```nasm
+```gas
 party:
-hero:                                   ; the first record has two names: party[0] and `hero`
-    newchar "Brannoc Thistledown", 0, 1, 8, 10, 12, 14, 9, 15, 11      ; class 0 = Fighter
-    newchar "Isolde Verrane",      1, 2, 9, 9, 13, 16, 11, 10, 12      ; Cleric
-    newchar "Pip Underbough",      3, 1, 4, 8, 12, 9, 17, 10, 13       ; Thief
-    newchar "Zenobar the Grey",    2, 3, 6, 7, 17, 13, 10, 8, 11       ; Magic-User
+hero:                                   # the first record has two names: party[0] and `hero`
+    newchar "Brannoc Thistledown", 0, 1, 8, 10, 12, 14, 9, 15, 11      # class 0 = Fighter
+    newchar "Isolde Verrane", 1, 2, 9, 9, 13, 16, 11, 10, 12           # Cleric
+    newchar "Pip Underbough", 3, 1, 4, 8, 12, 9, 17, 10, 13            # Thief
+    newchar "Zenobar the Grey", 2, 3, 6, 7, 17, 13, 10, 8, 11          # Magic-User
 ```
 
 Options 1 to 5 still work on the first character (`hero`); Chapter 15 will let you choose which. The new **option 6** asks for a name and runs a linear search over the party. The pieces are small functions, each doing one job:

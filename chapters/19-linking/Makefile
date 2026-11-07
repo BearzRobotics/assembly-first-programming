@@ -5,15 +5,15 @@ greeter: main.o greet.o
 	ld -o greeter main.o greet.o
 
 %.o: %.asm
-	nasm -f elf64 -g -F dwarf -o $@ $<
+	llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o $@ $<
 
 # Optional examples
 entry: entry.o
 	ld -e begin -o entry entry.o
 
-# Assemble the same instruction with and without "default rel", and show what the assembler produced.
+# Assemble the same instruction as [rip + x] and as [x], and show what the assembler produced.
 rel: rel_yes.o rel_no.o
-	@echo "--- rel_yes.o (default rel)"; objdump -dr -M intel rel_yes.o | grep -E 'mov|R_X86'
+	@echo "--- rel_yes.o ([rip + x])"; objdump -dr -M intel rel_yes.o | grep -E 'mov|R_X86'
 	@echo "--- rel_no.o (absolute address)"; objdump -dr -M intel rel_no.o | grep -E 'mov|R_X86'
 
 # Every inspection command used in the chapter, in one place.

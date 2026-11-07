@@ -85,13 +85,13 @@ A special register, the **instruction pointer** (called `rip` on the processors 
 
 Let us trace a real program by hand. It is only six instructions. You do not need to understand the notation yet; each line has a plain-English comment, and Chapters 2 and 4 explain the notation properly. The file is [`trace.asm`](trace.asm):
 
-```nasm
-    mov rax, 2              ; put the number 2 in the register called rax
-    mov rbx, 3              ; put the number 3 in the register called rbx
-    add rax, rbx            ; add: rax = rax + rbx
-    mov rdi, rax            ; copy rax into rdi: the exit status that the kernel reads
-    mov rax, 60             ; "which request?": 60 = exit
-    syscall                 ; hand control to the kernel
+```gas
+    mov rax, 2              # put the number 2 in the register called rax
+    mov rbx, 3              # put the number 3 in the register called rbx
+    add rax, rbx            # add: rax = rax + rbx
+    mov rdi, rax            # copy rax into rdi: the exit status that the kernel reads
+    mov rax, 60             # "which request?": 60 = exit
+    syscall                 # hand control to the kernel
 ```
 
 > **Look it up.** The meaning of each instruction is in the *Intel® 64 and IA-32 Architectures Software Developer's Manual*, Volume 2, the entries *MOV—Move*, *ADD—Add*, and *SYSCALL—Fast System Call* ([Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200)). You do not have to read them yet; just see that they exist, and that they are the authority. The request number 60 is explained in Chapter 2; the system call itself is `exit` (`man 2 _exit`, [_exit(2)](https://man7.org/linux/man-pages/man2/exit.2.html)).
@@ -102,19 +102,19 @@ Before it runs, the program sits in memory as numbers, like everything else. Thi
 
 ```text
  address    machine code (hex)        instruction
- 0x401000   b8 02 00 00 00            mov rax, 2        <--- rip points here when the program starts
- 0x401005   bb 03 00 00 00            mov rbx, 3
- 0x40100a   48 01 d8                  add rax, rbx
- 0x40100d   48 89 c7                  mov rdi, rax
- 0x401010   b8 3c 00 00 00            mov rax, 60
- 0x401015   0f 05                     syscall
+ 0x401000   48 c7 c0 02 00 00 00      mov rax, 2        <--- rip points here when the program starts
+ 0x401007   48 c7 c3 03 00 00 00      mov rbx, 3
+ 0x40100e   48 01 d8                  add rax, rbx
+ 0x401011   48 89 c7                  mov rdi, rax
+ 0x401014   48 c7 c0 3c 00 00 00      mov rax, 60
+ 0x40101b   0f 05                     syscall
 ```
 
 Three things to see here:
 
 - **The instructions are just bytes.** `48 01 d8` *is* "add rax, rbx" as far as the CPU is concerned. The text form (assembly) exists for people. A program called an **assembler** converts it to these numbers.
-- **Instructions have different lengths**: 5, 5, 3, 3, 5, and 2 bytes. That is why each address in the list is not simply 1 more than the last. After fetching the 5-byte instruction at `0x401000`, the instruction pointer moves to `0x401005`.
-- **The assembler may choose a shorter form with the same effect.** Our source said `mov rax, 2`, and the tool shows the 5-byte form that writes the low half of the register (`b8 02 00 00 00`), because it also clears the upper half. Chapter 4 explains why that is equivalent. Do not worry about it now.
+- **Instructions have different lengths**: 7, 7, 3, 3, 7, and 2 bytes. That is why each address in the list is not simply 1 more than the last. After fetching the 7-byte instruction at `0x401000`, the instruction pointer moves to `0x401007`.
+- **Different assemblers may choose different encodings for the same instruction.** Our source said `mov rax, 2`, and `llvm-mc` (the assembler this book uses) emitted the 7-byte form that writes all 64 bits (`48 c7 c0 02 00 00 00`). Some assemblers, such as NASM, notice that the value is small and emit the 5-byte form that writes only the low half (`b8 02 00 00 00`), because writing the low half also clears the upper half. Both have the same effect. Chapter 4 explains why. Do not worry about it now.
 
 ### The trace
 
@@ -124,11 +124,11 @@ Now we run the cycle by hand. The columns on the right show the registers **afte
 |---|---|---|---|---|---|
 | (start) | `0x401000` | | 0 | 0 | 0 |
 | 1 | `0x401000` | `mov rax, 2` | **2** | 0 | 0 |
-| 2 | `0x401005` | `mov rbx, 3` | 2 | **3** | 0 |
-| 3 | `0x40100a` | `add rax, rbx` | **5** | 3 | 0 |
-| 4 | `0x40100d` | `mov rdi, rax` | 5 | 3 | **5** |
-| 5 | `0x401010` | `mov rax, 60` | **60** | 3 | 5 |
-| 6 | `0x401015` | `syscall` | the kernel takes over | | |
+| 2 | `0x401007` | `mov rbx, 3` | 2 | **3** | 0 |
+| 3 | `0x40100e` | `add rax, rbx` | **5** | 3 | 0 |
+| 4 | `0x401011` | `mov rdi, rax` | 5 | 3 | **5** |
+| 5 | `0x401014` | `mov rax, 60` | **60** | 3 | 5 |
+| 6 | `0x40101b` | `syscall` | the kernel takes over | | |
 
 Read the table down the page and you are doing what the CPU does. Step 3 is the interesting one: `add rax, rbx` takes the 2 in `rax` and the 3 in `rbx`, and puts their sum, 5, back into `rax`. Step 4 *copies* the 5 into `rdi`: `mov` does not empty the source, so after step 4 both `rax` and `rdi` hold 5. Step 5 loads 60 into `rax`. Step 6, `syscall`, hands control to the kernel, which looks at `rax` (60 means "exit this program") and `rdi` (5 is the exit status) and ends the program.
 
@@ -150,7 +150,7 @@ You have now seen the same program in three forms. They are the stages of a chai
    --------------        ----------------------                 ---------
 
    trace.asm   ---->  assembler  ---->  trace.o   ---->  linker  ---->  trace
-   (assembly,         (NASM)            (object file:               (executable file)
+   (assembly,         (llvm-mc)          (object file:               (executable file)
     text for people)                     machine code,                      |
                                          not yet runnable)                  | you type  ./trace
                                                                             v
@@ -161,7 +161,7 @@ You have now seen the same program in three forms. They are the stages of a chai
                                                           decodes, and executes its instructions
 ```
 
-- The **assembler** (we use `nasm`) turns assembly text into machine code, in an **object file**.
+- The **assembler** (we use `llvm-mc`) turns assembly text into machine code, in an **object file**.
 - The **linker** (`ld`) combines object files into a single **executable** and decides where things go.
 - When you type `./trace`, the shell asks the kernel to run the file. The kernel copies it into memory and points `rip` at its first instruction. The running program is called a **process**. (On Linux the request is the system call `execve`: see `man 2 execve`, [execve(2)](https://man7.org/linux/man-pages/man2/execve.2.html).)
 
@@ -180,7 +180,7 @@ Assembly is one of several ways to tell a computer what to do. They differ in ho
 
 Each higher level is more convenient and hides more. "Compiled" and "interpreted" differ in *when* and *how* the translation happens, not in what the CPU finally executes: it is always machine code. Assembly is the level where there is no hiding.
 
-## 1.6 Why assembly? Why x86-64, Linux, and NASM?
+## 1.6 Why assembly? Why x86-64, Linux, and llvm-mc?
 
 **Why assembly.** Because it hides nothing. You decide which register holds what, where data lives in memory, and exactly how your program asks the operating system for help. When you later read about a pointer, a stack frame, an integer overflow, or a buffer overflow in some other language, you will know what it is, because you have done it by hand.
 
@@ -190,8 +190,10 @@ Each higher level is more convenient and hides more. "Compiled" and "interpreted
 |---|---|---|
 | **x86-64** | the instruction set of Intel and AMD processors (also called "AMD64" or "Intel 64") | it runs on most desktop and laptop PCs, and has decades of documentation |
 | **Linux** | the operating system | its system-call interface is simple and well documented, and every tool we need is free |
-| **NASM** | the assembler, with Intel syntax | clear, widely used, and the same on Linux and Windows |
+| **llvm-mc** | the assembler (part of LLVM), with Intel syntax | one tool chain that can target many processors, free, and the same on Linux and Windows |
 | **GDB** | the debugger | it lets us watch registers and memory change |
+
+**Why `llvm-mc` and not NASM or GCC?** Most assembly tutorials, and many books, use **NASM**, so you will meet it again: its syntax differs from ours in small ways, and Appendix B §B.7 translates the common NASM idioms. This book uses LLVM's assembler, `llvm-mc`, for a practical reason: an LLVM tool chain built with all of its *backends* enabled can assemble for x86, ARM, RISC-V, AVR, and more with **the same tools** (`llvm-mc`, `llvm-objdump`, `llvm-objcopy`; `-triple=...` picks the machine). Part V of this book visits other processors, and with LLVM you install and learn one tool set instead of one per machine. GNU `as` (the assembler behind GCC) is excellent, but each target architecture needs its own separately built `as` and compiler, so supporting several machines means maintaining several tool chains. Appendix B §B.8 compares the three assemblers side by side. We still use the GNU linker `ld`, `make`, and GDB; `llvm-mc` produces ordinary ELF object files that they accept.
 
 **If you learned 32-bit assembly:** this book is 64-bit. The ideas are the same, and the 32-bit register names (`eax`, `ebx`, ...) are still there as the lower halves of the 64-bit registers, but a few things differ: there are sixteen registers instead of eight, a pointer is 8 bytes, and a program calls the kernel with `syscall` rather than `int 0x80`. Chapter 2 shows the same program both ways, and Appendix C §C.8 compares them in detail.
 
@@ -265,7 +267,7 @@ Almost every chapter follows the same pattern, so you always know where you are:
 
 | You will see | It means |
 |---|---|
-| a blue **Look it up** box | where the official documentation for what was just introduced lives: a manual page, the NASM or GDB manual, the Intel manual, the Linux ABI. When an official source exists, the book cites *it*, not a blog. |
+| a blue **Look it up** box | where the official documentation for what was just introduced lives: a manual page, the LLVM or GDB manual, the Intel manual, the Linux ABI. When an official source exists, the book cites *it*, not a blog. |
 | a yellow **Simplified rule** or **Rules note** box | the OSE rules here are this book's own simplifications |
 | a green **Cheat sheet** box | a pointer to the part of Appendices B to E that summarizes what you are using |
 | **Broken program** sections | a program with a bug: you find it with the debugger and explain the cause |
@@ -333,7 +335,7 @@ The book has five parts, 26 chapters, and appendices. This is the whole route; d
 | Ch. | Title | What you do |
 |---|---|---|
 | 17 | Debugging Systematically | GDB in depth, hypotheses, core dumps, and revisiting earlier bugs |
-| 18 | Documentation as a Programming Skill | manual pages, the NASM and Intel manuals, and ABI documents: finding answers yourself |
+| 18 | Documentation as a Programming Skill | manual pages, the LLVM and Intel manuals, and ABI documents: finding answers yourself |
 | 19 | Object Files, Linking, and Executables | ELF, symbols, relocations, and static versus dynamic linking |
 | 20 | C Foreign Function Interface and Compiler Output | calling C from assembly and assembly from C; reading what compilers produce; optional project on Windows |
 | 21 | Finish and Audit the OSE CLI | refactor, test, document, and ship; **checkpoint E** |
@@ -353,10 +355,10 @@ The book has five parts, 26 chapters, and appendices. This is the whole route; d
 | | |
 |---|---|
 | A | Linux, WSL, and virtual-machine setup; troubleshooting; tested versions |
-| B | **Cheat sheet:** NASM instructions and directives, each with a tested example; Intel versus AT&T notation |
+| B | **Cheat sheet:** assembler instructions and directives, each with a tested example; Intel versus AT&T notation; converting from NASM |
 | C | **Cheat sheet:** x86-64 registers (64/32/16/8-bit), flags, conditional jumps, the stack, and calling conventions |
 | D | **Cheat sheet:** Linux system calls, constants, errors, and manual-page navigation |
-| E | **Cheat sheet:** GDB and LLDB commands, `make`, `nasm`, `ld`, `objdump`, `readelf`, and compiler output |
+| E | **Cheat sheet:** GDB and LLDB commands, `make`, `llvm-mc`, `ld`, `objdump`, `readelf`, and compiler output |
 | F | Binary, hex, ASCII, UTF-8, and endianness reference |
 | G | Firmware and hardware references |
 | H | Solutions and hints policy; a troubleshooting checklist |
@@ -383,15 +385,15 @@ Chapter 2 §2.1 has the setup, and Appendix A has the details, the official docu
 In the code you will see:
 
 ```console
-$ nasm -v                      # a line starting with "$" is typed at the Linux prompt (omit the "$")
-NASM version 3.01              # a line without "$" is output
+$ llvm-mc --version | head -2   # a line starting with "$" is typed at the Linux prompt (omit the "$")
+LLVM (http://llvm.org/):         # a line without "$" is output
 (gdb) stepi                    # a line starting with "(gdb)" is typed inside the debugger
 ```
 
-```nasm
-    mov rax, 2                 ; in assembly, a semicolon starts a comment for human readers
-    add rax, rbx               ; "rax" and "rbx" are register names
-    mov rsi, 0x402000          ; numbers starting with 0x are in hexadecimal (Chapter 3)
+```gas
+    mov rax, 2                 # in assembly, a # starts a comment for human readers
+    add rax, rbx               # "rax" and "rbx" are register names
+    mov rsi, 0x402000          # numbers starting with 0x are in hexadecimal (Chapter 3)
 ```
 
 A few more notes:

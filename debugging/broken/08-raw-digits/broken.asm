@@ -1,46 +1,47 @@
-; broken.asm - should print 42 and then 7 on separate lines. The screen looks empty. Find out why.
-; Method: divide by 10 repeatedly. Each remainder is the next digit, last digit first,
-; so we fill a buffer from its END backwards. A digit value 0..9 becomes text by adding '0' (48).
-; Build: make    Run: ./itoa
-default rel
-global _start
+# broken.asm - should print 42 and then 7 on separate lines. The screen looks empty. Find out why.
+# Method: divide by 10 repeatedly. Each remainder is the next digit, last digit first,
+# so we fill a buffer from its END backwards. A digit value 0..9 becomes text by adding '0' (48).
+# Build: make    Run: ./itoa
+.intel_syntax noprefix
 
-section .data
-numbers: dd 42, 7
-count:   equ ($ - numbers) / 4
+.globl _start
 
-section .bss
-buf:     resb 16                        ; enough for 10 digits + newline
+.data
+numbers: .long 42, 7
+.equ count, (. - numbers) / 4
+
+.bss
+buf:    .skip 16                        # enough for 10 digits + newline
 buf_end:
 
-section .text
+.text
 _start:
-    xor   r12d, r12d                    ; r12 = index (syscall would clobber rcx, so not rcx)
-.next_number:
+    xor   r12d, r12d                    # r12 = index (syscall would clobber rcx, so not rcx)
+.L_start_next_number:
     mov   eax, [numbers + r12*4]
-    mov   rdi, buf_end
+    mov   rdi, offset buf_end
     dec   rdi
-    mov   byte [rdi], 10                ; newline goes last in the buffer
-    mov   ecx, 10                       ; divisor (rcx is free to use until the syscall)
-.digit:
-    xor   edx, edx                      ; div divides edx:eax
-    div   ecx                           ; eax = eax / 10, edx = eax % 10
-    add   dl, 0                         ; digit value -> character
+    mov   byte ptr [rdi], 10            # newline goes last in the buffer
+    mov   ecx, 10                       # divisor (rcx is free to use until the syscall)
+.L_start_digit:
+    xor   edx, edx                      # div divides edx:eax
+    div   ecx                           # eax = eax / 10, edx = eax % 10
+    add   dl, 0                         # digit value -> character
     dec   rdi
     mov   [rdi], dl
     test  eax, eax
-    jnz   .digit                        ; loop until the quotient is 0 (so 0 prints as "0")
+    jnz   .L_start_digit                # loop until the quotient is 0 (so 0 prints as "0")
 
-    mov   rsi, rdi                      ; first character
-    mov   rdx, buf_end
-    sub   rdx, rdi                      ; length = end - start
+    mov   rsi, rdi                      # first character
+    mov   rdx, offset buf_end
+    sub   rdx, rdi                      # length = end - start
     mov   eax, 1
     mov   edi, 1
     syscall
 
     inc   r12d
-    cmp   r12d, count
-    jb    .next_number
+    cmp   r12d, offset count
+    jb    .L_start_next_number
 
     mov   eax, 60
     xor   edi, edi

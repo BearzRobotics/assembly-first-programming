@@ -1,13 +1,14 @@
-; util.asm - a third file: one more exported function.
-default rel
-global shout
-section .data
-text: db "HEY!", 10
-section .text
+# util.asm - a third file: one more exported function.
+.intel_syntax noprefix
+
+.globl shout
+.data
+text:   .ascii "HEY!\n"
+.text
 shout:
     mov eax, 1
     mov edi, 1
-    mov rsi, text
+    mov rsi, offset text
     mov edx, 5
     syscall
     ret

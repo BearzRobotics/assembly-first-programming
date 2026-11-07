@@ -3,13 +3,13 @@
 **Prerequisites:** Chapter 1; a computer that can run x86-64 Linux (Windows users: WSL, set up in §2.1).
 
 **By the end of this chapter you can:**
-- Assemble, link, and run a small program using `nasm`, `ld`, and `make`.
+- Assemble, link, and run a small program using `llvm-mc`, `ld`, and `make`.
 - Say what each line of the example does (at first, as "magic words" we revisit later).
 - Look inside the finished executable.
 
 ## 2.1 Set up your environment
 
-Every program in this book runs on **x86-64 Linux** (NASM, Intel syntax). If you already use Linux on an Intel or AMD computer, skip to *Install the tools*. If you use Windows, install **WSL**, which runs a real Linux inside Windows.
+Every program in this book runs on **x86-64 Linux** (the LLVM assembler `llvm-mc`, Intel syntax). If you already use Linux on an Intel or AMD computer, skip to *Install the tools*. If you use Windows, install **WSL**, which runs a real Linux inside Windows.
 
 ### Check your processor
 
@@ -60,25 +60,25 @@ Whichever you choose, finish by opening a terminal in the new Linux and running 
 
 ### Install the tools
 
-You need `nasm` (assembler), `ld` (linker, part of `binutils`), `make`, `gdb` (debugger), and `objdump`/`readelf` (inspection tools, also in `binutils`). We also install `gcc` now because later chapters use it; `strace`, a tool that shows every system call a program makes (§2.8); and `git`, to download the book's files. On Ubuntu (including WSL):
+You need `llvm-mc` (the assembler, from the `llvm` package), `ld` (linker, part of `binutils`), `make`, `gdb` (debugger), and `objdump`/`readelf` (inspection tools, also in `binutils`). We also install `gcc` now because later chapters use it; `strace`, a tool that shows every system call a program makes (§2.8); and `git`, to download the book's files. On Ubuntu (including WSL):
 
 ```console
 $ sudo apt update
-$ sudo apt install nasm make binutils gdb gcc strace git
+$ sudo apt install llvm make binutils gdb gcc strace git
 ```
 
 `sudo` runs a command as the administrator and asks for the password you created. Check that everything is there:
 
 ```console
-$ nasm -v
+$ llvm-mc --version | head -2
 $ ld --version | head -1
 $ gdb --version | head -1
 $ strace -V | head -1
 ```
 
-Version numbers will differ from ours. This book was tested with NASM 3.01, GNU binutils 2.46, GDB 17.1, GCC 15.2, strace 6.19, and Make 4.4.1 on Ubuntu 26.04. Older versions mostly work, but exact output (and a few warnings) can differ. From the repository root, `make check-tools` lists any tool that is missing. A few more are optional or are needed only later: `lldb` (a second debugger, Appendix E §E.2), `clang` and `ltrace` (Chapter 20), and `qemu-system-x86` (Part V). Appendix A §A.4 has one command that installs everything at once.
+Version numbers will differ from ours. This book was tested with LLVM 21.1, GNU binutils 2.46, GDB 17.1, GCC 15.2, strace 6.19, and Make 4.4.1 on Ubuntu 26.04. Older versions mostly work, but exact output (and a few warnings) can differ. From the repository root, `make check-tools` lists any tool that is missing. A few more are optional or are needed only later: `lldb` (a second debugger, Appendix E §E.2), `clang` (Chapter 20: it also assembles `.s` files, and the Windows project uses LLVM) and `ltrace` (Chapter 20), and `qemu-system-x86` (Part V). Appendix A §A.4 has one command that installs everything at once.
 
-> **Look it up.** Each tool documents itself: `man nasm`, `man ld`, `info make`, `man objdump`. Online: [NASM manual](https://www.nasm.us/doc/), [GNU Make manual](https://www.gnu.org/software/make/manual/), [GDB manual](https://sourceware.org/gdb/current/onlinedocs/gdb.html), [GNU Binutils](https://sourceware.org/binutils/docs/binutils/). All of these are collected in [`reference/resources.md`](../../reference/resources.md).
+> **Look it up.** Each tool documents itself: `man ld`, `llvm-mc --help`, `info make`, `man objdump`. Online: [llvm-mc command guide](https://llvm.org/docs/CommandGuide/llvm-mc.html), [GNU Make manual](https://www.gnu.org/software/make/manual/), [GDB manual](https://sourceware.org/gdb/current/onlinedocs/gdb.html), [GNU Binutils](https://sourceware.org/binutils/docs/binutils/). All of these are collected in [`reference/resources.md`](../../reference/resources.md).
 
 ### An editor
 
@@ -110,23 +110,25 @@ Three habits save time. **Tab completes** names: type `cd ass` and press Tab. **
 
 File: [`hello.asm`](hello.asm)
 
-```nasm
-global _start               ; make the label _start visible to the linker
+```gas
+.intel_syntax noprefix
 
-section .data
-message: db "Hello, world!", 10    ; 10 is the newline character
-length:  equ $ - message            ; assembler computes the byte count
+.globl _start               # make the label _start visible to the linker
 
-section .text
+.data
+message: .ascii "Hello, world!\n"  # 10 is the newline character
+.equ length, . - message            # assembler computes the byte count
+
+.text
 _start:
-    mov rax, 1              ; system call number 1 = write
-    mov rdi, 1              ; file descriptor 1 = standard output
-    mov rsi, message        ; address of the bytes to write
-    mov rdx, length         ; how many bytes
-    syscall                 ; ask the kernel to do it
+    mov rax, 1              # system call number 1 = write
+    mov rdi, 1              # file descriptor 1 = standard output
+    mov rsi, offset message # address of the bytes to write
+    mov rdx, offset length  # how many bytes
+    syscall                 # ask the kernel to do it
 
-    mov rax, 60             ; system call number 60 = exit
-    mov rdi, 0              ; exit status 0 = success
+    mov rax, 60             # system call number 60 = exit
+    mov rdi, 0              # exit status 0 = success
     syscall
 ```
 
@@ -134,25 +136,28 @@ _start:
 
 ```console
 $ make
-nasm -f elf64 -g -F dwarf -o hello.o hello.asm
+llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o hello.o hello.asm
 ld -o hello hello.o
 $ ./hello
 Hello, world!
 ```
 
-(Tested on Ubuntu 26.04, x86-64, NASM and binutils from the distribution packages.)
+(Tested on Ubuntu 26.04, x86-64, LLVM and binutils from the distribution packages.)
 
 ## 2.3 What just happened
 
 > **Cheat sheet.** Appendix B (instructions and directives) and Appendix D §D.1 and §D.2 (system call numbers and which register holds which argument).
 
-**Two steps.** `nasm` turns `hello.asm` into an **object file** (`hello.o`) containing machine code. `ld`, the **linker**, turns the object file into a runnable **executable**. Chapter 19 explains why there are two steps. The `Makefile` just records these two commands so you do not retype them; `make` reruns only what changed.
+**Two steps.** `llvm-mc` turns `hello.asm` into an **object file** (`hello.o`) containing machine code. Its options say: `-filetype=obj` write an object file (not text); `-triple=x86_64-linux-gnu` the machine and operating system to assemble for (this is how one LLVM can serve many processors); `-g` record the source line numbers for GDB. `ld`, the **linker**, turns the object file into a runnable **executable**. Chapter 19 explains why there are two steps. The `Makefile` just records these two commands so you do not retype them; `make` reruns only what changed.
 
-**Reading the source.** Each line is `label: instruction operands ; comment`. Everything after `;` is a comment for humans.
+**Reading the source.** Each line is `label: instruction operands # comment`. Everything after `#` is a comment for humans. (Do not use `;` for comments: in `llvm-mc` a semicolon *separates statements*, so `mov rax, 1 ; mov rdi, 1` is two instructions on one line.)
 
-- `section .data` and `section .text` split the program into data (things the program reads) and code (instructions).
-- `db` ("define bytes") places the bytes of the text and a newline into memory. `message` is a **label**: a name for the address where they start.
-- `equ $ - message` makes `length` equal to the number of bytes since `message`. `$` means "here". The assembler computes it; no byte is stored.
+- `.intel_syntax noprefix` switches the assembler to Intel syntax with plain register names (`rax`, not `%rax`). By default `llvm-mc` reads the older AT&T syntax; Appendix B §B.7 says more.
+
+- `.data` and `.text` split the program into data (things the program reads) and code (instructions). Directives (instructions to the assembler, not the CPU) begin with a dot.
+- `.ascii` places the bytes of the text (`\n` is the newline character, byte 10) into memory. `message` is a **label**: a name for the address where they start.
+- `.equ length, . - message` makes `length` equal to the number of bytes since `message`. `.` means "here". The assembler computes it; no byte is stored.
+- `offset message` means "the address of `message`" as a plain number. **This is the most important `llvm-mc` habit:** in Intel syntax, a bare name as an operand (`mov rsi, message`) means "read the memory at `message`" (and `mov rdx, length` would read memory at address 14 and crash). Whenever you want a name's *value or address* as a number, write `offset name`. Plain numbers (`mov rax, 1`) and registers need nothing.
 - `mov rax, 1` copies the number 1 into register `rax`. `mov` is the most common instruction you will use.
 - `syscall` hands control to the Linux kernel. The kernel looks in `rax` to see *which* service you want. The remaining registers carry that service's arguments.
 - `write` (number 1) needs: a file descriptor (`rdi`; 1 means standard output), an address (`rsi`), and a byte count (`rdx`).
@@ -165,9 +170,9 @@ Hello, world!
 >
 > **Look it up: instructions and directives.**
 > - `mov` and `syscall`: [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2, *MOV—Move*, *SYSCALL—Fast System Call*. The *Intel® 64 and IA-32 Architectures Software Developer's Manual* (SDM) is one large PDF; open it and search (Ctrl-F) for the entry title. Volume 2 has one entry per instruction, each with a *Description*, an *Operation* section in pseudocode, and *Flags Affected*. (Intel's [SDM landing page](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) lists the current edition; section numbers can shift between editions.)
-> - `db`: [NASM 3.2.1](https://www.nasm.us/doc/nasm03.html#section-3.2.1). `equ`: [3.2.4](https://www.nasm.us/doc/nasm03.html#section-3.2.4). `section`: [8.3](https://www.nasm.us/doc/nasm08.html#section-8.3). `global`: [8.7](https://www.nasm.us/doc/nasm08.html#section-8.7).
+> - `llvm-mc` implements the directives of the GNU assembler, whose manual is the reference: `.ascii`: [Ascii](https://sourceware.org/binutils/docs/as/Ascii.html). `.equ`: [Equ](https://sourceware.org/binutils/docs/as/Equ.html). Sections: [Section](https://sourceware.org/binutils/docs/as/Section.html). `.globl`: [Global](https://sourceware.org/binutils/docs/as/Global.html). Intel syntax: [i386-Syntax](https://sourceware.org/binutils/docs/as/i386_002dSyntax.html). The tool itself: [llvm-mc](https://llvm.org/docs/CommandGuide/llvm-mc.html).
 
-**Boilerplate for now.** `global _start` and the section lines are ceremony you can copy. `_start` is where Linux begins running your program; we explain sections and symbols properly in Chapter 19.
+**Boilerplate for now.** `.globl _start` ("global") and the section lines are ceremony you can copy. `_start` is where Linux begins running your program; we explain sections and symbols properly in Chapter 19.
 
 > **Which registers, which numbers?** These come from the Linux system-call ABI, not from the CPU itself. You will learn to look them up yourself in Chapter 18.
 
@@ -178,10 +183,10 @@ Many books and tutorials teach **32-bit** Linux assembly, where a program calls 
 ```text
         64-bit (this book)                     32-bit (older tutorials)
         ------------------                     ------------------------
-        mov rax, 1      ; write                mov eax, 4      ; write
-        mov rdi, 1      ; stdout               mov ebx, 1      ; stdout
-        mov rsi, message                       mov ecx, message
-        mov rdx, length                        mov edx, length
+        mov rax, 1      # write                mov eax, 4      # write
+        mov rdi, 1      # stdout               mov ebx, 1      # stdout
+        mov rsi, offset message                mov ecx, offset message
+        mov rdx, offset length                 mov edx, offset length
         syscall                                int 0x80
 ```
 
@@ -200,22 +205,21 @@ The assembler turned your readable text into numbers. See them:
 ```console
 $ objdump -d -M intel hello
 0000000000401000 <_start>:
-  401000:	b8 01 00 00 00       	mov    eax,0x1
-  401005:	bf 01 00 00 00       	mov    edi,0x1
-  40100a:	48 be 00 20 40 00 00 	movabs rsi,0x402000
-  401011:	00 00 00
-  401014:	ba 0e 00 00 00       	mov    edx,0xe
-  401019:	0f 05                	syscall
-  40101b:	b8 3c 00 00 00       	mov    eax,0x3c
-  401020:	bf 00 00 00 00       	mov    edi,0x0
-  401025:	0f 05                	syscall
+  401000:	48 c7 c0 01 00 00 00 	mov    rax,0x1
+  401007:	48 c7 c7 01 00 00 00 	mov    rdi,0x1
+  40100e:	48 c7 c6 00 20 40 00 	mov    rsi,0x402000
+  401015:	48 c7 c2 0e 00 00 00 	mov    rdx,0xe
+  40101c:	0f 05                	syscall
+  40101e:	48 c7 c0 3c 00 00 00 	mov    rax,0x3c
+  401025:	48 c7 c7 00 00 00 00 	mov    rdi,0x0
+  40102c:	0f 05                	syscall
 ```
 
 The middle column is the machine code in hexadecimal; the right column is the assembly again. Three things to notice:
 
 - `syscall` is just two bytes: `0f 05`.
 - Our message lives at address `0x402000` and its length is `0xe` (14).
-- The tool shows `eax` where we wrote `rax`. `eax` is the lower half of `rax`; writing it also clears the upper half, so the shorter encoding does the same job. This is why a small number loads into the shorter form. Chapter 4 covers register sizes.
+- Each `mov` is 7 bytes: `48` (the "64-bit" prefix), `c7` (the opcode for "move a 32-bit constant, sign-extended to 64 bits"), a register code, then the 4-byte constant. A different assembler may pick a shorter encoding for the same instruction: NASM would write `mov eax, 1` as the 5 bytes `b8 01 00 00 00`, because writing `eax` also clears the upper half of `rax`. The effect is the same. Chapter 4 covers register sizes.
 
 Also try `readelf -h hello` and look at `Entry point address`: it matches the address of `_start`.
 
@@ -241,7 +245,7 @@ Build it, run it through `od -c` (which shows every byte), and write a short roo
 
 > **Cheat sheet.** Appendix E §E.1 (GDB commands) and §E.2 (the same commands in LLDB, including two LLDB surprises for assembly programs).
 
-`objdump` shows the program at rest. **GDB**, the GNU debugger, lets you run it one instruction at a time and watch the registers change. We assembled with `-g -F dwarf`, which lets GDB show our source lines and labels.
+`objdump` shows the program at rest. **GDB**, the GNU debugger, lets you run it one instruction at a time and watch the registers change. We assembled with `-g`, which lets GDB show our source lines and labels.
 
 > **Look it up.** [Starting](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Starting.html), [Breakpoints](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Set-Breaks.html), [Continuing and Stepping](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Continuing-and-Stepping.html) (`stepi`), [Registers](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Registers.html) (`info registers`), [Examining Memory](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Memory.html) (`x`). Inside GDB, `help break`, `help stepi`, `help x` work offline.
 
@@ -250,10 +254,10 @@ Start it and stop at the first instruction:
 ```console
 $ gdb -q ./hello
 (gdb) break _start
-Breakpoint 1 at 0x401000: file hello.asm, line 12.
+Breakpoint 1 at 0x401000: file hello.asm, line 14.
 (gdb) run
-Breakpoint 1, _start () at hello.asm:12
-12	    mov rax, 1              ; system call number 1 = write
+Breakpoint 1, _start () at hello.asm:14
+14	    mov rax, 1              # system call number 1 = write
 ```
 
 A **breakpoint** pauses the program at a chosen place. The line shown has *not run yet*. Look at the instruction pointer, then step with `stepi` ("step one instruction"):
@@ -262,11 +266,11 @@ A **breakpoint** pauses the program at a chosen place. The line shown has *not r
 (gdb) info registers rip
 rip            0x401000            0x401000 <_start>
 (gdb) stepi
-13	    mov rdi, 1              ; file descriptor 1 = standard output
+15	    mov rdi, 1              # file descriptor 1 = standard output
 (gdb) stepi
-14	    mov rsi, message        ; address of the bytes to write
+16	    mov rsi, offset message # address of the bytes to write
 (gdb) stepi
-15	    mov rdx, length         ; how many bytes
+17	    mov rdx, offset length  # how many bytes
 (gdb) info registers rax rdi rsi
 rax            0x1                 1
 rdi            0x1                 1
@@ -279,9 +283,9 @@ Now look at memory, using `x` ("examine"):
 
 ```console
 (gdb) x/s &message
-0x402000 <message>:	"Hello, world!\n,"
+0x402000:	"Hello, world!\n,"
 (gdb) x/14xb &message
-0x402000 <message>:	0x48	0x65	0x6c	0x6c	0x6f	0x2c	0x20	0x77
+0x402000:	0x48	0x65	0x6c	0x6c	0x6f	0x2c	0x20	0x77
 0x402008:	0x6f	0x72	0x6c	0x64	0x21	0x0a
 ```
 
@@ -293,10 +297,10 @@ Finally, step over the `syscall`:
 
 ```console
 (gdb) stepi
-16	    syscall                 ; ask the kernel to do it
+18	    syscall                 # ask the kernel to do it
 (gdb) stepi
 Hello, world!
-18	    mov rax, 60             ; system call number 60 = exit
+20	    mov rax, 60             # system call number 60 = exit
 ```
 
 The greeting appears when the kernel runs `write`. Type `quit` to leave.
@@ -355,7 +359,7 @@ Open the manual page `man 2 write`. Find the signature of `write`, then match it
 
 ## 2.10 Summary
 
-- `nasm` assembles, `ld` links, `make` runs the commands for you.
+- `llvm-mc` assembles, `ld` links, `make` runs the commands for you.
 - A system call is a request to the kernel: put the number in `rax`, arguments in other registers, and run `syscall`.
 - The executable is just machine code and data; `objdump` shows both.
 

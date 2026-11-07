@@ -4,7 +4,7 @@ bits: bits.o
 	ld -o bits bits.o
 
 bits.o: bits.asm
-	nasm -f elf64 -g -F dwarf -o bits.o bits.asm
+	llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o bits.o bits.asm
 
 run: bits
 	./bits

@@ -76,9 +76,9 @@ The helpers from Chapter 9 (`write_buf`, `write_num`, …) are now needed in sev
 
 `io.inc` also defines two small macros so that programs stay readable:
 
-```nasm
-defstr ask, "Name: "     ; defines  ask  (the bytes)  and  ask_len  (their count)
-say ask                  ; prints it:  mov rdi, ask / mov esi, ask_len / call write_buf
+```gas
+defstr ask, "Name: "     # defines  ask  (the bytes)  and  ask_len  (their count)
+say ask                  # prints it:  mov rdi, ask / mov esi, ask_len / call write_buf
 ```
 
 `defstr` takes everything after the first comma as the text (a *greedy* parameter, written `2+`; [NASM 5.6.3](https://www.nasm.us/doc/nasm05.html#section-5.6.3)), so `defstr menu, 10, "1) Show", 10` works with several pieces.
@@ -91,16 +91,16 @@ Chapter 8 turned a number into text by dividing by 10. Going back is the reverse
 "407":  0 → 0×10+4 = 4 → 4×10+0 = 40 → 40×10+7 = 407
 ```
 
-```nasm
-.next:
-    movzx edx, byte [rdi + rcx]
-    sub   edx, '0'              ; digit value, or a huge number if the byte was below '0'
+```gas
+.L_next:
+    movzx edx, byte ptr [rdi + rcx]
+    sub   edx, '0'              # digit value, or a huge number if the byte was below '0'
     cmp   edx, 9
-    ja    .not_digit            ; unsigned compare: rejects anything but '0'..'9'
+    ja    .L_not_digit          # unsigned compare: rejects anything but '0'..'9'
     imul  rax, rax, 10
     add   rax, rdx
-    cmp   rax, r8               ; r8 = 4294967295
-    ja    .too_big              ; checked at every digit
+    cmp   rax, r8               # r8 = 4294967295
+    ja    .L_too_big            # checked at every digit
 ```
 
 The `sub`/`cmp`/`ja` pair is the one-compare range check from Chapter 7. Checking against the limit **after every digit**, not just at the end, matters: a 30-digit number would otherwise overflow the register silently and might wrap around to a small, valid-looking value. (That is exactly the bug in Chapter 3, with typed input as the cause.)

@@ -1,46 +1,56 @@
-; broken.asm - print the name and level of each of three characters. The second and third are garbage.
-; Build: make    Run: ./broken
-default rel
-global _start
-%include "io.inc"
-%include "character.inc"
+# broken.asm - print the name and level of each of three characters. The second and third are garbage.
+# Build: make    Run: ./broken
+.intel_syntax noprefix
 
-section .data
+.globl _start
+.include "io.inc"
+.include "character.inc"
+
+.data
 defstr colon, ": level "
-defstr nl,    10
+defstr nl, "\n"
 
-; Three characters, one after another: an array of records.
+# Three characters, one after another: an array of records.
 party:
-    istruc character
-        at character.name_len, db 3
-        at character.name,     db "Ana"
-        at character.level,    db 1
-    iend
-    istruc character
-        at character.name_len, db 2
-        at character.name,     db "Bo"
-        at character.level,    db 2
-    iend
-    istruc character
-        at character.name_len, db 2
-        at character.name,     db "Cy"
-        at character.level,    db 3
-    iend
+    1:
+        .fill character.name_len - (. - 1b), 1, 0
+        .byte 3
+        .fill character.name - (. - 1b), 1, 0
+        .ascii "Ana"
+        .fill character.level - (. - 1b), 1, 0
+        .byte 1
+    .fill character_size - (. - 1b), 1, 0
+    1:
+        .fill character.name_len - (. - 1b), 1, 0
+        .byte 2
+        .fill character.name - (. - 1b), 1, 0
+        .ascii "Bo"
+        .fill character.level - (. - 1b), 1, 0
+        .byte 2
+    .fill character_size - (. - 1b), 1, 0
+    1:
+        .fill character.name_len - (. - 1b), 1, 0
+        .byte 2
+        .fill character.name - (. - 1b), 1, 0
+        .ascii "Cy"
+        .fill character.level - (. - 1b), 1, 0
+        .byte 3
+    .fill character_size - (. - 1b), 1, 0
 
-section .text
+.text
 _start:
-    mov   r12, party                ; r12 = address of the current record
-    mov   r13d, 3                   ; records left
-.next:
+    mov   r12, offset party         # r12 = address of the current record
+    mov   r13d, 3                   # records left
+.L_start_next:
     lea   rdi, [r12 + character.name_len]
     call  write_p
     say   colon
-    movzx edi, byte [r12 + character.level]
+    movzx edi, byte ptr [r12 + character.level]
     call  write_num
     say   nl
-    add   r12, 49                   ; step to the next record: the size of the record is 49 bytes... isn't it?
+    add   r12, 49                   # step to the next record: the size of the record is 49 bytes... isn't it?
     dec   r13d
-    jnz   .next
+    jnz   .L_start_next
     mov   eax, 60
     xor   edi, edi
     syscall

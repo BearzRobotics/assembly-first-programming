@@ -1,20 +1,21 @@
-; fixed.asm - no unmatched push, so ret finds the return address.
-; Build: make    Run: ./broken
-default rel
-global _start
+# fixed.asm - no unmatched push, so ret finds the return address.
+# Build: make    Run: ./broken
+.intel_syntax noprefix
 
-section .data
-hi: db "hi", 10
-hi_len: equ $ - hi
+.globl _start
 
-section .text
+.data
+hi:     .ascii "hi\n"
+.equ hi_len, . - hi
 
-; greet: print "hi\n"
+.text
+
+# greet: print "hi\n"
 greet:
     mov   eax, 1
     mov   edi, 1
-    mov   rsi, hi
-    mov   edx, hi_len
+    mov   rsi, offset hi
+    mov   edx, offset hi_len
     syscall
     ret
 

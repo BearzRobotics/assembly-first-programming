@@ -4,7 +4,7 @@ broken: broken.o
 	ld -o broken broken.o
 
 broken.o: broken.asm
-	nasm -f elf64 -g -F dwarf -o broken.o broken.asm
+	llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o broken.o broken.asm
 
 clean:
 	rm -f broken broken.o

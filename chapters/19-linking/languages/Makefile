@@ -1,12 +1,12 @@
-# One function, four languages, ONE linker.  main.asm (NASM) calls c_add (C), rust_add (Rust), and zig_add (Zig).
-# Needs: nasm, ld, gcc, rustc, zig.  Tested with GCC 15.2, rustc 1.99.1 (edition 2024), Zig 0.17.0.
+# One function, four languages, ONE linker.  main.asm (llvm-mc) calls c_add (C), rust_add (Rust), and zig_add (Zig).
+# Needs: llvm-mc, ld, gcc, rustc, zig.  Tested with GCC 15.2, rustc 1.99.1 (edition 2024), Zig 0.17.0.
 all: mixed
 
 mixed: main.o c_add.o rust_add.o zig_add.o
 	ld -o mixed main.o c_add.o rust_add.o zig_add.o
 
 main.o: main.asm
-	nasm -f elf64 -g -F dwarf -o $@ $<
+	llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o $@ $<
 
 c_add.o: c_add.c
 	gcc -O2 -c -o $@ $<
@@ -42,10 +42,10 @@ twoway: main2.o asm_double.o zig_quad.o rust_quad.o
 	ld -o twoway main2.o asm_double.o zig_quad.o rust_quad.o
 
 main2.o: main2.asm
-	nasm -f elf64 -g -F dwarf -o $@ $<
+	llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o $@ $<
 
 asm_double.o: asm_double.asm
-	nasm -f elf64 -g -F dwarf -o $@ $<
+	llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o $@ $<
 
 zig_quad.o: zig_quad.zig
 	zig build-obj -O ReleaseSmall -fno-stack-check -femit-bin=$@ $<

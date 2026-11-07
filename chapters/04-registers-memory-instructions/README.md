@@ -40,32 +40,34 @@ That is why compilers and this book prefer `mov eax, 60` to `mov rax, 60`: it is
 
 ## 4.2 Reading an instruction
 
-```nasm
-add   eax, ebx          ; eax = eax + ebx
-mov   ecx, 6            ; ecx = 6
-mov   al, [scores]      ; al = the byte stored at address "scores"
+```gas
+add   eax, ebx          # eax = eax + ebx
+mov   ecx, 6            # ecx = 6
+mov   al, [rip + scores] # al = the byte stored at address "scores"
 ```
 
 The pattern is `instruction destination, source`. The destination comes first. Operands come in three kinds:
 
 - **Register:** `eax`
 - **Immediate:** a number written in the instruction itself, like `6` or `0x80`
-- **Memory:** an address in square brackets, like `[scores]` or `[scores + 2]`
+- **Memory:** an address in square brackets, like `[rip + scores]` or `[rip + scores + 2]`, or `[rsi + 2]` when the address is in a register
 
-An instruction may have at most one memory operand. Brackets mean *"the contents at this address"*; no brackets means *the address itself* (or the plain number): `mov rsi, scores` loads an address, `mov al, [scores]` loads a byte from it.
+An instruction may have at most one memory operand. Brackets mean *"the contents at this address"*. Without brackets, a plain number or register is the value itself, and a **name** needs the word `offset` to mean its address: `mov rsi, offset scores` loads the address of `scores` into `rsi`, while `mov al, [rip + scores]` loads the byte stored there.
 
-> **Look it up.** Memory operands and bracket syntax: [NASM 3.3, Effective Addresses](https://www.nasm.us/doc/nasm03.html#section-3.3). Instructions: [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2, *MOV—Move*, *MOVZX—Move With Zero-Extend*, *MOVSX/MOVSXD—Move With Sign-Extension*.
+Why `rip + scores`? The address of `scores` is a fixed number, but the instruction does not store that number; it stores the **distance from the instruction itself** to `scores`, and the CPU adds it to `rip`. This is called **RIP-relative addressing**, and it is how compilers address variables, so we use it for every variable in this book (§19.5 shows what the assembler produces, and why). When the address is in a register you write the register instead: `[rsi]`, `[rsi + 2]`, `[rsi + rcx*4]`. (Writing `[scores]` alone also assembles; it embeds the absolute address. It works in our programs but is not the habit we want.)
+
+> **Look it up.** Intel-syntax memory operands in the GNU assembler (which `llvm-mc` follows): [i386-Syntax](https://sourceware.org/binutils/docs/as/i386_002dSyntax.html), and the [llvm-mc guide](https://llvm.org/docs/CommandGuide/llvm-mc.html). Instructions: [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2, *MOV—Move*, *MOVZX—Move With Zero-Extend*, *MOVSX/MOVSXD—Move With Sign-Extension*.
 
 ### Operand size
 
-The register (or a size keyword) says how many bytes to move. `mov al, [scores]` moves one byte; `mov eax, [scores]` moves four. When no register fixes the size (for example, storing a constant to memory) you must say it: `mov byte [scores], 12`, `mov dword [x], 7`. NASM keywords are `byte`, `word`, `dword`, and `qword` (1, 2, 4, 8 bytes).
+The register (or a size keyword) says how many bytes to move. `mov al, [rip + scores]` moves one byte; `mov eax, [rip + scores]` moves four. When no register fixes the size (for example, storing a constant to memory) you must say it: `mov byte ptr [rip + scores], 12`, `mov dword ptr [rip + x], 7`. The keywords are `byte ptr`, `word ptr`, `dword ptr`, and `qword ptr` (1, 2, 4, 8 bytes); `ptr` is required in `llvm-mc`.
 
 ### Loading a small value into a larger register
 
 `movzx` ("move with zero extension") loads a byte (or word) and pads with zeros:
 
-```nasm
-movzx eax, byte [scores]    ; eax = the byte at scores, upper bits zero
+```gas
+movzx eax, byte ptr [rip + scores] # eax = the byte at scores, upper bits zero
 ```
 
 Its sibling `movsx` extends the *sign* bit, so that a signed `-1` byte becomes a signed `-1` in 32 bits. Use `movzx` for unsigned data, `movsx` for signed.
@@ -91,20 +93,21 @@ Its sibling `movsx` extends the *sign* bit, so that a signed `-1` byte becomes a
 
 File: [`scores.asm`](scores.asm). It stores six ability scores (original example values) as bytes, adds them, and divides by 6:
 
-```nasm
-section .data
-scores: db 10, 12, 14, 9, 15, 11    ; STR INT WIS DEX CON CHA, one byte each
+```gas
+.data
+scores: .byte 10, 12, 14, 9, 15, 11 # STR INT WIS DEX CON CHA, one byte each
 
-section .text
+.text
 _start:
-    movzx eax, byte [scores]        ; eax = 10
-    movzx ebx, byte [scores + 1]
-    add   eax, ebx                  ; eax = 22
-    ...                             ; (four more loads and adds, see file)
-    mov   ecx, 6                    ; divisor
-    xor   edx, edx                  ; edx = 0
-    div   ecx                       ; eax = quotient, edx = remainder
-    mov   edi, eax                  ; exit status = the average
+    movzx eax, byte ptr [rip + scores] # eax = 10
+    movzx ebx, byte ptr [rip + scores + 1]
+    add   eax, ebx                  # eax = 22
+# MANUAL: ...
+    ...                              # (four more loads and adds, see file)
+    mov   ecx, 6                    # divisor
+    xor   edx, edx                  # edx = 0
+    div   ecx                       # eax = quotient, edx = remainder
+    mov   edi, eax                  # exit status = the average
     mov   eax, 60
     syscall
 ```

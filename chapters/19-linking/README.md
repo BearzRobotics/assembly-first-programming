@@ -29,21 +29,22 @@ The names for the pieces: an **object file** is the assembler's output for one s
 
 Files: [`main.asm`](main.asm) and [`greet.asm`](greet.asm). The second *offers* a function and a counter; the first *uses* them.
 
-```nasm
-; greet.asm                                   ; main.asm
-default rel                                   default rel
-global print_greeting      ; export           extern print_greeting     ; "defined elsewhere"
-global greeting_count      ; export           extern greeting_count
-                                              global _start
-section .data
-greeting:       db "Hello from another file!", 10      section .text
-greeting_len:   equ $ - greeting              _start:
-greeting_count: dd 0                              call  print_greeting
+```gas
+# greet.asm                                   ; main.asm
+.globl print_greeting      # export           extern print_greeting     ; "defined elsewhere"
+.globl greeting_count      # export           extern greeting_count
+                                              .globl _start
+.data
+greeting: .ascii "Hello from another file!"
+          .byte 10      section .Lgreeting_text
+.equ greeting_len, . - greeting              _start:
+greeting_count: .long 0                              call  print_greeting
                                                   call  print_greeting
-section .text                                     mov   edi, [greeting_count]
-print_greeting:                                   mov   eax, 60
+.text
+print_greeting: mov   eax, 60
+# MANUAL: ...                                           syscall
     ...                                           syscall
-    inc   dword [greeting_count]
+    inc   dword ptr [rip + greeting_count]
     ret
 ```
 
@@ -404,19 +405,19 @@ Two small restructurings made this possible without copying code. The library ha
 
 `character.asm` now declares what it borrows:
 
-```nasm
-%include "macros.inc"               ; text macros (defstr, say)
-%include "character.inc"            ; the record layout: like a C header file
+```gas
+.include "macros.inc"               # text macros (defstr, say)
+.include "character.inc"            # the record layout: like a C header file
 
-extern write_buf
-extern write_z
-extern write_p
-extern write_num
-extern read_line
-extern parse_uint
-extern rng_seed_system
-extern rng_seed
-extern roll_dice
+.extern write_buf
+.extern write_z
+.extern write_p
+.extern write_num
+.extern read_line
+.extern parse_uint
+.extern rng_seed_system
+.extern rng_seed
+.extern roll_dice
 ```
 
 and the Makefile links three object files:

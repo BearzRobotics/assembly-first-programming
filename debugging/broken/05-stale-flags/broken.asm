@@ -1,40 +1,41 @@
-; broken.asm - simplified modifier rule (3-8 -> -1, 9-12 -> 0, 13-18 -> +1).
-; Score 9 should print "Modifier: 0". It doesn't. Find out why.
-; Build: make    Run: ./broken
-default rel
-global _start
+# broken.asm - simplified modifier rule (3-8 -> -1, 9-12 -> 0, 13-18 -> +1).
+# Score 9 should print "Modifier: 0". It doesn't. Find out why.
+# Build: make    Run: ./broken
+.intel_syntax noprefix
 
-section .data
-score: db 9
-checks: dd 0
+.globl _start
 
-msg_minus: db "Modifier: -1", 10
-msg_minus_len: equ $ - msg_minus
-msg_zero:  db "Modifier: 0", 10
-msg_zero_len: equ $ - msg_zero
-msg_plus:  db "Modifier: +1", 10
-msg_plus_len: equ $ - msg_plus
+.data
+score:  .byte 9
+checks: .long 0
 
-section .text
+msg_minus: .ascii "Modifier: -1\n"
+.equ msg_minus_len, . - msg_minus
+msg_zero: .ascii "Modifier: 0\n"
+.equ msg_zero_len, . - msg_zero
+msg_plus: .ascii "Modifier: +1\n"
+.equ msg_plus_len, . - msg_plus
+
+.text
 _start:
-    movzx eax, byte [score]
+    movzx eax, byte ptr [rip + score]
     cmp   eax, 9
-    jb    .low
+    jb    .L_start_low
     cmp   eax, 13
-    add   dword [checks], 1     ; count how many comparisons we made
-    jae   .high
+    add   dword ptr [rip + checks], 1 # count how many comparisons we made
+    jae   .L_start_high
 
-    mov   rsi, msg_zero
-    mov   edx, msg_zero_len
-    jmp   .print
-.low:
-    mov   rsi, msg_minus
-    mov   edx, msg_minus_len
-    jmp   .print
-.high:
-    mov   rsi, msg_plus
-    mov   edx, msg_plus_len
-.print:
+    mov   rsi, offset msg_zero
+    mov   edx, offset msg_zero_len
+    jmp   .L_start_print
+.L_start_low:
+    mov   rsi, offset msg_minus
+    mov   edx, offset msg_minus_len
+    jmp   .L_start_print
+.L_start_high:
+    mov   rsi, offset msg_plus
+    mov   edx, offset msg_plus_len
+.L_start_print:
     mov   eax, 1
     mov   edi, 1
     syscall

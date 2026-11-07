@@ -1,5 +1,7 @@
-global _start
-section .text
+.intel_syntax noprefix
+
+.globl _start
+.text
 _start:
     mov rax, -1
     mov eax, 5

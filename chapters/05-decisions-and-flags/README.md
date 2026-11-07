@@ -36,9 +36,9 @@ How does a conditional jump know the condition? Many instructions record facts a
 
 `cmp a, b` computes `a − b`, **throws the result away**, and keeps only the flags. A conditional jump then reads them:
 
-```nasm
+```gas
 cmp   eax, 9
-jb    .low          ; jump if eax < 9 (unsigned)
+jb    .L_low        # jump if eax < 9 (unsigned)
 ```
 
 > **Look it up.** [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2, *Jcc—Jump if Condition Is Met*, *JMP—Jump*, *CMP—Compare Two Operands*. The *Jcc* entry has the full table of conditional jumps and the flags each tests. NASM local labels (`.low`): [NASM 3.9](https://www.nasm.us/doc/nasm03.html#section-3.9).
@@ -60,18 +60,19 @@ Equality does not depend on signedness, but order does, as the next section show
 
 From Chapter 3: the bits `0xFFFFFFFF` are 4,294,967,295 unsigned but −1 signed. So is `0xFFFFFFFF` bigger than 1? It depends on which question you ask. File: [`cmpdemo.asm`](cmpdemo.asm).
 
-```nasm
+```gas
     mov   eax, -1
     mov   ebx, 1
     xor   edi, edi
     cmp   eax, ebx
-    jbe   .not_above         ; unsigned test
+    jbe   .L_not_above       # unsigned test
     or    edi, 1
-.not_above:
-    cmp   eax, ebx           ; compare again: `or` changed the flags
-    jle   .not_greater       ; signed test
+.L_not_above:
+    cmp   eax, ebx           # compare again: `or` changed the flags
+    jle   .L_not_greater     # signed test
     or    edi, 2
-.not_greater:
+.L_not_greater:
+# MANUAL: ...
     ...
 ```
 
@@ -126,13 +127,14 @@ File: [`projects/ose-character-manager/ch05-modifier/modifier.asm`](../../projec
 
 The program reads one score from memory, picks a message with two comparisons, and prints it. Because we cannot yet turn a number into text, the program picks one of three prepared strings:
 
-```nasm
-    movzx eax, byte [score]
+```gas
+    movzx eax, byte ptr [rip + score]
     cmp   eax, 9
-    jb    .low              ; score < 9
+    jb    .L_low            # score < 9
     cmp   eax, 13
-    jae   .high             ; score >= 13
-    ...                     ; otherwise 9..12
+    jae   .L_high           # score >= 13
+# MANUAL: ...
+    ...                      # otherwise 9..12
 ```
 
 ```console

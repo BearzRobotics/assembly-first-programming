@@ -1,4 +1,4 @@
-CORE  := nasm make ld gdb gcc strace git objdump readelf nm
+CORE  := llvm-mc make ld gdb gcc strace git objdump readelf nm
 LATER := lldb clang ltrace qemu-system-x86_64
 PDF   := google-chrome pdftotext
 LANGS := python3 rustc cargo zig

@@ -1,5 +1,5 @@
 LIB := ../lib
-NASM := nasm -f elf64 -g -F dwarf -I $(LIB)/
+LLMC := llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I $(LIB)/
 OBJS := character.o io.o random.o
 
 # The program is LINKED from three object files, each assembled separately.
@@ -7,13 +7,13 @@ character: $(OBJS)
 	ld -o character $(OBJS)
 
 character.o: character.asm $(LIB)/macros.inc $(LIB)/character.inc
-	$(NASM) -o $@ $<
+	$(LLMC) -o $@ $<
 
 io.o: $(LIB)/io.asm $(LIB)/io_functions.inc
-	$(NASM) -o $@ $<
+	$(LLMC) -o $@ $<
 
 random.o: $(LIB)/random.asm $(LIB)/random_functions.inc
-	$(NASM) -o $@ $<
+	$(LLMC) -o $@ $<
 
 clean:
 	rm -f character $(OBJS)

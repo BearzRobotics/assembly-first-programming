@@ -6,7 +6,7 @@ all: $(PROGS)
 	ld -o $@ $<
 
 %.o: %.asm
-	nasm -f elf64 -g -F dwarf -o $@ $<
+	llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o $@ $<
 
 clean:
 	rm -f $(PROGS) $(PROGS:%=%.o)

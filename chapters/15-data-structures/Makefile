@@ -1,6 +1,6 @@
 PROGS := vec_test brackets ring lists compare_arrays_front compare_list_front compare_arrays_index compare_list_index
 LIB := ../../projects/ose-character-manager/lib
-NASM := nasm -f elf64 -g -F dwarf -I $(LIB)/
+LLMC := llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I $(LIB)/
 HEAP := $(LIB)/heap.inc $(LIB)/heap_functions.inc
 VEC := $(HEAP) $(LIB)/vec.inc $(LIB)/vec_functions.inc
 
@@ -11,16 +11,16 @@ all: $(PROGS)
 	ld -o $@ $<
 
 %.o: %.asm $(LIB)/io.inc $(VEC)
-	$(NASM) -o $@ $<
+	$(LLMC) -o $@ $<
 
 compare_arrays_front.o: compare.asm $(LIB)/io.inc $(VEC)
-	$(NASM) -DN=$(N) -DMODE=0 -o $@ $<
+	$(LLMC) --defsym N=$(N) --defsym MODE=0 -o $@ $<
 compare_list_front.o: compare.asm $(LIB)/io.inc $(VEC)
-	$(NASM) -DN=$(N) -DMODE=1 -o $@ $<
+	$(LLMC) --defsym N=$(N) --defsym MODE=1 -o $@ $<
 compare_arrays_index.o: compare.asm $(LIB)/io.inc $(VEC)
-	$(NASM) -DN=$(N) -DMODE=2 -o $@ $<
+	$(LLMC) --defsym N=$(N) --defsym MODE=2 -o $@ $<
 compare_list_index.o: compare.asm $(LIB)/io.inc $(VEC)
-	$(NASM) -DN=$(N) -DMODE=3 -o $@ $<
+	$(LLMC) --defsym N=$(N) --defsym MODE=3 -o $@ $<
 
 clean:
 	rm -f $(PROGS) $(PROGS:%=%.o)

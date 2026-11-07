@@ -88,17 +88,17 @@ The ABI also requires that **`rsp + 8` is a multiple of 16 at the first instruct
 
 File: [`functions.asm`](functions.asm). Three functions, each with its contract written above it:
 
-```nasm
-; sum_bytes(rdi = address, rsi = count)  ->  eax = total
+```gas
+# sum_bytes(rdi = address, rsi = count)  ->  eax = total
 sum_bytes:
     xor   eax, eax
     xor   ecx, ecx
-.next:
-    movzx edx, byte [rdi + rcx]
+.Lsum_bytes_next:
+    movzx edx, byte ptr [rdi + rcx]
     add   eax, edx
     inc   ecx
     cmp   rcx, rsi
-    jb    .next
+    jb    .Lsum_bytes_next
     ret
 ```
 
@@ -106,14 +106,15 @@ sum_bytes:
 
 `total_modifiers` calls `modifier` six times, so it must keep its pointer and running total somewhere that survives calls: in `rbx` and `r12`, which are callee-saved. That obliges it to save the caller's values first, and restore them in reverse order:
 
-```nasm
+```gas
 total_modifiers:
-    push  rbx                       ; save the caller's rbx
+    push  rbx                       # save the caller's rbx
     push  r12
-    sub   rsp, 8                    ; keep rsp 16-aligned
-    ...                             ; use rbx and r12 freely
+    sub   rsp, 8                    # keep rsp 16-aligned
+# MANUAL: ...
+    ...                              # use rbx and r12 freely
     add   rsp, 8
-    pop   r12                       ; restore, in reverse order
+    pop   r12                       # restore, in reverse order
     pop   rbx
     ret
 ```
@@ -135,13 +136,14 @@ Both markers came back unchanged. The program exits with 2: the six modifiers (0
 
 A function can reserve space for **local variables** by lowering `rsp`. The conventional **prologue** and **epilogue** also set up a **frame pointer**, `rbp`, so that locals and arguments have fixed addresses relative to it:
 
-```nasm
+```gas
 f:
-    push  rbp               ; save the caller's frame pointer
-    mov   rbp, rsp          ; our frame pointer
-    sub   rsp, 16           ; room for 16 bytes of locals: [rsp] .. [rsp+15]
+    push  rbp               # save the caller's frame pointer
+    mov   rbp, rsp          # our frame pointer
+    sub   rsp, 16           # room for 16 bytes of locals: [rsp] .. [rsp+15]
+# MANUAL: ...
     ...
-    leave                   ; mov rsp, rbp ; pop rbp
+    leave                   # mov rsp, rbp ; pop rbp
     ret
 ```
 

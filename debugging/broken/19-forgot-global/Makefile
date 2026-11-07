@@ -4,7 +4,7 @@ greeter: main.o greet.o
 	ld -o greeter main.o greet.o
 
 %.o: %.asm
-	nasm -f elf64 -g -F dwarf -o $@ $<
+	llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o $@ $<
 
 clean:
 	rm -f greeter *.o

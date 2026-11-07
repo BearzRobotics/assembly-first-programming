@@ -8,8 +8,8 @@ A cheat sheet for the instructions and assembler directives used in this book, p
 
 ## B.1 Reading an instruction
 
-```nasm
-label:  mnemonic  destination, source      ; comment
+```gas
+label:  mnemonic  offset destination, offset source # comment
 ```
 
 - **Destination first** (Intel syntax): `mov rax, rbx` copies `rbx` **into** `rax`.
@@ -82,19 +82,21 @@ label:  mnemonic  destination, source      ; comment
 
 The two idioms for a loop:
 
-```nasm
+```gas
         mov   ecx, 5
-.again: ...                     ; the body
+# MANUAL: .again: ...
+.again: ...                      # the body
         dec   ecx
-        jnz   .again            ; repeat until ecx reaches 0     (tested: sums 5+4+3+2+1 = 15)
+        jnz   .L_again          # repeat until ecx reaches 0     (tested: sums 5+4+3+2+1 = 15)
 ```
 
-```nasm
+```gas
         xor   ecx, ecx
+# MANUAL: .again: ...
 .again: ...
         inc   ecx
         cmp   ecx, 6
-        jb    .again            ; repeat while ecx < 6 (unsigned)
+        jb    .Lsum_bytes_again # repeat while ecx < 6 (unsigned)
 ```
 
 ## B.6 String and block instructions

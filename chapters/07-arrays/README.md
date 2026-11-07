@@ -38,11 +38,11 @@ where *base* is the address of element 0. That one formula is all arrays are. In
 | `dd` | 4 bytes | doubleword |
 | `dq` | 8 bytes | quadword |
 
-```nasm
-bytes:  db 10, 20, 30
-words:  dw 1000, 2000, 3000
-dwords: dd 100000, 200000, 300000
-qwords: dq 5000000000, 6000000000, 7000000000
+```gas
+bytes:  .byte 10, 20, 30
+words:  .word 1000, 2000, 3000
+dwords: .long 100000, 200000, 300000
+qwords: .quad 5000000000, 6000000000, 7000000000
 ```
 
 `times N db 0` repeats a definition *N* times, which is handy for tables. NASM can count elements for you: after a `dd` array, `($ - dwords) / 4` is the number of 4-byte elements (`$` means "the current position"). Prefer that to a typed-in number, because a typed number goes stale when the array changes (Chapter 2's lesson, again).
@@ -55,9 +55,9 @@ qwords: dq 5000000000, 6000000000, 7000000000
 
 Chapter 6 used `[scores + rcx]` for one-byte elements. For bigger elements, the CPU can **multiply the index for you**, by 1, 2, 4, or 8:
 
-```nasm
-add   eax, [dwords + rcx*4]     ; the 4-byte element at index rcx
-add   rbx, [qwords + rcx*8]     ; the 8-byte element at index rcx
+```gas
+add   eax, [dwords + rcx*4]     # the 4-byte element at index rcx
+add   rbx, [qwords + rcx*8]     # the 8-byte element at index rcx
 ```
 
 The general form is `[base + index*scale + displacement]`, where any part may be left out. The scale must be 1, 2, 4, or 8; there is no `*3`. Both the base and index are 64-bit registers (so `rcx`, not `ecx`).
@@ -68,9 +68,9 @@ The general form is `[base + index*scale + displacement]`, where any part may be
 
 `lea` ("load effective address") performs the address arithmetic of a memory operand but **does not read memory**. It stores the computed *address* in a register:
 
-```nasm
-lea   r15, [names + r12*4]      ; r15 = names + r12 * 4  (an address)
-mov   eax, [names + r12*4]      ; eax = the 4 bytes AT that address
+```gas
+lea   r15, [names + r12*4]      # r15 = names + r12 * 4  (an address)
+mov   eax, [names + r12*4]      # eax = the 4 bytes AT that address
 ```
 
 Because it is just arithmetic, `lea` is also used for small multiplications: `lea r15, [r12 + r12*2]` computes `r12 × 3` (that is, `r12 + 2·r12`), which a scale cannot do. It changes no flags.
@@ -79,13 +79,13 @@ Because it is just arithmetic, `lea` is also used for small multiplications: `le
 
 File: [`arrays.asm`](arrays.asm). It sums a `dd` array and a `dq` array with scaled indexing:
 
-```nasm
-.next:
+```gas
+.L_start_next:
     add   eax, [dwords + rcx*4]
     add   rbx, [qwords + rcx*8]
     inc   ecx
-    cmp   ecx, count
-    jb    .next
+    cmp   ecx, offset count
+    jb    .L_start_next
 ```
 
 Stop just before the exit (`break` on the `mov edi, ecx` line) and look:
@@ -116,10 +116,10 @@ The hardware has no idea where an array ends. `[dwords + rcx*4]` happily reads w
 
 A neat trick checks **both ends of a range with one unsigned comparison**. To test `3 ≤ score ≤ 18`, subtract the lower bound, then test unsigned:
 
-```nasm
-sub   eax, 3            ; eax = score - 3
+```gas
+sub   eax, 3            # eax = score - 3
 cmp   eax, 18 - 3
-ja    .bad_score        ; unsigned "above"
+ja    .L_bad_score      # unsigned "above"
 ```
 
 If `score` was below 3, then `score - 3` is negative, which as an unsigned number is huge (Chapter 3), so `ja` catches it too.
@@ -132,27 +132,34 @@ File: [`projects/ose-character-manager/ch07-abilities/abilities.asm`](../../proj
 
 The program stores the six scores as a byte array, and uses a **lookup table** instead of the Chapter 5 chain of comparisons. The table holds one entry for each possible score, 3 through 18, saying which message to show:
 
-```nasm
-scores:   db 10, 12, 14, 9, 15, 11                      ; STR INT WIS DEX CON CHA
-names:    db "STR ", "INT ", "WIS ", "DEX ", "CON ", "CHA "   ; 4 bytes each
+```gas
+scores: .byte 10, 12, 14, 9, 15, 11                     # STR INT WIS DEX CON CHA
+names:  .ascii "STR "
+        .ascii "INT "
+        .ascii "WIS "
+        .ascii "DEX "
+        .ascii "CON "
+        .ascii "CHA "                                         # 4 bytes each
 
 modifier_index:
-    times 6 db 0                            ; scores 3..8   -> text 0
-    times 4 db 1                            ; scores 9..12  -> text 1
-    times 6 db 2                            ; scores 13..18 -> text 2
-modifier_text: db "-1", " 0", "+1"          ; 2 bytes each
+    .fill 6, 1, 0                           # scores 3..8   -> text 0
+    .fill 4, 1, 1                           # scores 9..12  -> text 1
+    .fill 6, 1, 2                           # scores 13..18 -> text 2
+modifier_text: .ascii "-1"
+               .ascii " 0"
+               .ascii "+1"                  # 2 bytes each
 ```
 
 For each ability the loop does: load the score, convert to a table index (`score - 3`), bounds-check, look up which text, and print `name`, `modifier `, `text`, newline:
 
-```nasm
-    movzx eax, byte [scores + r12]          ; eax = scores[i]
-    sub   eax, MIN_SCORE                    ; table index
-    cmp   eax, MAX_SCORE - MIN_SCORE
-    ja    .bad_score                        ; one unsigned compare checks both ends
-    movzx r13d, byte [modifier_index + rax] ; 0, 1, or 2
-    lea   r14, [modifier_text + r13*2]      ; address of that 2-byte text
-    lea   r15, [names + r12*4]              ; address of this ability's name
+```gas
+    movzx eax, byte ptr [scores + r12]      # eax = scores[i]
+    sub   eax, offset MIN_SCORE             # table index
+    cmp   eax, MAX_SCORE - MIN_SCORE   # CHECK-EXPR
+    ja    .L_bad_score                      # one unsigned compare checks both ends
+    movzx r13d, byte ptr [modifier_index + rax] # 0, 1, or 2
+    lea   r14, [modifier_text + r13*2]      # address of that 2-byte text
+    lea   r15, [names + r12*4]              # address of this ability's name
 ```
 
 ```console
@@ -215,9 +222,9 @@ Read Intel SDM Vol. 1, §3.7.5 *Specifying an Offset*. List the four components 
 
 and Rust's compiled `a[i]` shows the check itself (`rustc -O`, Intel syntax):
 
-```nasm
-get:    cmp   rdx, rsi                  ; is i inside the length?
-        jae   .LBB0_2                   ; no: jump to the panic code
+```gas
+get:    cmp   rdx, rsi                  # is i inside the length?
+        jae   .Lget_LBB0_2              # no: jump to the panic code
         mov   eax, dword ptr [rdi + 4*rdx]
         ret
 ```

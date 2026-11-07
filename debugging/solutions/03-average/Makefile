@@ -4,7 +4,7 @@ fixed: fixed.o
 	ld -o fixed fixed.o
 
 fixed.o: fixed.asm
-	nasm -f elf64 -g -F dwarf -o fixed.o fixed.asm
+	llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o fixed.o fixed.asm
 
 run: fixed
 	./fixed

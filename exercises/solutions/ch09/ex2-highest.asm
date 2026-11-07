@@ -1,26 +1,27 @@
-; Exercise 2: highest(rdi = array of bytes, rsi = count) -> eax = largest element
-default rel
-global _start
-section .data
-scores: db 10, 12, 14, 9, 15, 11
-section .text
+# Exercise 2: highest(rdi = array of bytes, rsi = count) -> eax = largest element
+.intel_syntax noprefix
+
+.globl _start
+.data
+scores: .byte 10, 12, 14, 9, 15, 11
+.text
 highest:
     xor   eax, eax
     xor   ecx, ecx
-.next:
-    movzx edx, byte [rdi + rcx]
+.Lhighest_next:
+    movzx edx, byte ptr [rdi + rcx]
     cmp   edx, eax
-    jbe   .skip
+    jbe   .Lhighest_skip
     mov   eax, edx
-.skip:
+.Lhighest_skip:
     inc   ecx
     cmp   rcx, rsi
-    jb    .next
+    jb    .Lhighest_next
     ret
 _start:
-    mov   rdi, scores
+    mov   rdi, offset scores
     mov   esi, 6
     call  highest
-    mov   edi, eax              ; 15
+    mov   edi, eax              # 15
     mov   eax, 60
     syscall

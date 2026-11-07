@@ -1,33 +1,34 @@
-; upper.asm - convert ASCII lowercase letters to uppercase, in place.
-; 'a'..'z' are 97..122 and 'A'..'Z' are 65..90: they differ by 32.
-; Build: make    Run: ./upper
-default rel
-global _start
+# upper.asm - convert ASCII lowercase letters to uppercase, in place.
+# 'a'..'z' are 97..122 and 'A'..'Z' are 65..90: they differ by 32.
+# Build: make    Run: ./upper
+.intel_syntax noprefix
 
-section .data
-text:   db "Brannoc Thistledown, level 1", 10
-text_len: equ $ - text                  ; the writable .data section lets us modify it
+.globl _start
 
-section .text
+.data
+text:   .ascii "Brannoc Thistledown, level 1\n"
+.equ text_len, . - text                 # the writable .data section lets us modify it
+
+.text
 _start:
-    xor   ecx, ecx                      ; index
-.next:
-    movzx eax, byte [text + rcx]
+    xor   ecx, ecx                      # index
+.L_start_next:
+    movzx eax, byte ptr [text + rcx]
     mov   edx, eax
-    sub   edx, 'a'                      ; 0..25 if the byte was a lowercase letter
+    sub   edx, 'a'                      # 0..25 if the byte was a lowercase letter
     cmp   edx, 'z' - 'a'
-    ja    .skip                         ; unsigned compare: also rejects bytes below 'a'
-    sub   eax, 32                       ; 'b' (98) -> 'B' (66)
+    ja    .L_start_skip                 # unsigned compare: also rejects bytes below 'a'
+    sub   eax, 32                       # 'b' (98) -> 'B' (66)
     mov   [text + rcx], al
-.skip:
+.L_start_skip:
     inc   ecx
-    cmp   ecx, text_len
-    jb    .next
+    cmp   ecx, offset text_len
+    jb    .L_start_next
 
     mov   eax, 1
     mov   edi, 1
-    mov   rsi, text
-    mov   edx, text_len
+    mov   rsi, offset text
+    mov   edx, offset text_len
     syscall
 
     mov   eax, 60

@@ -7,7 +7,7 @@ all: $(PROGS)
 	ld -o $@ $<
 
 %.o: %.asm $(LIB)/io.inc $(LIB)/heap.inc $(LIB)/heap_functions.inc
-	nasm -f elf64 -g -F dwarf -I $(LIB)/ -o $@ $<
+	llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I $(LIB)/ -o $@ $<
 
 clean:
 	rm -f $(PROGS) $(PROGS:%=%.o)

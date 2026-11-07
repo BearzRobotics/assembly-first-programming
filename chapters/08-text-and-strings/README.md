@@ -34,9 +34,10 @@ Something to keep straight: the *number* 5 and the *character* `'5'` (the number
 
 A **string** is a sequence of characters in memory. Memory does not mark where a string ends, so a program needs a convention. File: [`strings.asm`](strings.asm) shows two.
 
-```nasm
-zstr:   db "Brannoc", 0         ; zero-terminated: the text, then a 0 byte
-pstr:   db 7, "Brannoc"         ; length-prefixed: a length byte, then the text
+```gas
+zstr:   .asciz "Brannoc"        # zero-terminated: the text, then a 0 byte
+pstr:   .byte 7
+        .ascii "Brannoc"        # length-prefixed: a length byte, then the text
 ```
 
 In GDB (`x/8xb`) the two look like this:
@@ -62,15 +63,15 @@ In `strings.asm` the first string is measured with a scanning loop and the secon
 
 File: [`upper.asm`](upper.asm). Converting to uppercase is arithmetic on ASCII codes: if a byte is between `'a'` and `'z'`, subtract 32. The test uses the unsigned-compare trick from Chapter 7, so one comparison checks both ends of the range:
 
-```nasm
-    movzx eax, byte [text + rcx]
+```gas
+    movzx eax, byte ptr [text + rcx]
     mov   edx, eax
-    sub   edx, 'a'                  ; 0..25 if the byte was a lowercase letter
+    sub   edx, 'a'                  # 0..25 if the byte was a lowercase letter
     cmp   edx, 'z' - 'a'
-    ja    .skip                     ; below 'a' wraps to a huge number, so it is skipped too
+    ja    .L_start_skip             # below 'a' wraps to a huge number, so it is skipped too
     sub   eax, 32
     mov   [text + rcx], al
-.skip:
+.L_start_skip:
 ```
 
 ```console
@@ -97,13 +98,13 @@ So `ï` (U+00EF) is two bytes, `0xC3 0xAF`. You can check: `printf 'ï' | od -An
 
 Every byte after the first in a multi-byte character begins with the bits `10`, called a **continuation byte**. That makes it possible to count *characters* by counting the bytes that are **not** continuation bytes. File: [`utf8.asm`](utf8.asm).
 
-```nasm
-    movzx eax, byte [text + rcx]
-    and   eax, 0xC0                 ; keep the top two bits
-    cmp   eax, 0x80                 ; 10xxxxxx ?
-    je    .continuation             ; yes: not the start of a character
+```gas
+    movzx eax, byte ptr [text + rcx]
+    and   eax, 0xC0                 # keep the top two bits
+    cmp   eax, 0x80                 # 10xxxxxx ?
+    je    .L_start_continuation     # yes: not the start of a character
     inc   edi
-.continuation:
+.L_start_continuation:
 ```
 
 For `"naïve café €5"` the program exits with 13 (the characters), and `p $ebx` in GDB shows 17 (the bytes). Python agrees: `len(s)` = 13 and `len(s.encode())` = 17.
@@ -122,17 +123,17 @@ The sheet needs to print scores such as 10 and 15, and `write` only prints bytes
 
 The remainders come out **last digit first**. So the program fills a buffer from its *end* backwards, then prints from wherever it stopped. File: [`itoa.asm`](itoa.asm) ("integer to ASCII"):
 
-```nasm
-    mov   rdi, buf_end
+```gas
+    mov   rdi, offset buf_end
     mov   ecx, 10
-.digit:
-    xor   edx, edx                  ; div divides edx:eax (Chapter 4)
-    div   ecx                       ; eax = eax / 10, edx = remainder (the digit)
-    add   dl, '0'                   ; digit value -> character
+.L_start_digit:
+    xor   edx, edx                  # div divides edx:eax (Chapter 4)
+    div   ecx                       # eax = eax / 10, edx = remainder (the digit)
+    add   dl, '0'                   # digit value -> character
     dec   rdi
     mov   [rdi], dl
     test  eax, eax
-    jnz   .digit                    ; until the quotient is 0
+    jnz   .L_start_digit            # until the quotient is 0
 ```
 
 The loop tests *after* the first pass (a do-while), so the number 0 still produces the digit `0`. The length printed is `buf_end - rdi`.
@@ -156,13 +157,13 @@ File: [`projects/ose-character-manager/ch08-sheet/sheet.asm`](../../projects/ose
 
 Checkpoint A typed the whole sheet as text. Now the name, class, level and six scores are stored as data, and the program builds the text:
 
-```nasm
-name:       db name_end - name_text     ; length-prefixed
-name_text:  db "Brannoc Thistledown"
+```gas
+name:   .byte name_end - name_text      # length-prefixed
+name_text: .ascii "Brannoc Thistledown"
 name_end:
-class:      db "Fighter", 0             ; zero-terminated
-level:      db 1
-scores:     db 10, 12, 14, 9, 15, 11
+class:  .asciz "Fighter"                # zero-terminated
+level:  .byte 1
+scores: .byte 10, 12, 14, 9, 15, 11
 ```
 
 The name is stored length-prefixed and the class zero-terminated on purpose, so both appear in one program. The code to print a number, a zero-terminated string, and a block of bytes repeats many times, so it is wrapped in three **macros**: `print`, `print_num`, and `print_z`. Macros are pasted in by the assembler; they are still *not* functions (Chapter 9 turns them into real ones and removes this repetition). The macro `print_z` needs jump labels that don't collide when it is pasted several times, so it uses **macro-local labels** (`%%scan`, `%%found`): NASM renames each copy ([NASM 5.6.2, Macro-Local Labels](https://www.nasm.us/doc/nasm05.html#section-5.6.2)).

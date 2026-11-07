@@ -1,9 +1,11 @@
-; rel_no.asm - the SAME instruction, assembled WITHOUT "default rel": the data is reached by absolute address.
-; NASM 3 warns about this ("implicit DEFAULT ABS is deprecated"): that is why every file in this book starts
-; with "default rel". Compare with rel_yes.asm:  make rel
-global f
-section .data
-x: dd 5
-section .text
-f:  mov   eax, [x]
-    ret
+# rel_no.asm - the SAME instruction, written as [x]: the data is reached by an absolute address.
+# Programs in this book use [rip + x] for variables (position-independent, like compiler output).
+# Compare with rel_yes.asm:  make rel
+.intel_syntax noprefix
+
+.globl f
+.data
+x:      .long 5
+.text
+f:      mov   eax, [x]
+        ret
