@@ -149,6 +149,14 @@ $ sudo apt install llvm make binutils gdb lldb gcc clang strace ltrace git qemu-
 
 I checked that every package name in these commands exists on Ubuntu 26.04 (with a simulated install, `apt-get -s install ...`). On a different distribution the names, and the versions you get, may differ. From the repository root, `make check-tools` reports what is present.
 
+**Getting the book's files.** The repository holds every program, test, and solution:
+
+```console
+$ git clone https://github.com/BearzRobotics/assembly-first-programming.git
+$ cd assembly-first-programming
+$ make check-tools
+```
+
 ## A.5 Tested versions
 
 The book's examples and every captured output were produced on:

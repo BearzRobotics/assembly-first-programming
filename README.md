@@ -6,6 +6,13 @@ A beginner-oriented introduction to programming through x86-64 Linux assembly (L
 - [outline.md](outline.md) — book outline
 - [decisions.md](decisions.md) — resolved open questions
 
+## Getting it
+
+```console
+$ git clone https://github.com/BearzRobotics/assembly-first-programming.git
+$ cd assembly-first-programming
+```
+
 ## Layout
 
 | Directory | Contents |
