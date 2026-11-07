@@ -217,3 +217,13 @@ Zig ArrayList(u32) capacity as we append 1..=70: 0 -> 33 (at len 1) -> 83 (at le
    writev(2, [{iov_base="== done\n", iov_len=8}], 1) = 8
 error(DebugAllocator): memory address 0x76ab31b20000 leaked:
 DebugAllocator.deinit() reported: leak
+
+######## ch15: how do other languages offer these structures?
+C STAILQ (sys/queue.h), front to back: 10 20 30   (sizeof(struct item) = 16: the link is a field of the item)
+Rust, 20000 inserts at the front: Vec::insert(0) 10.358118ms (len 20000), VecDeque::push_front 74.309µs (len 20000), LinkedList::push_front 524.131µs (len 20000)
+Rust VecDeque after 8 pushes, 2 pops, 1 push: [3, 4, 5, 6, 7, 8, 9]  (as two slices: ([3, 4, 5, 6, 7, 8], [9]))
+Zig ArrayList as a stack: pushed 1,2,3, popped 3 2 1
+Zig DoublyLinkedList (no allocation: nodes are fields of the items), front to back: 20 10 30   (node size 16 bytes)
+Python, remove from the front of 100000 items:  list.pop(0) 0.631 s   deque.popleft() 0.005 s
+Python, insert 20000 items at the front:   list.insert(0, x) 0.043 s   deque.appendleft(x) 0.001 s
+Python list as a stack: append 1,2,3 then pop -> 3 2 1

@@ -1,4 +1,4 @@
-# Exercise 4: vec_functions.inc with ONE change, in vec_insert: the backward copy moves 4 bytes at a time (rep movsd)
+# Exercise 3: vec_functions.inc with ONE change, in vec_insert: the backward copy moves 4 bytes at a time (rep movsd)
 # instead of 1 byte at a time (rep movsb). This is only correct if the element size is a multiple of 4
 # (true for the 4-byte numbers and the 52-byte characters used in this book). To try it: put this file in a
 # directory by itself as vec_functions.inc, together with copies of the other lib files, and build with -I there.

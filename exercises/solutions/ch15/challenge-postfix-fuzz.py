@@ -1,4 +1,4 @@
-# ex3-postfix-fuzz.py - N random expressions: mostly valid postfix, some broken in assorted ways.
+# challenge-postfix-fuzz.py - N random expressions: mostly valid postfix, some broken in assorted ways.
 import random, sys
 rnd = random.Random(3)
 for _ in range(int(sys.argv[1])):

@@ -1,4 +1,4 @@
-# model_ring.py - an independent model of ring.asm, using Python's collections.deque.
+# model.py - an independent model of the six-slot ring (fixed.asm), using Python's collections.deque with capacity 6.
 import sys
 from collections import deque
 q = deque()

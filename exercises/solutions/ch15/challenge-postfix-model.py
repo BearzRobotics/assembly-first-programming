@@ -1,4 +1,4 @@
-# ex3-postfix-model.py - independent model of ex3-postfix.asm.
+# challenge-postfix-model.py - independent model of challenge-postfix.asm.
 import sys
 M = 2**32
 def ev(line):

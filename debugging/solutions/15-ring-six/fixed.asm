@@ -1,4 +1,4 @@
-# Exercise 2 (a): ring.asm with SLOTS = 6 and the AND trick left in. THIS IS BROKEN ON PURPOSE: run the fuzz test.
+# fixed.asm - broken.asm with the wrap-around done by comparison instead of AND (works for any number of slots).
 # ring.asm - a QUEUE (first in, first out) in a fixed-size RING BUFFER.
 # Eight slots. `head` is the index of the oldest item; `count` is how many are stored. New items go at
 # (head + count) mod 8; the oldest comes out at head. Because 8 is a power of two, "mod 8" is just AND 7:
@@ -10,7 +10,7 @@
 .globl _start
 .include "io.inc"
 
-.equ SLOTS, 6                       # NOT a power of two: the AND trick below no longer works
+.equ SLOTS, 6                       # any size works now: wrapping is done with a comparison
 
 .data
 defstr m_enq, "enqueued "
@@ -36,7 +36,10 @@ enqueue:
     cmp   eax, offset SLOTS
     jae   .Lenqueue_full
     add   eax, [rip + head]
-    and   eax, offset SLOTS - 1     # (head + count) mod SLOTS
+    cmp   eax, offset SLOTS
+    jb    .Lenqueue_in_range
+    sub   eax, offset SLOTS        # (head + count) mod SLOTS: head < SLOTS and count < SLOTS, so one subtraction is enough
+.Lenqueue_in_range:
     mov   [slots + rax*4], edi
     inc   dword ptr [rip + count]
     mov   eax, 1
@@ -52,7 +55,10 @@ dequeue:
     mov   eax, [rip + head]
     mov   edx, [slots + rax*4]
     inc   eax
-    and   eax, offset SLOTS - 1     # the head moves on, wrapping around
+    cmp   eax, offset SLOTS
+    jb    .Ldequeue_head_ok
+    xor   eax, eax                  # the head moves on, wrapping around
+.Ldequeue_head_ok:
     mov   [rip + head], eax
     dec   dword ptr [rip + count]
     mov   eax, 1
@@ -74,7 +80,10 @@ print_queue:
     say   m_space
     mov   eax, ebx
     add   eax, [rip + head]
-    and   eax, offset SLOTS - 1
+    cmp   eax, offset SLOTS
+    jb    .Lprint_queue_p_ok
+    sub   eax, offset SLOTS
+.Lprint_queue_p_ok:
     mov   edi, [slots + rax*4]
     call  write_num
     inc   ebx

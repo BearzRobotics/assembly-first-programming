@@ -1,16 +1,15 @@
-# Exercise 2 (b): ring.asm with SLOTS = 6; wrap-around by 'if index >= SLOTS then subtract SLOTS'.
-# ring.asm - a QUEUE (first in, first out) in a fixed-size RING BUFFER.
-# Eight slots. `head` is the index of the oldest item; `count` is how many are stored. New items go at
-# (head + count) mod 8; the oldest comes out at head. Because 8 is a power of two, "mod 8" is just AND 7:
-# the indexes wrap around from the last slot to the first, which is why the buffer is a RING and no item
-# ever has to move. Commands, one per line:   e N  (enqueue N)    d  (dequeue)    p  (print, oldest first)
-# Build: make    Run: printf 'e 5\ne 6\nd\np\n' | ./ring
+# broken.asm - a QUEUE (first in, first out) in a fixed-size RING BUFFER, now with six slots.
+# Six slots. `head` is the index of the oldest item; `count` is how many are stored. New items go at
+# (head + count) mod SLOTS; the oldest comes out at head. The indexes wrap around from the last slot to the
+# first, which is why the buffer is a RING and no item ever has to move. Commands, one per line:
+#   e N  (enqueue N)    d  (dequeue)    p  (print, oldest first)
+# Build: make    Run: printf 'e 5\ne 6\nd\np\n' | ./broken
 .intel_syntax noprefix
 
 .globl _start
 .include "io.inc"
 
-.equ SLOTS, 6                       # any size works now: wrapping is done with a comparison
+.equ SLOTS, 6
 
 .data
 defstr m_enq, "enqueued "
@@ -36,10 +35,7 @@ enqueue:
     cmp   eax, offset SLOTS
     jae   .Lenqueue_full
     add   eax, [rip + head]
-    cmp   eax, offset SLOTS
-    jb    .Lenqueue_in_range
-    sub   eax, offset SLOTS        # (head + count) mod SLOTS: head < SLOTS and count < SLOTS, so one subtraction is enough
-.Lenqueue_in_range:
+    and   eax, offset SLOTS - 1     # (head + count) mod SLOTS
     mov   [slots + rax*4], edi
     inc   dword ptr [rip + count]
     mov   eax, 1
@@ -55,10 +51,7 @@ dequeue:
     mov   eax, [rip + head]
     mov   edx, [slots + rax*4]
     inc   eax
-    cmp   eax, offset SLOTS
-    jb    .Ldequeue_head_ok
-    xor   eax, eax                  # the head moves on, wrapping around
-.Ldequeue_head_ok:
+    and   eax, offset SLOTS - 1     # the head moves on, wrapping around
     mov   [rip + head], eax
     dec   dword ptr [rip + count]
     mov   eax, 1
@@ -80,10 +73,7 @@ print_queue:
     say   m_space
     mov   eax, ebx
     add   eax, [rip + head]
-    cmp   eax, offset SLOTS
-    jb    .Lprint_queue_p_ok
-    sub   eax, offset SLOTS
-.Lprint_queue_p_ok:
+    and   eax, offset SLOTS - 1
     mov   edi, [slots + rax*4]
     call  write_num
     inc   ebx

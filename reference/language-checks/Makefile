@@ -10,8 +10,8 @@ OUT := out
 RUSTC := rustc --edition 2024
 ASM := -S -masm=intel -fno-asynchronous-unwind-tables
 
-.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14
-all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14
+.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15
+all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15
 
 # ---- Chapter 1: an interpreter is itself a machine-code program
 ch01:
@@ -150,3 +150,11 @@ ch14: | out
 > @zig build-exe ch14_alloc.zig -femit-bin=out/ch14_zig 2>&1 | head -3; out/ch14_zig 2>&1
 > @zig build-exe ch14_pagealloc.zig -femit-bin=out/ch14_page 2>&1 | head -3; echo "--- Zig page_allocator: alloc 100 bytes, then free:"; strace -e trace=mmap,munmap,write,writev -o out/ch14z.st out/ch14_page >/dev/null 2>&1; awk '/== alloc/,0' out/ch14z.st | grep -E '^(writev|mmap|munmap)' | cut -c1-100 | sed 's/^/   /'
 > @zig build-exe ch14_leak.zig -femit-bin=out/ch14_leak 2>&1 | head -3; out/ch14_leak 2>&1 | grep -E 'leaked|reported' | cut -c1-60
+
+# ---- Chapter 15: stacks, queues, dynamic arrays, and linked lists in four languages
+ch15: | out
+> @echo "######## ch15: how do other languages offer these structures?"
+> @gcc -O0 -o out/ch15_c ch15_queue.c && out/ch15_c
+> @$(RUSTC) -O -o out/ch15_rs ch15_structures.rs 2>&1 | grep -E '^error' | head -2; out/ch15_rs
+> @zig build-exe ch15_structures.zig -femit-bin=out/ch15_zig 2>&1 | head -3; out/ch15_zig 2>&1
+> @python3 -I ch15_structures.py

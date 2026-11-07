@@ -1,11 +1,11 @@
-# Exercise 3: a POSTFIX (reverse Polish) calculator, with a stack. Tokens are separated by spaces:
+# Independent challenge: a POSTFIX (reverse Polish) calculator, with a stack. Tokens are separated by spaces:
 #     numbers push themselves; + - * pop two numbers b, a (b is on top), compute a OP b, and push the result.
 #     "3 4 + 2 *" means (3 + 4) * 2 = 14. No parentheses and no precedence rules are needed: the order of
 #     the tokens says everything, which is why calculators and virtual machines like this form.
 # One line in, one line out. Numbers are unsigned 32-bit. Errors stop the line:
 #   "stack underflow" (an operator with fewer than two numbers), "bad token", "negative result" (a - b with a < b),
 #   "overflow" (a result above 4294967295), "empty expression", "too many values" (more than one value left).
-# Build: llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../../../projects/ose-character-manager/lib/ ex3-postfix.asm -o x.o && ld -o x x.o
+# Build: llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../../../projects/ose-character-manager/lib/ challenge-postfix.asm -o x.o && ld -o x x.o
 .intel_syntax noprefix
 
 .globl _start
