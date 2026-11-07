@@ -340,7 +340,7 @@ The book has five parts, 26 chapters, and appendices. This is the whole route; d
 | 13 | Algorithms and Complexity | searching, sorting basics, correctness, and cost |
 | 14 | Dynamic Memory | allocating memory, ownership, lifetime, and growing storage |
 | 15 | Data Structures | stack, queue, dynamic array, and linked list; **checkpoint D** |
-| 16 | Files and Persistence | file descriptors, partial reads and writes, a documented save format |
+| 16 | Files and Persistence | file descriptors, partial reads and writes, a documented text save format, safe saving (write, flush, rename), and loading a file defensively |
 
 ### Part IV — Seeing and Fixing What Happens
 
