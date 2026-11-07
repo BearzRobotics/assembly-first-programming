@@ -5,8 +5,15 @@
 ose-character \- manage a small party of tabletop role-playing characters
 .SH SYNOPSIS
 .B character
+.RI [ FILE ]
+.br
+.B character
+.B \-\-help
+|
+.B \-\-version
 .br
 .B character_debug
+.RI [ FILE ]
 .SH DESCRIPTION
 .B character
 is the running project of the book
@@ -30,6 +37,25 @@ Input is checked before anything is changed.
 A bad number, an unknown choice, or a name that is empty, longer than 32 characters, or not plain ASCII
 produces a message and changes nothing.
 End of input at any prompt cancels that command.
+.SH OPTIONS
+.TP
+.I FILE
+A save file to load before the first prompt (see FILES). The whole file is checked first.
+If it cannot be read or is rejected, the reason is printed, the program says
+.B character: cannot start with FILE
+on standard error and exits with status 1; the menu is never shown.
+.TP
+.BR \-h ", " \-\-help
+Print the usage and a short description on standard output and exit with status 0.
+.TP
+.BR \-V ", " \-\-version
+Print the version on standard output and exit with status 0.
+.TP
+.B \-\-
+End of options: the next argument is a file name even if it begins with a dash.
+.PP
+Any other argument that begins with a dash is an unknown option, and a second file name is too many arguments:
+the program prints the problem and the usage on standard error and exits with status 2.
 .SH MENU
 Each line of input starts with one of these keys; only the first character is used.
 .TP
@@ -160,14 +186,31 @@ so a failure during a save leaves the old file as it was.
 Normal exit, including end of input.
 .TP
 .B 1
-The party could not be allocated at start-up.
+The program cannot continue: the party could not be allocated at start-up, the
+.I FILE
+argument could not be loaded, or standard output cannot be written (a full disk, a closed descriptor).
+.TP
+.B 2
+The command line is wrong: an unknown option or too many arguments.
 .TP
 .B 70
 Only in the debug build
 .RB ( character_debug ):
 an internal check found the party's data inconsistent. The message begins
 .BR "INVARIANT VIOLATED" .
+.PP
+A program whose reader goes away (for example
+.BR "character | head -c 1" )
+is ended by the signal SIGPIPE (shell status 141) before it can report anything.
 .SH DIAGNOSTICS
+.TP
+.B character: cannot write output
+Standard output could not be written. Printed on standard error; the status is 1.
+.TP
+.B character: unknown option OPTION
+.TQ
+.B character: too many arguments
+Printed on standard error, followed by the usage; the status is 2.
 .TP
 .B Could not load that file. Nothing was changed. Line N: REASON
 The file broke a rule of the format; N is the line number and REASON says which rule.
@@ -191,10 +234,11 @@ printf 's\enparty.ini\enr\enPip Underbough\enl\enparty.ini\en8\enq\en' | ./chara
 A save is flushed to disk, but the directory entry for the renamed file is not;
 after a power failure the previous save may reappear.
 Names are limited to plain ASCII.
+A read error on standard input is treated like the end of input: the program says goodbye and exits with status 0.
 .SH SEE ALSO
 .BR strace (1),
 .BR lldb (1),
 .BR rename (2),
 .BR fsync (2)
 .PP
-The book chapters 15 to 17 describe the data structures, the file format, and the debug build.
+The book chapters 15 to 17 and 21 describe the data structures, the file format, and the debug build.

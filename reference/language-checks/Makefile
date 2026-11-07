@@ -10,8 +10,8 @@ OUT := out
 RUSTC := rustc --edition 2024
 ASM := -S -masm=intel -fno-asynchronous-unwind-tables
 
-.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17 ch18 ch20
-all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17 ch18 ch20
+.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17 ch18 ch20 ch21
+all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17 ch18 ch20 ch21
 
 # ---- Chapter 1: an interpreter is itself a machine-code program
 ch01:
@@ -191,3 +191,9 @@ ch20: | out
 > @echo "--- Rust (extern \"C\" block, #[repr(C)] struct):"; $(RUSTC) -C opt-level=2 -C link-arg=$(OUT)/mathlib.o -o $(OUT)/ch20_rs ch20_call.rs && $(OUT)/ch20_rs | sed 's/^/   /'
 > @echo "--- Zig (extern fn, extern struct):"; zig build-exe ch20_call.zig $(OUT)/mathlib.o -lc -femit-bin=$(OUT)/ch20_zig && $(OUT)/ch20_zig 2>&1 | sed 's/^/   /'
 > @echo "--- Python (ctypes; the declarations are the contract):"; clang -shared -o $(OUT)/libmath.so $(OUT)/mathlib.o && python3 -I ch20_call.py $(OUT)/libmath.so | sed 's/^/   /'
+
+# ---- Chapter 21: what does each language do when standard output cannot be written?
+ch21: | out
+> @echo "######## ch21: what do the languages do when printing fails (/dev/full) or the reader goes away (| head -c 0)?"
+> @gcc -o $(OUT)/w_c ch21_write.c && $(RUSTC) -o $(OUT)/w_rs ch21_write.rs && zig build-exe ch21_write.zig -femit-bin=$(OUT)/w_zig 2>&1 | head -3
+> @for p in "$(OUT)/w_c" "$(OUT)/w_rs" "$(OUT)/w_zig" "python3 -I ch21_write.py"; do $$p > /dev/full 2>/dev/null; full=$$?; bash -c "for i in 1 2 3; do $$p; done 2>/dev/null | head -c 0; exit \$${PIPESTATUS[0]}"; pipe=$$?; printf '   %-28s /dev/full: status %-4s reader gone: status %s\n' "$$p" "$$full" "$$pipe"; done

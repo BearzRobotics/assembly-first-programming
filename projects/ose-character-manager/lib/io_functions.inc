@@ -12,12 +12,29 @@
 
 # write_buf(rdi = address, rsi = length) -> rax = bytes written, or -errno
 write_buf:
+.ifdef CHECKED_OUTPUT
+    # The finished program (Chapter 21) must not lose output silently. This version writes EVERYTHING (write_all loops over
+    # partial writes) and, if the write fails, calls output_failed, which the including program defines and which never
+    # returns. It needs file.inc (for write_all). Assemble with  --defsym CHECKED_OUTPUT=1.
+    push  rbx
+    mov   rbx, rsi                  # the length: the result of write_buf is the number of bytes written
+    mov   rdx, rsi
+    mov   rsi, rdi
+    mov   edi, 1
+    call  write_all
+    test  rax, rax
+    jnz   output_failed
+    mov   rax, rbx
+    pop   rbx
+    ret
+.else
     mov   rdx, rsi
     mov   rsi, rdi
     mov   edi, 1
     mov   eax, 1
     syscall
     ret
+.endif
 
 # strlen(rdi = zero-terminated string) -> rax = length
 strlen:

@@ -9,12 +9,12 @@ The running project of *Assembly-First Programming*: a small command-line progra
 You need `llvm-mc` (package `llvm`), the GNU linker `ld` (package `binutils`), and `make`. Each stage of the project is a directory, and each directory builds with `make`:
 
 ```console
-$ cd ch17-invariants
+$ cd ch21-final
 $ make
-$ ./character
+$ ./character            # or: ./character party.ini     ./character --help
 ```
 
-`make test` runs that stage's tests (some also need `python3`, `strace`, and `lldb`). The finished program of Chapter 17 is in `ch17-invariants/`; it builds three programs: `character` (the program), `character_debug` (the same program with invariant checks), and `character_corrupt` (the debug build with a deliberately planted bug, used only to test the checks).
+`make test` runs that stage's tests (some also need `python3`, `strace`, and `lldb`). The finished program is in `ch21-final/`; it builds `character` (the program), `character_debug` (the same program with invariant checks), and two test-only builds, each with a deliberately planted bug that a check must catch: `character_corrupt` (a bad level) and `character_leak` (a forgotten free). `make test` there also runs the **audit** (below).
 
 The user manual is a manual page. Read it without installing anything:
 
@@ -37,6 +37,7 @@ $ man -l docs/ose-character.1
 | `ch16-persistence` | 16 | save and load, in a documented text format |
 | `ch17-invariants` | 17 | a debug build that checks the party's invariants |
 | `ch19-linked` | 19 | the Chapter 12 program built from separate object files and linked |
+| `ch21-final` | 21 | the finished program: command line (`FILE`, `--help`, `--version`), checked output, one current header, and an audit |
 
 ## How it is built
 
@@ -49,9 +50,19 @@ $ man -l docs/ose-character.1
 | `vec.inc`, `vec_functions.inc` | the growable array |
 | `file.inc`, `file_functions.inc` | `open`, `write_all`, `read_all`, `file_load`, and the atomic `file_save` |
 
+And in the final stage, next to `character.asm`: `cli.inc` (options, usage, `die`, `output_failed`), `persist.inc` (`save_party`, `load_party`, and `load_path`, which the menu and the command line share), and `debugcheck.inc`.
+
 In the latest stage, the **party** is a `vec` of 52-byte records; the **current character** is an index into it, not an address, because the vec's storage can move when it grows; **removal** pushes a copy of the character onto a second vec used as a stack, which is what **undo** pops. Saving and loading are in `persist.inc`, driven by one table of the twelve keys that both the writer and the reader use. Everything follows the System V calling convention, so the functions can be called from C.
 
 Conventions: functions are documented by the comment above them (arguments, results, and which registers they change); labels beginning with `.L` are private to a file and carry the name of their function; text constants are made with `defstr`, which also defines a `_len` constant.
+
+## Exit statuses
+
+`0` normal end (quit or end of input); `1` cannot continue (no memory, the `FILE` argument unreadable or rejected, output that cannot be written); `2` wrong command line; `70` an invariant failed (debug build). A reader that goes away ends the program with SIGPIPE (shell status 141).
+
+## The audit
+
+`make test` in `ch21-final/` runs, besides the session tests of earlier chapters: `tests/check_cli.py` (options, statuses, `/dev/full`, a closed output, SIGPIPE), `tests/check_abi.py` (every library function keeps the callee-saved registers, using Chapter 20's `abi_check`), `tests/check_leaks.py` (with `strace`: every mapping unmapped and every file closed at exit), and `tests/fuzz_input.py` (hostile random sessions never crash or hang the debug build). Each check is shown to work against a control that is wrong on purpose.
 
 ## The save file
 
@@ -63,3 +74,5 @@ Plain text, INI-style, version 1. The specification is the comment at the top of
 - A save is flushed to disk, but the directory entry for the renamed file is not.
 - The rules are the book's simplified ones.
 - The program reads from standard input; it has no full-screen interface.
+- A read error on standard input is treated as the end of input (status 0).
+- The directory-entry limitation of a save, above, is not fixed: the audit lists it as a known risk.

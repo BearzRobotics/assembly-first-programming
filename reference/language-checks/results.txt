@@ -341,3 +341,9 @@ index.html main.js main.wasm sources.tar
    min_max = -7 .. 1000000000000
    sum_ints of three 2e9 values, declared correctly: 6000000000
    ... with the default restype (int):  1705032704
+
+######## ch21: what do the languages do when printing fails (/dev/full) or the reader goes away (| head -c 0)?
+   out/w_c                      /dev/full: status 0    reader gone: status 141
+   out/w_rs                     /dev/full: status 101  reader gone: status 101
+   out/w_zig                    /dev/full: status 1    reader gone: status 1
+   python3 -I ch21_write.py     /dev/full: status 120  reader gone: status 120

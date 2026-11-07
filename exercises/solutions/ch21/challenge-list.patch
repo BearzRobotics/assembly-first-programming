@@ -1,0 +1,65 @@
+--- a/cli.inc	2026-11-06 23:09:25.568663036 -0500
++++ b/cli.inc	2026-11-06 23:09:25.571963583 -0500
+@@ -28,6 +28,10 @@
+ s_version:  .asciz "--version"
+ s_V:        .asciz "-V"
+ s_dashdash: .asciz "--"
++s_list:     .asciz "--list"
++.bss
++list_only:  .skip 4                 # 1 if --list was given: print the party and exit
++.data
+ 
+ .text
+ 
+@@ -120,6 +124,11 @@
+     cmp   byte ptr [rdi + 1], 0
+     je    .Lparse_args_file         # a lone "-" is a file name, not an option
+     push  rdi
++    lea   rsi, [rip + s_list]
++    call  cstr_equal
++    test  eax, eax
++    jnz   .Lparse_args_list
++    mov   rdi, [rsp]
+     lea   rsi, [rip + s_help]
+     call  cstr_equal
+     test  eax, eax
+@@ -148,6 +157,11 @@
+     lea   rdi, [rip + e_unknown]    # anything else that starts with "-" is an unknown option
+     mov   rsi, [r13 + rbx*8]
+     call  usage_error               # does not return
++.Lparse_args_list:
++    pop   rdi
++    mov   dword ptr [rip + list_only], 1
++    inc   ebx
++    jmp   .Lparse_args_next
+ .Lparse_args_dashdash:
+     mov   r15d, 1
+     inc   ebx
+--- a/character.asm	2026-11-06 23:09:25.569067723 -0500
++++ b/character.asm	2026-11-06 23:09:25.571998669 -0500
+@@ -823,11 +823,11 @@
+     say   no_system_rng
+ .L_start_file:
+     test  r15, r15
+-    jz    .L_start_main_loop
++    jz    .L_start_after_load
+     mov   rdi, r15                  # a FILE on the command line: load it before the first prompt
+     call  load_path
+     test  eax, eax
+-    jnz   .L_start_main_loop
++    jnz   .L_start_after_load
+     lea   rdi, [rip + e_load]       # (load_path has already said why, on standard output)
+     call  err_z
+     mov   rdi, r15
+@@ -836,6 +836,11 @@
+     call  err_z
+     mov   edi, 1
+     call  die
++.L_start_after_load:
++    cmp   dword ptr [rip + list_only], 0
++    je    .L_start_main_loop
++    call  list_party                # --list: show the party and leave, without the menu
++    jmp   .L_start_quit
+ .L_start_main_loop:
+ .ifdef DEBUG
+     call  check_party               # a debug build: stop the moment any invariant is false

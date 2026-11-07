@@ -350,7 +350,7 @@ The book has five parts, 26 chapters, and appendices. This is the whole route; d
 | 18 | Documentation as a Programming Skill | manual pages, headers, the Intel manual, ABI documents, and the tools' own help: finding answers yourself, testing a doubtful manual by experiment, and writing documentation that stays true (a manual page for the OSE manager) |
 | 19 | Object Files, Linking, and Executables | ELF, symbols, relocations, and static versus dynamic linking |
 | 20 | C Foreign Function Interface and Compiler Output | calling C from assembly and assembly from C; reading what compilers produce; optional project on Windows |
-| 21 | Finish and Audit the OSE CLI | refactor, test, document, and ship; **checkpoint E** |
+| 21 | Finish and Audit the OSE CLI | audit (input, exit statuses, memory, conventions), refactor, document, and list the limits; **checkpoint E** |
 
 ### Part V — Beyond Linux (short capstone chapters)
 

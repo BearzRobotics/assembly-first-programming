@@ -115,10 +115,19 @@ $ llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g ex2-exit-42.asm -o ex.o && l
 | ch20 ex6 | [`ex6-max3.asm`](ch20/ex6-max3.asm) with [`ex6-max3.c`](ch20/ex6-max3.c): agrees with C on 100,000 random triples. The conditional is `cmovl` (signed less); `cmovb` (unsigned) would give wrong answers for negative numbers. |
 | ch20 ex7 | [`ex7-greet-exit-length.asm`](ch20/ex7-greet-exit-length.asm): `ExitProcess(ebx)`. Under Wine the exit statuses for `Zoe`, `Mira`, and empty input are 3, 4, and 0. |
 | ch20 challenge | [`challenge-sortnames.asm`](ch20/challenge-sortnames.asm): prints `Ann: 9`, `Bo: 12`, `Mira: 14`, `Zoe: 17`. The comparator is called by `qsort` with `rsp` 8 off a multiple of 16, and it makes a call (`strcmp`), so it needs one `push` for alignment. |
+| ch21 ex1 | `./character -- --help < /dev/null`: after `--`, `--help` is a file name. Standard output: `Could not read --help: No such file or directory.`; standard error: `character: cannot start with --help`; status 1. |
+| ch21 ex2 | At start `party` has length 4, capacity 4, element size 52. After adding a fifth character: length 5, capacity **8**, and the storage pointer is a **different** block (the vec asked the allocator for a bigger block, copied the records, and freed the old one). Pointers from `mem_alloc` end in `0x010` (the 16-byte header). |
+| ch21 ex3 | `callgraph.py --callers vec_free`: `_start` (at quit: frees `party` and `undo`), `load_path` (frees the old party and the old undo stack when a file is accepted, and the half-built `ps_vec` when it is rejected), `save_party` (frees `out_vec`, the text it built to write). |
+| ch21 ex4 | [`ex4-leak-rejected.patch`](ch21/ex4-leak-rejected.patch) removes the free of `ps_vec` on the rejected-file path. The first version of `check_leaks.py` did **not** catch it (it only loaded good and missing files); the current one does, in the session that loads `rejected.ini`. The comment in `persist.inc` that says the free is required: "On failure ps_vec holds a partly built party that the caller must vec_free". |
+| ch21 ex5 | The two lines "a full disk (/dev/full)" and "a closed standard output" of `check_cli.py` fail (status 0 instead of 1). Better than a human noticing because it fails the same way on every build, at once. |
+| ch21 ex6 | `FAIL  vec_get: callee-saved registers CHANGED, mask 1` (bit 0 = `rbx`). |
+| ch21 challenge | [`challenge-list.patch`](ch21/challenge-list.patch): `--list [FILE]` prints the party (option 8's text) and exits 0 without the menu; with no file it lists the four built-in characters; a missing file is status 1. (The patch still prints `Goodbye.` because it leaves through the quit path; `check_ch21.py` checks the list lines and the absence of the menu. Documenting the option in the manual page and `check_cli.py` is left to you.) |
 
 *Build note for ch12 files:* they include `io.inc` and `character.inc`: `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.
 
 *Build note for ch13 files:* the assembly ones include `io.inc` (and `character.inc` for ex3 and the challenge): `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`. `ex1-binary-trace.py` runs with `python3`.
+
+*Build note for ch21 files:* they are patches against `projects/ose-character-manager/ch21-final/` (`patch -p1 < FILE` inside a copy of that directory placed next to a copy of `lib/`). `python3 -I check_ch21.py` (in `exercises/solutions/ch21/`) applies and checks them.
 
 *Build note for ch20 files:* the assembly programs have a `main`, so link them with the C compiler: `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g FILE.asm -o x.o && clang -o x x.o`. `python3 -I check_ch20.py` (in `exercises/solutions/ch20/`) builds and checks all of them; ex7 needs `llvm-dlltool` (and Wine to run it).
 

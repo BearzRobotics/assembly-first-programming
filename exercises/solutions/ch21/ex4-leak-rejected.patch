@@ -1,0 +1,11 @@
+--- a/persist.inc	2026-11-06 23:09:25.569450780 -0500
++++ b/persist.inc	2026-11-06 23:09:25.584477345 -0500
+@@ -866,8 +866,6 @@
+     xor   eax, eax
+     jmp   .Lload_path_out
+ .Lload_path_rejected:
+-    mov   rdi, offset ps_vec
+-    call  vec_free
+     test  r13d, r13d
+     jz    .Lload_path_empty_file
+     say   load_fail_a
