@@ -239,7 +239,7 @@ Read it with Appendix C: the arguments arrive in `edi` and `esi` (the 1st and 2n
 | `clang -S -masm=intel -O2 file.c` | the same with Clang (both accept `-masm=intel`) |
 | `gcc -c -O2 file.c` then `objdump -d -M intel file.o` | the machine code the compiler actually made: `8d 04 37  lea eax,[rdi+rsi*1]` |
 
-Compiler output depends on the compiler version and flags (Chapter 20).
+Compiler output depends on the compiler version and flags (Chapter 20). Chapter 20 §20.10 compares the listings of a loop at `-O0` and `-O2` in gcc and clang, and shows AT&T syntax next to Intel. For a *listing* (bytes per source line) use `llvm-mc --show-encoding -output-asm-variant=1`; for a linker *map* use `-Wl,-Map=file.map` (§20.11).
 
 ## E.6 Tracing: `strace`, `ltrace`, and GDB's `catch syscall`
 

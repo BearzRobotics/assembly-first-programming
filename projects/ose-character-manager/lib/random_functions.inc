@@ -23,7 +23,7 @@ rng_state: .skip 8                  # the generator's 64-bit state; never 0
 # Reads of up to 256 bytes return in full once the kernel's pool is initialized (man 2 getrandom).
 rng_seed_system:
     mov   eax, 318                  # getrandom
-    mov   rdi, offset rng_state
+    lea   rdi, [rip + rng_state]    # lea with [rip + ...], not "offset": position-independent (Chapter 20 found this)
     mov   esi, 8
     xor   edx, edx                  # flags = 0
     syscall

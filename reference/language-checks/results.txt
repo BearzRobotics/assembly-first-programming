@@ -323,3 +323,21 @@ index.html main.js main.wasm sources.tar
 271:extern FILE *fopen (const char *__restrict __filename,
 296:extern FILE *fopen64 (const char *__restrict __filename,
 313:extern FILE *fopencookie (void *__restrict __magic_cookie,
+
+######## ch20: can other languages call the same assembly functions?
+--- Rust (extern "C" block, #[repr(C)] struct):
+   hello from Rust through libc
+   sum_ints = 81
+   clamp(25,3,18) = 18
+   min_max = -7 .. 1000000000000
+--- Zig (extern fn, extern struct):
+   hello from Zig through libc
+   sum_ints = 81
+   clamp(25,3,18) = 18
+   min_max = -7 .. 1000000000000
+--- Python (ctypes; the declarations are the contract):
+   sum_ints = 81
+   clamp(25,3,18) = 18
+   min_max = -7 .. 1000000000000
+   sum_ints of three 2e9 values, declared correctly: 6000000000
+   ... with the default restype (int):  1705032704

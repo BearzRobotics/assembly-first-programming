@@ -1,0 +1,7 @@
+; kernel32.def: the four kernel32.dll functions this program imports. llvm-dlltool turns this into an import library.
+LIBRARY kernel32.dll
+EXPORTS
+GetStdHandle
+ReadFile
+WriteFile
+ExitProcess

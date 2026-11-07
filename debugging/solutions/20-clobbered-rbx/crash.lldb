@@ -1,0 +1,4 @@
+run
+bt 2
+disassemble -c 2 -s $pc
+register read rbx

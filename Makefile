@@ -1,5 +1,5 @@
 CORE  := llvm-mc make ld lldb gdb gcc strace git objdump readelf nm llvm-objdump
-LATER := clang ltrace qemu-system-x86_64
+LATER := clang ltrace llvm-dlltool lld-link wine qemu-system-x86_64
 PDF   := google-chrome pdftotext
 LANGS := python3 rustc cargo zig
 

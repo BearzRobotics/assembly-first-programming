@@ -166,7 +166,7 @@ ASCII has no `é`, `€`, or `日`. **Unicode** assigns a number (a *code point*
 | U+0800 – U+FFFF | 3 | `1110xxxx 10xxxxxx 10xxxxxx` |
 | U+10000 – U+10FFFF | 4 | `11110xxx 10xxxxxx 10xxxxxx 10xxxxxx` |
 
-> **Look it up.** The definition is [RFC 3629, §3 *UTF-8 definition*](https://www.rfc-editor.org/rfc/rfc3629#section-3); the table above is its table. On your machine: `man 7 utf-8` and `man 7 unicode` ([utf-8(7)](https://man7.org/linux/man-pages/man7/utf-8.7.html), [unicode(7)](https://man7.org/linux/man-pages/man7/unicode.7.html)). Unicode itself is specified by the [Unicode Standard](https://www.unicode.org/versions/latest/).
+> **Look it up.** The definition is [RFC 3629, §3 *UTF-8 definition*](https://www.rfc-editor.org/rfc/rfc3629.html#section-3); the table above is its table. On your machine: `man 7 utf-8` and `man 7 unicode` ([utf-8(7)](https://man7.org/linux/man-pages/man7/utf-8.7.html), [unicode(7)](https://man7.org/linux/man-pages/man7/unicode.7.html)). Unicode itself is specified by the [Unicode Standard](https://www.unicode.org/versions/latest/).
 
 So `ï` (U+00EF) is two bytes, `0xC3 0xAF`. You can check: `printf 'ï' | od -An -tx1` prints ` c3 af`.
 

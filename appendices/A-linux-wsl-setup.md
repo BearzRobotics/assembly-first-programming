@@ -126,6 +126,8 @@ $ sudo apt install llvm make binutils lldb gdb gcc strace git
 | `lldb` | a second debugger (Appendix E §E.2) | optional; any time |
 | `clang` | a second C compiler (Chapter 20) | Chapter 20 |
 | `ltrace` | shows a program's library calls (Appendix E §E.6) | Chapter 20 |
+| `lld` | LLVM's linker, including `lld-link` for Windows programs (the optional Windows project) | Chapter 20, optional |
+| `wine` | runs the Windows program built in Chapter 20 | Chapter 20, optional |
 | `qemu-system-x86` | runs the BIOS and UEFI programs and the RISC-V programs | Part V |
 | `poppler-utils`, `python3-markdown-it`, `python3-pygments`, and Google Chrome or Chromium | build the book as a PDF (`make pdf`) | only if you build the PDF |
 

@@ -1,0 +1,4 @@
+run
+register read rsp rip
+disassemble -c 3 -s $pc
+bt 3

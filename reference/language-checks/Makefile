@@ -10,8 +10,8 @@ OUT := out
 RUSTC := rustc --edition 2024
 ASM := -S -masm=intel -fno-asynchronous-unwind-tables
 
-.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch16
-all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17 ch18
+.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17 ch18 ch20
+all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17 ch18 ch20
 
 # ---- Chapter 1: an interpreter is itself a machine-code program
 ch01:
@@ -183,3 +183,11 @@ ch18: | out
 > @$(RUSTC) --crate-type lib --crate-name ch18_docs -o out/libch18_docs.rlib ch18_docs.rs && rustdoc --edition 2024 --test --crate-name ch18_docs --extern ch18_docs=out/libch18_docs.rlib -L out ch18_docs.rs 2>&1 | grep -E '^test ' | sed 's/^/   /'
 > @(cd out && zig build-lib ../ch18_docs.zig -femit-docs -femit-bin=ch18_zig.a 2>&1 | head -2); echo "--- Zig: -femit-docs wrote:"; ls out/docs | tr '\n' ' '; echo; zig test ch18_docs.zig 2>&1 | tail -1 | sed 's/^/   /'
 > @echo "--- C: the documentation is a manual page plus the header:"; man -w 3 fopen; grep -n 'extern FILE \*fopen' /usr/include/stdio.h | cut -c1-80
+
+# ---- Chapter 20: the same assembly functions (mathlib.asm) called from Rust, Zig, and Python
+ch20: | out
+> @echo "######## ch20: can other languages call the same assembly functions?"
+> @llvm-mc -filetype=obj -triple=x86_64-linux-gnu -o $(OUT)/mathlib.o ../../chapters/20-c-ffi/mathlib.asm
+> @echo "--- Rust (extern \"C\" block, #[repr(C)] struct):"; $(RUSTC) -C opt-level=2 -C link-arg=$(OUT)/mathlib.o -o $(OUT)/ch20_rs ch20_call.rs && $(OUT)/ch20_rs | sed 's/^/   /'
+> @echo "--- Zig (extern fn, extern struct):"; zig build-exe ch20_call.zig $(OUT)/mathlib.o -lc -femit-bin=$(OUT)/ch20_zig && $(OUT)/ch20_zig 2>&1 | sed 's/^/   /'
+> @echo "--- Python (ctypes; the declarations are the contract):"; clang -shared -o $(OUT)/libmath.so $(OUT)/mathlib.o && python3 -I ch20_call.py $(OUT)/libmath.so | sed 's/^/   /'

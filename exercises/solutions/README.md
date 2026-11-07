@@ -107,10 +107,20 @@ $ llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g ex2-exit-42.asm -o ex.o && l
 | ch18 Q12 | `getrandom`: number **318**, `flags` in **`rdx`** (the third argument) (`python3 -I syscallinfo.py getrandom`). |
 | ch18 Q13 | Three lies in `lying-manual.1`: (1) names may contain "any character, including accented letters": **false**, the program refuses non-ASCII names ("Names may use only letters, digits, spaces and punctuation (plain ASCII)."); (2) `level` "1 to 20": **false**, a file with `level=15` is rejected at that line; the range is **1 to 14**; (3) exit status 3 "End of input before the quit command": **false**, end of input exits with **0**. `check_lies.py` proves each by experiment. |
 | ch18 challenge | [`challenge-copyfile.1`](ch18/challenge-copyfile.1): `check_challenge.py` confirms it is valid roff (`groff -man -ww` silent), has the standard sections, covers all four failure messages (`cannot open`, `create`, `read`, `write`) and the exact usage line, that its `/dev/full` example is the program's real output, and that exit statuses 1 and 2 are the real ones. |
+| ch20 ex1 | `hello_puts`: `ltrace` shows `puts("Hello from assembly, printed by "...) = 44`, `strace` one `write(1, ..., 44) = 44`. `printf_demo` on a pipe: **one** `write` of **74** bytes (45 + 29); on a terminal (run under `script`): **two** writes, 45 and 29 bytes, because the library flushes at each newline. |
+| ch20 ex2 | [`ex2-args-reverse.asm`](ch20/ex2-args-reverse.asm): `./ex2 a b c` prints `c`, `b`, `a`, and then the program's own name. |
+| ch20 ex3 | [`ex3-rand.asm`](ch20/ex3-rand.asm) prints `1 1 6 4 5` for `srand(42)` on this machine (glibc 2.43); [`ex3-rand-reference.c`](ch20/ex3-rand-reference.c) prints the same. (The numbers belong to the library version.) |
+| ch20 ex4 | [`ex4-strftime-date.asm`](ch20/ex4-strftime-date.asm) prints `1970-01-01`. The frame is 8 + 56 + 32 = 96 bytes, a multiple of 16. (My first version reserved 104 and worked by luck, since `strftime` with these letters does not need the alignment.) |
+| ch20 ex5 | [`ex5-align-probe.asm`](ch20/ex5-align-probe.asm) prints `rsp mod 16` = **8, 0, 8, 0** for 0, 1, 2, 3 pushes. A function with **1 or 3** pushes (an odd number) can call without adjusting. |
+| ch20 ex6 | [`ex6-max3.asm`](ch20/ex6-max3.asm) with [`ex6-max3.c`](ch20/ex6-max3.c): agrees with C on 100,000 random triples. The conditional is `cmovl` (signed less); `cmovb` (unsigned) would give wrong answers for negative numbers. |
+| ch20 ex7 | [`ex7-greet-exit-length.asm`](ch20/ex7-greet-exit-length.asm): `ExitProcess(ebx)`. Under Wine the exit statuses for `Zoe`, `Mira`, and empty input are 3, 4, and 0. |
+| ch20 challenge | [`challenge-sortnames.asm`](ch20/challenge-sortnames.asm): prints `Ann: 9`, `Bo: 12`, `Mira: 14`, `Zoe: 17`. The comparator is called by `qsort` with `rsp` 8 off a multiple of 16, and it makes a call (`strcmp`), so it needs one `push` for alignment. |
 
 *Build note for ch12 files:* they include `io.inc` and `character.inc`: `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.
 
 *Build note for ch13 files:* the assembly ones include `io.inc` (and `character.inc` for ex3 and the challenge): `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`. `ex1-binary-trace.py` runs with `python3`.
+
+*Build note for ch20 files:* the assembly programs have a `main`, so link them with the C compiler: `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g FILE.asm -o x.o && clang -o x x.o`. `python3 -I check_ch20.py` (in `exercises/solutions/ch20/`) builds and checks all of them; ex7 needs `llvm-dlltool` (and Wine to run it).
 
 *Build note for ch18 files:* nothing to build. `python3 -I check_answers.py`, `check_lies.py`, and `check_challenge.py` (run from `exercises/solutions/ch18/`) re-derive the answers above from the documentation on the machine; they need the chapter 16 and project programs built.
 

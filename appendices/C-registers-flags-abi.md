@@ -177,6 +177,30 @@ Remember the one difference that trips people: the **4th argument** is `rcx` for
 
 (Sources: psABI Figure 3.4 and Appendix A.2.1 item 2, "The kernel destroys registers %rcx and %r11"; `man 2 syscall`, the table of `x86-64` argument registers; Intel SDM Vol. 2 *SYSCALL—Fast System Call*.)
 
+### C.6.1 Calling the C library from assembly: a checklist
+
+[Chapter 20] Before every `call` into C code:
+
+1. **Arguments:** integers and pointers in `rdi rsi rdx rcx r8 r9`; `double`s in `xmm0`–`xmm7`; anything beyond that on the stack, pushed last-to-first. A 32-bit `int` argument: use the 32-bit register name (`edi`, `esi`, ...).
+2. **Alignment:** `rsp` is a multiple of 16 at the `call`. At function entry `rsp ≡ 8 (mod 16)`; each `push` or `sub rsp, 8` flips it. An odd number of pushes (counting `push rbp`) is aligned.
+3. **Variadic function** (`printf`, `sscanf`, ...): `al` = number of vector registers used (`xor eax, eax` if none, `mov eax, 1` for one `double`).
+4. **Registers you need after the call** live in `rbx rbp r12–r15` (or on the stack), never in `rax rcx rdx rsi rdi r8–r11`.
+5. **Result:** `rax` (32-bit `int`: `eax`; two integers in a 16-byte struct: `rax` and `rdx`); `double` in `xmm0`; a pointer result of `NULL` is 0.
+6. **Linking:** use the compiler driver (`clang -o prog prog.o`), not bare `ld`; call with `call name@PLT`; reach library variables (`stdin`) with `[rip + name@GOTPCREL]`.
+
+### C.6.2 Microsoft x64 (Windows), for comparison
+
+| | System V AMD64 (Linux) | Microsoft x64 (Windows) |
+|---|---|---|
+| integer arguments | `rdi rsi rdx rcx r8 r9` | `rcx rdx r8 r9` |
+| floating-point arguments | `xmm0`–`xmm7` | `xmm0`–`xmm3`, in the same position as the integer argument |
+| shadow space | none | caller reserves **32 bytes** above the return address |
+| callee-saved | `rbx rbp r12–r15` | `rbx rbp rdi rsi rsp r12–r15`, `xmm6–xmm15` |
+| result | `rax` (`rdx`), `xmm0` | `rax`, `xmm0` |
+| stack alignment | 16 at the `call` | 16 at the `call` |
+
+(Source: Microsoft, *x64 calling convention* and *x64 software conventions*, learn.microsoft.com; the System V column is in §C.6 above. I confirmed the Windows entries against the Microsoft page; I confirmed by experiment under Wine that the stack is 8 off a multiple of 16 at a Windows program's entry point.)
+
 ## C.7 Operands and addressing
 
 [Chapter 4 and 7] An operand is a register, an immediate (a number written in the instruction), or memory.
