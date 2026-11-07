@@ -1,0 +1,163 @@
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> New name (1-32 characters): Updated.
+(party storage grown to room for 8 characters)
+Added. The party now has 5 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> New name (1-32 characters): Updated.
+Added. The party now has 6 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> New name (1-32 characters): Updated.
+Added. The party now has 7 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> New name (1-32 characters): Updated.
+Added. The party now has 8 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> New name (1-32 characters): Updated.
+(party storage grown to room for 16 characters)
+Added. The party now has 9 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> 1. Brannoc Thistledown (level 1)  <- current
+2. Isolde Verrane (level 2)
+3. Pip Underbough (level 1)
+4. Zenobar the Grey (level 3)
+5. Alder (level 1)
+6. Briar (level 1)
+7. Cedar (level 1)
+8. Dogwood (level 1)
+9. Elm (level 1)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> Name to find (not case sensitive): === Character Sheet ===
+Name:  Elm
+Class: Fighter    Level: 1
+HP: 4/4   XP: 0
+-----------------------
+STR 10  (mod  0)
+INT 10  (mod  0)
+WIS 10  (mod  0)
+DEX 10  (mod  0)
+CON 10  (mod  0)
+CHA 10  (mod  0)
+Looked at 9 of 9 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> Name to find (not case sensitive): === Character Sheet ===
+Name:  Alder
+Class: Fighter    Level: 1
+HP: 4/4   XP: 0
+-----------------------
+STR 10  (mod  0)
+INT 10  (mod  0)
+WIS 10  (mod  0)
+DEX 10  (mod  0)
+CON 10  (mod  0)
+CHA 10  (mod  0)
+Looked at 5 of 9 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> Goodbye.

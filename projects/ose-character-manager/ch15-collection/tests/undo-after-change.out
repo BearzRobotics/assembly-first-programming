@@ -1,0 +1,183 @@
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> New name (1-32 characters): Updated.
+(party storage grown to room for 8 characters)
+Added. The party now has 5 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> New name (1-32 characters): Updated.
+Added. The party now has 6 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> Name to remove: Removed Brannoc Thistledown. The party now has 5 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> Name to remove: Removed Pip Underbough. The party now has 4 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> Character number: Now working on Alder.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> New name (1-32 characters): Updated.
+Added. The party now has 5 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> Restored Pip Underbough. The party now has 6 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> 1. Isolde Verrane (level 2)
+2. Pip Underbough (level 1)  <- current
+3. Zenobar the Grey (level 3)
+4. Alder (level 1)
+5. Briar (level 1)
+6. Cedar (level 1)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> Restored Brannoc Thistledown. The party now has 7 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> Nothing to undo.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> 1. Brannoc Thistledown (level 1)  <- current
+2. Isolde Verrane (level 2)
+3. Pip Underbough (level 1)
+4. Zenobar the Grey (level 3)
+5. Alder (level 1)
+6. Briar (level 1)
+7. Cedar (level 1)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+q) Quit
+> Goodbye.

@@ -1,0 +1,8 @@
+balanced
+balanced
+not balanced: ')' at position 3 does not match '[' from position 2
+not balanced: '(' at position 2 is never closed
+not balanced: unexpected ')' at position 1
+balanced
+not balanced: '(' at position 2 is never closed
+not balanced: unexpected ')' at position 3

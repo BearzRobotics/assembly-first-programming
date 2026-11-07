@@ -1,0 +1,16 @@
+list: (empty)
+ok
+ok
+ok (walked 2 nodes)
+ok (walked 3 nodes)
+list: 2 1 3 4
+removed (checked 1 nodes)
+not found (checked 3 nodes)
+list: 1 3 4
+reversed
+list: 4 3 1
+removed (checked 1 nodes)
+removed (checked 2 nodes)
+removed (checked 1 nodes)
+list: (empty)
+unknown command
