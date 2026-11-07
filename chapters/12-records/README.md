@@ -365,8 +365,6 @@ CHA 11  (mod  0)
 
 That was the *only* change to the output. I regenerated the expected output of the tests and compared old to new: the entire difference was one added line, `HP: 8/8   XP: 0`, once per sheet in each of the 12 tests, with nothing removed. (Reviewing that kind of diff, instead of accepting new expected output blindly, is the point of having tests.)
 
-*Rules note:* hit points, experience, and the class list are simplified placeholders for this book's own data, not tables from any rulebook. (The four class names are generic role names.)
-
 ## 12.8 Guided exercises
 
 1. Work out by hand the offsets and size of `{ u8 a; u16 b; u8 c; u32 d; u8 e }`. Then reorder the fields to make it smaller and recompute. Check your answers by declaring both in a `struc`, and by compiling the equivalent C with `gcc` and printing `sizeof` and `offsetof`.

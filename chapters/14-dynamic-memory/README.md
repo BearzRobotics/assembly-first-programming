@@ -276,8 +276,6 @@ Every `mmap` has a matching `munmap`: no leak. Each block is one page, because 1
 
 **Tests.** The program now has 20 tests. The 15 earlier ones needed no change except for the two new menu lines: comparing old and new outputs showed 56 added lines (`7) Add a character` and `8) List the party`, once per menu display) and nothing removed or altered. The five new tests cover listing, adding until the storage grows twice and searching for the new characters, name validation, end of input at the add prompt, and editing the first character after growth.
 
-*Rules note:* new characters get default scores of 10 and 4 hit points, which are placeholders for this book, not rules from any rulebook.
-
 ## 14.7 Guided exercises
 
 1. **Do not resize when you do not have to.** `mem_usable` says how many bytes a block really holds. In `growth.asm` (grow-by-one), ask it before resizing, and skip the resize if the block already has room. How many resizes now for 1000 numbers? For 1100? Explain both.

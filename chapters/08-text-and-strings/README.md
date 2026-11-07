@@ -21,7 +21,7 @@ A computer stores a **character** as a number, using an agreed table. The oldest
 | 65–90 | uppercase `'A'`–`'Z'` | `'A'` = 65 |
 | 97–122 | lowercase `'a'`–`'z'` | `'a'` = 97 |
 
-> **Look it up.** `man 7 ascii` has the full table in decimal, octal and hex ([ascii(7)](https://man7.org/linux/man-pages/man7/ascii.7.html)). NASM writes character constants and strings in quotes: [NASM 3.4.2, Character Strings](https://www.nasm.us/doc/nasm03.html#section-3.4.2) and [3.4.3, Character Constants](https://www.nasm.us/doc/nasm03.html#section-3.4.3).
+> **Look it up.** Appendix F has the ASCII table and two common "extended ASCII" code pages. `man 7 ascii` has the full table in decimal, octal and hex ([ascii(7)](https://man7.org/linux/man-pages/man7/ascii.7.html)). NASM writes character constants and strings in quotes: [NASM 3.4.2, Character Strings](https://www.nasm.us/doc/nasm03.html#section-3.4.2) and [3.4.3, Character Constants](https://www.nasm.us/doc/nasm03.html#section-3.4.3).
 
 Two facts do most of the work:
 
@@ -178,8 +178,6 @@ DEX  9   CON 15   CHA 11
 ```
 
 I checked that the output is **byte-for-byte identical** to Checkpoint A's hand-typed sheet (`diff` reports no difference). Single-digit scores get a leading space so columns line up. Since the layout has room for two digits, a score above 99 is rejected with a message, and exits with status 1. I tested scores of 0, 9, 99 (accepted) and 100 (rejected).
-
-*Rules note:* the character and scores are original to this book, not from any published material.
 
 ## 8.7 Guided exercises
 

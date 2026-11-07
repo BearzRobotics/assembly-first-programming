@@ -478,8 +478,6 @@ touch nothing:                    make: 'character' is up to date.
 
 For a program of three files this saves little. For a program of three hundred files it is the difference between a one-second rebuild and a ten-minute one.
 
-*Rules note:* nothing about the game changed in this chapter. The sheet, the simplified modifier rule, and the data are as in Chapter 12.
-
 ## 19.10 Guided exercises
 
 1. **Predict, then check.** Without running anything, write down what `nm main.o` and `nm greet.o` will show if you add `global greeting_len` to `greet.asm` (a constant made with `equ`). Then run them.

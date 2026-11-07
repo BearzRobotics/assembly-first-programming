@@ -299,8 +299,6 @@ pass  tests/find-not-found.in
 1800 scores, mean 10.493 (expected 10.5)
 ```
 
-*Rules note:* the names are made up for this book; the scores, hit points, and levels are placeholders, not tables from any rulebook.
-
 ## 13.9 Guided exercises
 
 1. **Trace by hand.** In the sorted array 2, 4, 6, …, 40 (20 numbers), search for 14 with binary search. For each step write `lo`, `hi`, and `mid`. How many comparisons does it take? How many would linear search take? Check yourself against the algorithm (any language), then in GDB: break at `binary_search.again` and print `$ecx` and `$r9d` (`lo` and `hi`) each time.

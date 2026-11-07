@@ -16,7 +16,7 @@ A beginner-oriented introduction to programming through x86-64 Linux assembly (N
 | `debugging/` | `broken/` programs and `solutions/` (spoilers) |
 | `projects/ose-character-manager/` | The evolving OSE CLI project |
 | `capstones/` | Windows CLI (optional), BIOS, UEFI, Arduino, RISC-V |
-| `appendices/` | Setup guide (A) and **cheat sheets**: instructions (B), registers/flags/ABI (C), system calls (D), debuggers and tools (E) |
+| `appendices/` | Setup guide (A) and **cheat sheets**: instructions (B), registers/flags/ABI (C), system calls (D), debuggers and tools (E), ASCII and extended ASCII tables (F) |
 | `reference/` | Links to official documentation |
 
 ## Toolchain

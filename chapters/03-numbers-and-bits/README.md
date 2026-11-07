@@ -3,7 +3,7 @@
 **Prerequisites:** Chapter 2 (you can build a program and step through it in GDB).
 
 **By the end of this chapter you can:**
-- Convert small numbers between binary, hexadecimal, and decimal.
+- Convert small numbers between binary, octal, hexadecimal, and decimal, and add and subtract in hex.
 - Explain how many values fit in 8, 16, 32, and 64 bits.
 - Read the same bits as signed or unsigned, and explain two's complement.
 - Recognize overflow and explain what the carry flag records.
@@ -44,6 +44,82 @@ Long binary strings are hard to read. **Hexadecimal** (hex) uses sixteen digits,
 ```
 
 NASM and GDB write hex with a `0x` prefix. A byte is always two hex digits, a 64-bit value sixteen.
+
+### Octal: groups of three bits
+
+**Octal** (base 8) uses the digits `0`–`7`, and **one octal digit is exactly three bits**. Group the bits in threes from the right:
+
+```text
+011 001 000   binary (padded on the left to a multiple of three)
+  3   1   0   octal  →  0o310 = 3×64 + 1×8 + 0 = 200
+```
+
+Hex is the everyday choice because a byte is exactly two hex digits. Octal survives in one place you will meet constantly on Linux: **file permissions and flags**. `chmod 755` and the `O_CREAT` value in Appendix D are octal, because each permission set (read, write, execute) is three bits. NASM writes octal as `0o755` (or `755o`). Beware: in some assemblers and in C a plain leading zero (`0755`) means octal, so never pad a decimal number with zeros.
+
+### Converting between bases
+
+Here are the first sixteen values in every base. Learn this table until you do not need to look at it; the hex column is the one that matters. (Appendix F has the full ASCII table in decimal, hex, and octal.)
+
+| Decimal | Binary | Octal | Hex |
+|---:|---|---|---|
+|  0 | `0000` | 0 | 0 |
+|  1 | `0001` | 1 | 1 |
+|  2 | `0010` | 2 | 2 |
+|  3 | `0011` | 3 | 3 |
+|  4 | `0100` | 4 | 4 |
+|  5 | `0101` | 5 | 5 |
+|  6 | `0110` | 6 | 6 |
+|  7 | `0111` | 7 | 7 |
+|  8 | `1000` | 10 | 8 |
+|  9 | `1001` | 11 | 9 |
+| 10 | `1010` | 12 | A |
+| 11 | `1011` | 13 | B |
+| 12 | `1100` | 14 | C |
+| 13 | `1101` | 15 | D |
+| 14 | `1110` | 16 | E |
+| 15 | `1111` | 17 | F |
+
+| To convert | Method |
+|---|---|
+| binary → hex | group the bits in fours **from the right**, replace each group with its hex digit |
+| hex → binary | replace each hex digit with its four bits |
+| binary → octal | group the bits in threes from the right |
+| any base → decimal | add *digit × place value*: for base *b*, the places are 1, *b*, *b*², *b*³, … |
+| decimal → any base | divide repeatedly by the base; the **remainders, read from last to first**, are the digits |
+
+Worked example, decimal 493 to hex by repeated division by 16:
+
+```text
+493 ÷ 16 = 30  remainder 13  (D)    ← lowest digit
+ 30 ÷ 16 =  1  remainder 14  (E)
+  1 ÷ 16 =  0  remainder  1  (1)    ← highest digit
+read upward: 0x1ED        check: 1×256 + 14×16 + 13 = 493
+```
+
+The same 493 in octal, dividing by 8, is `0o755`; `printf '%o %X\n' 493 493` prints `755 1ED` if you want to check. Your shell is a handy calculator: `echo $((16#1ED))` prints 493, and `printf '%X\n' 493` prints 1ED. In GDB, `p/x 493`, `p/o 493`, `p/t 493`, and `p/d 0x1ED` do the same.
+
+### Doing arithmetic in hex
+
+Assembly programmers and debuggers read addresses, offsets, and register values in hex all day, so it pays to add and subtract in hex without converting to decimal. The rules are the decimal rules with 16 in place of 10: a column carries when it reaches 16, and borrows 16.
+
+```text
+   0x3A            0xC8              0x0F
+ + 0x2B          - 0x5A            × 0x10
+ ------          ------            ------
+   0x65            0x6E              0xF0
+
+A + B = 10 + 11 = 21 = 0x15: write 5, carry 1.   3 + 2 + carry 1 = 6.
+```
+
+Some shortcuts worth memorising:
+
+- **Multiplying by 16 appends a zero**: `0x1ED × 0x10 = 0x1ED0`. Multiplying by 2 shifts the bits left by one.
+- **All ones**: `0xFF` is 255, `0xFFF` is 4095, `0x1000 - 1 = 0xFFF`. The largest value of *n* hex digits is one less than `1` followed by *n* zeros.
+- **Adding 1 to the top value overflows**: `0x7F + 1 = 0x80` (as bits, 127 becomes −128 when signed: §3.4), and `0xFF + 1 = 0x100`, which does not fit in a byte; the low byte becomes `0x00` and the carry flag is set (§3.5).
+- **Negating** a value means "invert, then add 1", or equivalently subtract from `0x100` (for a byte): `0x100 - 0x5A = 0xA6`, so `0xA6` is −90 as a signed byte.
+- **Sizes and addresses**: an address difference such as `0x40100d - 0x401005 = 8` tells you how many bytes the instructions in between occupy. You did exactly this in Chapter 1's trace table.
+
+> **Practice.** Do these by hand, then check with `printf '%X\n' $((0x...))`: `0x3A + 0x2B`, `0xC8 - 0x5A`, `0xFF + 0x01` (as a byte), `0x1000 - 0x1`, `0x7FFFFFFF + 1`. If you plan to debug a lot of assembly or read compiler output, this skill pays for itself quickly.
 
 ## 3.4 Signed numbers and two's complement
 

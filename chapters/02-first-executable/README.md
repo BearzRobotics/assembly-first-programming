@@ -84,6 +84,28 @@ Version numbers will differ from ours. This book was tested with NASM 3.01, GNU 
 
 Any text editor works. In the terminal, `nano hello.asm` is the simplest. If you prefer Visual Studio Code on Windows, its WSL extension opens your Linux folders directly (official guide: [Developing in WSL](https://code.visualstudio.com/docs/remote/wsl)).
 
+### The command line in five minutes
+
+Every step in this book happens in a **terminal**, so you need a handful of commands for moving around the file system. If you already use a shell, skip ahead. The `$` is the prompt; you type what follows it.
+
+```text
+$ pwd                 # print working directory: where am I?
+$ ls                  # list the files here   (ls -l: details; ls -a: include hidden files)
+$ mkdir asm           # make a new directory (folder) called asm
+$ cd asm              # change directory: go into asm
+$ cd ..               # go up one level   (.. = parent; . = here; ~ = your home directory)
+$ cd                  # with no argument: go straight home
+$ cp a.txt b.txt      # copy a file
+$ mv b.txt c.txt      # move or rename a file
+$ cat c.txt           # print a file's contents
+$ rm c.txt            # remove a file: there is no recycle bin, it is gone
+$ rm -r asm           # remove a directory and everything in it (be careful!)
+$ rmdir asm           # remove a directory, but only if it is empty
+$ man ls              # read the manual page for any command (q quits)
+```
+
+Three habits save time. **Tab completes** names: type `cd ass` and press Tab. **The up arrow** recalls the previous command. And a path that starts with `/` is **absolute** (from the root of the file system, for example `/home/you/assembly_book`); anything else is **relative** to where you are now. In WSL, your Windows files are under `/mnt/c/`, but work in your Linux home directory (`~`); it is much faster. Appendix E §E.7 has more commands (`grep`, `find`, and friends) for searching.
+
 ## 2.2 The program
 
 File: [`hello.asm`](hello.asm)
@@ -265,7 +287,7 @@ Now look at memory, using `x` ("examine"):
 
 `x/14xb` means "show 14 values, in hex, as bytes". There is your text as numbers: `0x48` is `H`, `0x65` is `e`, and `0x0a` is the newline.
 
-Look closely at the `x/s` line. It printed a stray `,` after the newline. `x/s` keeps reading until it finds a zero byte, and our message has no zero byte after it, so it ran into the next bytes in memory. The computer does not know where your string ends; only a length or a terminator tells it. This is the very effect behind the broken program in §2.7.
+Look closely at the `x/s` line. It printed a stray `,` after the newline. (The extra character is whatever byte happens to follow `message` in memory, so on your machine it may be a different character, or several, depending on what comes after.) `x/s` keeps reading until it finds a zero byte, and our message has no zero byte after it, so it ran into the next bytes in memory. The computer does not know where your string ends; only a length or a terminator tells it. This is the very effect behind the broken program in §2.7.
 
 Finally, step over the `syscall`:
 
@@ -312,7 +334,7 @@ Read each line as `name(arguments) = result`:
 
 Two practical points. `strace` prints to **standard error**, so its lines can get mixed in with the program's own output; `-o trace.txt` writes the trace to a file instead. And your program made *exactly three* calls: only the ones you wrote. A program written in C makes dozens before it even does its work: a six-line C program that calls `printf` made 35 system calls when I tried it, because the C runtime starts up first (memory, libraries, and so on).
 
-`strace` also decodes failures. A call that fails returns `-1` with the error's name, such as `open("/no/such/file", O_RDONLY) = -1 ENOENT (No such file or directory)` (the raw value in `rax` is `-2`; Appendix D §D.4). And for the 32-bit program from the previous section, it announces the mode:
+`strace` also decodes failures. A call that fails returns `-1` with the error's name, such as `open("/no/such/file", O_RDONLY) = -1 ENOENT (No such file or directory)` (the raw value in `rax` is `-2`; Appendix D §D.4). Two layers are at work. The **kernel** reports failure by returning the negated error number (`-2` is `-ENOENT`) in `rax`, which is what your assembly program sees. The **C library** wrapper (`open()` in libc) checks for that, stores the positive number (`2`) in a variable called `errno`, and returns `-1`. `strace` prints the C-library style `-1 ENOENT` because that is the form programmers know. And for the 32-bit program from the previous section, it announces the mode:
 
 ```console
 $ strace -o trace.txt ./hello32

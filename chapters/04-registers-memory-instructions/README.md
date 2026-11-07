@@ -156,7 +156,7 @@ STR 10   INT 12   WIS 14
 DEX  9   CON 15   CHA 11
 ```
 
-Everything is typed in by hand (the character is invented for this book). Over the next chapters the numbers will be stored as data, then computed, then entered by the user. *Rules note:* the scores here are only illustrative; where the book uses Old-School Essentials rules, they are simplified and labeled as such.
+Everything is typed in by hand (the character is invented for this book). Over the next chapters the numbers will be stored as data, then computed, then entered by the user.
 
 ## 4.7 Guided exercises
 

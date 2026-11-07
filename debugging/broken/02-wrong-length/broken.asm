@@ -1,11 +1,11 @@
 ; broken.asm - prints more than it should. Find out why.
-; Build: make     Run: ./hello
+; Build: make     Run: ./broken
 
 global _start               ; make the label _start visible to the linker
 
 section .data
 message: db "Hello, world!", 10    ; 10 is the newline character
-length:  equ 20                      ; BUG: not the real length
+length:  equ 20                      ; number of bytes to write
 
 section .text
 _start:

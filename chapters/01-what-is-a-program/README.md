@@ -130,7 +130,7 @@ Now we run the cycle by hand. The columns on the right show the registers **afte
 | 5 | `0x401010` | `mov rax, 60` | **60** | 3 | 5 |
 | 6 | `0x401015` | `syscall` | the kernel takes over | | |
 
-Read the table down the page and you are doing what the CPU does. Step 3 is the interesting one: `add rax, rbx` takes the 2 in `rax` and the 3 in `rbx`, and puts their sum, 5, back into `rax`. Step 4 copies the 5 into `rdi`. Step 5 loads 60 into `rax`. Step 6, `syscall`, hands control to the kernel, which looks at `rax` (60 means "exit this program") and `rdi` (5 is the exit status) and ends the program.
+Read the table down the page and you are doing what the CPU does. Step 3 is the interesting one: `add rax, rbx` takes the 2 in `rax` and the 3 in `rbx`, and puts their sum, 5, back into `rax`. Step 4 *copies* the 5 into `rdi`: `mov` does not empty the source, so after step 4 both `rax` and `rdi` hold 5. Step 5 loads 60 into `rax`. Step 6, `syscall`, hands control to the kernel, which looks at `rax` (60 means "exit this program") and `rdi` (5 is the exit status) and ends the program.
 
 After Chapter 2 you can run it:
 

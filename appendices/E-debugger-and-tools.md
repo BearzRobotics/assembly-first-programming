@@ -309,3 +309,57 @@ Compare with `strace ./greet`, which shows the 35 system calls underneath, inclu
 | `info breakpoints` | lists catchpoints, with `delete N` to remove them |
 
 For `hello`, `catch syscall write` then `run` stops with `Catchpoint 1 (call to syscall write)`, `p $orig_rax` prints `1`, and `p/d $rdx` prints `14`; `continue` stops again with `(returned from syscall write)`.
+
+## E.7 Finding answers with `grep`, binutils, and the coreutils
+
+Much of assembly programming is *looking things up* and *looking inside files*. A few small tools, combined with `|` (the pipe, which feeds one command's output to the next), answer most questions. Every command below was run on Ubuntu 26.04.
+
+### Searching text: `grep`
+
+| Command | What it does |
+|---|---|
+| `grep -n syscall hello.asm` | lines containing `syscall`, with line numbers |
+| `grep -i 'enoent' file` | ignore upper/lower case |
+| `grep -w write file` | match the whole word only (not `rewrite`) |
+| `grep -r '__NR_write' /usr/include` | search every file under a directory |
+| `grep -rl ENOENT /usr/include/asm-generic` | print only the *names* of matching files |
+| `grep -A3 -B1 'RETURN VALUE' file` | show 3 lines after and 1 before each match |
+| `grep -v '^;' file` | invert: lines that do **not** start with `;` |
+| `grep -c . file` | count the matching (non-empty) lines |
+| `grep -E 'syscall\|ret' file` | extended regular expressions: `\|` here means *or* (type a plain `|` in the shell) |
+
+### Searching documentation
+
+- **Manual pages**: `man 2 write` for the system call (section 2), `man 3 printf` for C library functions, `man 7 ascii` for overviews. Search inside a page by typing `/word` and Enter; `n` for the next match. From a script: `man 2 write | grep -A3 'RETURN VALUE'`.
+- **Which page?** `man -k keyword` (same as `apropos`) searches the one-line descriptions: `man -k 'file descriptor'`. `apropos -s 2 write` limits it to system calls.
+- **System call numbers**: `grep -n '__NR_write ' /usr/include/x86_64-linux-gnu/asm/unistd_64.h` prints `#define __NR_write 1`. The file has 388 lines on our machine. Error numbers: `grep -n ENOENT /usr/include/asm-generic/errno-base.h` prints `#define ENOENT 2`.
+- **GNU tool manuals**: `info as`, `info ld`, or `ld --help | grep -i entry`. Tool options: `objdump --help | grep disas`.
+
+### Looking inside programs with binutils (and `grep`)
+
+| Command | What it answers |
+|---|---|
+| `objdump -d -M intel hello` | the machine code as Intel-syntax instructions |
+| `objdump -d -M intel hello \| grep syscall` | where are the `syscall` instructions? (two, at `401019` and `401025` in our `hello`) |
+| `nm hello \| grep -i start` | where is `_start`? (the `T` line: `401000`, in the code section; the `D` line is `__bss_start`, the linker's marker) |
+| `readelf -S hello` | the sections (`.text`, `.data`, ...) and where they load |
+| `strings -n 5 hello` | printable text inside a file (finds your `Hello, world!`) |
+| `objdump -s -j .data hello` | hex dump of just the data section |
+| `file hello` | what kind of file is this? |
+
+**LLVM's `llvm-objdump`** takes the same arguments and can colour its output, which makes registers and numbers easy to tell apart: `llvm-objdump -d --x86-asm-syntax=intel --no-show-raw-insn --disassembler-color=on hello`. Add `| less -R` to page through coloured output. LLVM has matching tools for the rest of binutils: `llvm-nm`, `llvm-readelf`, `llvm-objcopy`.
+
+### The rest of the coreutils
+
+| Command | Use |
+|---|---|
+| `wc -l file` | count lines (`wc -c` bytes) |
+| `head -n 20` / `tail -n 20` | the first or last lines of a file or a pipe |
+| `sort`, `uniq -c` | order lines; count repeats |
+| `cut -d' ' -f1` | pick a column |
+| `find . -name '*.asm'` | find files by name |
+| `diff a b` / `cmp a b` | compare two files line by line / byte by byte |
+| `xxd file` / `od -An -tx1 file` | hex dump |
+| `echo $?` | the exit status of the last command (Chapter 2) |
+
+For example, to count the system calls a program makes: `strace -o t.txt ./hello; wc -l t.txt`.
