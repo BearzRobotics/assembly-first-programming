@@ -131,6 +131,8 @@ LLDB is the debugger of the LLVM project (it is the default on macOS). Its comma
 > 1. `breakpoint set -n _start` stops at `_start + 5`, **after** the first instruction, because LLDB tries to skip a function's "prologue". Here that hides the instruction you wanted to see.
 > 2. A breakpoint placed *exactly at the program's entry address* (`breakpoint set -K false -n _start`, or `--address 0x401000`) is **not hit** by `run`: the program printed its output and exited. To stop on the first instruction use **`process launch --stop-at-entry`**. (In GDB, `break _start` followed by `run` does stop at `_start + 0`.)
 
+> **A third surprise: `.include` and line numbers (tested).** `llvm-mc -g` writes one file name into the debug information. Code that arrives through `.include` (Chapters 10 to 15) is therefore reported under the *including* file's name with the included file's own line numbers, so `breakpoint set -f number.asm -l 35` stops inside the included `write_z`. Break on a label instead (`breakpoint set -n after_parse`, GDB: `break after_parse`), or on an address (`breakpoint set -a 0x401021`). Programs linked from separate files (Chapter 19) are not affected.
+
 ## E.3 Building: `make`, `llvm-mc`, `ld`
 
 ### A Makefile in one page

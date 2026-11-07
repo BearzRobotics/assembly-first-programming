@@ -40,7 +40,6 @@ File: [`random.asm`](random.asm). It gets three 32-bit numbers from `getrandom` 
     mov   esi, 12
     xor   edx, edx
     syscall                     # rax = 12 on success, a negative error number otherwise
-# MANUAL: ...
     ...
 .L_start_try:
     rdrand eax                  # CF = 1: eax holds a random value;  CF = 0: not available right now
@@ -253,7 +252,7 @@ There is also a sanity script, `tests/check_ranges.sh`: it rolls with 300 differ
 
 ## 11.9 Broken program
 
-[`debugging/broken/11-no-seed/`](../../debugging/broken/11-no-seed/) rolls 3d6 once and prints it. It never finishes: `timeout 2 ./broken` is killed (exit status 124). Diagnose it with GDB. Look at `rng_state` (`x/gx &rng_state`), and at what `rng_next32` returns and what the rejection threshold `r12d` is. Explain why two reasonable design decisions combine into a hang.
+[`debugging/broken/11-no-seed/`](../../debugging/broken/11-no-seed/) rolls 3d6 once and prints it. It never finishes: `timeout 2 ./broken` is killed (exit status 124). Diagnose it with the debugger. Look at `rng_state` (`x/gx &rng_state`), and at what `rng_next32` returns and what the rejection threshold `r12d` is. Explain why two reasonable design decisions combine into a hang.
 
 ## 11.10 Documentation exercise
 

@@ -244,8 +244,8 @@ Windows-1252 is another common variant (it replaces the Latin-1 control range 12
 ## F.3 Quick checks in the debugger and shell
 
 ```text
-(gdb) p/c 65             → 65 'A'
-(gdb) p/x 'a'            → 0x61
+(lldb) p/c (char)65      → (char) 'A'          (GDB: p/c 65  →  65 'A')
+(lldb) p/x 'a'           → (char) 0x61         (GDB: p/x 'a'  →  0x61)
 $ printf 'A\n' | od -An -tx1       →  41 0a
 $ man 7 ascii
 ```

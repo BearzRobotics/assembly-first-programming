@@ -32,6 +32,7 @@ _start:
     mov   rdi, offset line
     mov   rsi, rax                  # length from read_line
     call  parse_uint                # rax = value, edx = status
+after_parse:                        # a label to put a debugger breakpoint on (see the chapter)
     test  edx, edx
     jz    .L_start_valid
     cmp   edx, 1

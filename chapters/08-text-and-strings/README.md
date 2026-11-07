@@ -40,11 +40,13 @@ pstr:   .byte 7
         .ascii "Brannoc"        # length-prefixed: a length byte, then the text
 ```
 
-In GDB (`x/8xb`) the two look like this:
+In the debugger (`x/8xb`, in both LLDB and GDB) the two look like this:
 
 ```console
-0x402000 <zstr>:	0x42	0x72	0x61	0x6e	0x6e	0x6f	0x63	0x00
-0x402008 <pstr>:	0x07	0x42	0x72	0x61	0x6e	0x6e	0x6f	0x63
+(lldb) x/8xb &zstr
+0x00402000: 0x42 0x72 0x61 0x6e 0x6e 0x6f 0x63 0x00
+(lldb) x/8xb &pstr
+0x00402008: 0x07 0x42 0x72 0x61 0x6e 0x6e 0x6f 0x63
 ```
 
 | | Zero-terminated | Length-prefixed |
@@ -107,7 +109,7 @@ Every byte after the first in a multi-byte character begins with the bits `10`, 
 .L_start_continuation:
 ```
 
-For `"naïve café €5"` the program exits with 13 (the characters), and `p $ebx` in GDB shows 17 (the bytes). Python agrees: `len(s)` = 13 and `len(s.encode())` = 17.
+For `"naïve café €5"` the program exits with 13 (the characters), and `p/d $ebx` in the debugger shows 17 (the bytes). Python agrees: `len(s)` = 13 and `len(s.encode())` = 17.
 
 **Why this matters.** Bytes and characters are different numbers, so:
 
@@ -185,7 +187,7 @@ I checked that the output is **byte-for-byte identical** to Checkpoint A's hand-
 1. Change `upper.asm` so it converts to **lowercase** instead. (Which range, and add or subtract?)
 2. In `strings.asm`, remove the `, 0` from `zstr`. Predict what the scanning loop prints, then run it and look at the bytes with `./strings | od -c`. Explain every extra byte.
 3. In `utf8.asm`, change the text to `"日本語"` (three characters). Predict the character and byte counts.
-4. Use `man 7 ascii` to find the byte values of `'}'`, `' '`, and the newline, and check them in GDB with `p/c` and `p/x`.
+4. Use `man 7 ascii` to find the byte values of `'}'`, `' '`, and the newline, and check them in the debugger with `p/c` and `p/x`.
 5. Change `itoa.asm` to print in **hexadecimal**: divide by 16 and look each digit up in the string `"0123456789ABCDEF"`. Test with 255 and 4294967295.
 
 ## 8.8 Independent challenge

@@ -88,25 +88,30 @@ File: [`arrays.asm`](arrays.asm). It sums a `dd` array and a `dq` array with sca
     jb    .L_start_next
 ```
 
-Stop just before the exit (`break` on the `mov edi, ecx` line) and look:
+Stop just before the exit (a breakpoint on the `mov edi, ecx` line, `breakpoint set -f arrays.asm -l 26`) and look:
 
 ```console
-(gdb) p $eax
-$1 = 600000
-(gdb) p $rbx
-$2 = 18000000000
-(gdb) x/3xb &bytes
-0x402000 <bytes>:	0x0a	0x14	0x1e
-(gdb) x/3dh &words
-0x402003 <words>:	1000	2000	3000
-(gdb) x/3dw &dwords
-0x402009 <dwords>:	100000	200000	300000
-(gdb) x/3dg &qwords
-0x402015 <qwords>:	5000000000	6000000000
-0x402025:	7000000000
+(lldb) p/d $eax
+(unsigned int) 600000
+(lldb) p/d $rbx
+(unsigned long) 18000000000
+(lldb) x/3xb &bytes
+0x00402000: 0x0a 0x14 0x1e
+(lldb) x/3dh &words
+0x00402003: 1000
+0x00402005: 2000
+0x00402007: 3000
+(lldb) x/3dw &dwords
+0x00402009: 100000
+0x0040200d: 200000
+0x00402011: 300000
+(lldb) x/3dg &qwords
+0x00402015: 5000000000
+0x0040201d: 6000000000
+0x00402025: 7000000000
 ```
 
-`x/3dw` means "3 values, decimal, **w**ord-sized (GDB's word is 4 bytes)"; `h` is 2 bytes, `g` ("giant") is 8. (See [Examining Memory](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Memory.html).) Check the formula: `qwords` is at `0x402015`; the third element is at `0x402015 + 2×8 = 0x402025`. ✔
+`x/3dw` means "3 values, decimal, **w**ord-sized (both debuggers call 4 bytes a word)"; `h` is 2 bytes, `g` ("giant") is 8. LLDB prints one element per line for sizes above one byte; GDB prints them in a row. (See LLDB's `help memory read` and GDB's [Examining Memory](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Memory.html).) Check the formula: `qwords` is at `0x402015`; the third element is at `0x402015 + 2×8 = 0x402025`. ✔
 
 **Notice the addresses.** `words` starts at `0x402003`, an odd address, because the assembler placed each array right after the previous one with no padding. The CPU can handle that, but it is better to keep data **aligned** (a 4-byte value at an address divisible by 4, and so on). Chapter 12 explains alignment, and the Intel manual defines it in Vol. 1, §4.1.1 *Alignment of Words, Doublewords, Quadwords, and Double Quadwords*.
 
@@ -181,9 +186,9 @@ Two details worth noticing:
 
 ## 7.7 Guided exercises
 
-1. In `arrays.asm`, add a fourth element to **`dwords` only** (`400000`) and change `count` to 4. Predict `eax`, then predict `rbx`, then check both in GDB. One of them is wrong. Which, and why? (Hint: what does the `qwords` loop read on its fourth pass?)
+1. In `arrays.asm`, add a fourth element to **`dwords` only** (`400000`) and change `count` to 4. Predict `eax`, then predict `rbx`, then check both in the debugger. One of them is wrong. Which, and why? (Hint: what does the `qwords` loop read on its fourth pass?)
 2. Fix exercise 1 properly: give each array its own length with `(. - label) / size` and a separate loop for each.
-3. In GDB, compute by hand the address of `qwords[2]` from `&qwords`, then confirm with `x/dg`.
+3. In the debugger, compute by hand the address of `qwords[2]` from `&qwords`, then confirm with `x/dg`.
 4. In `abilities.asm`, change the names to three bytes with no padding (`"STR", "INT", …`). A scale of 3 does not exist, so compute `index × 3` with `lea`, and print the 3-byte name.
 
 ## 7.8 Independent challenge
@@ -192,7 +197,7 @@ Make `abilities` print the six abilities in **reverse order** (CHA first). Count
 
 ## 7.9 Broken program
 
-[`debugging/broken/07-forgot-base/`](../../debugging/broken/07-forgot-base/) prints `+1` for STR 10 and INT 12. Both should be `0`. Use GDB to dump the lookup table (`x/16db &modifier_index`) and work out which entry the program is reading. Then find a score that makes the program read *outside* the table, and say what it prints.
+[`debugging/broken/07-forgot-base/`](../../debugging/broken/07-forgot-base/) prints `+1` for STR 10 and INT 12. Both should be `0`. Use the debugger to dump the lookup table (`x/16db &modifier_index`) and work out which entry the program is reading. Then find a score that makes the program read *outside* the table, and say what it prints.
 
 ## 7.10 Documentation exercise
 

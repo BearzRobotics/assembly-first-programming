@@ -25,10 +25,12 @@ _start:
     movzx edi, byte ptr [rbx]
     call  write_num
     say   s_nl
+block_in_use:                       # (labels to put debugger breakpoints on)
     mov   rdi, rbx
     call  mem_free
     say   s_free
     say   s_after
+block_freed:
     movzx edi, byte ptr [rbx]       # USE AFTER FREE: the page is no longer mapped
     call  write_num
     say   s_never

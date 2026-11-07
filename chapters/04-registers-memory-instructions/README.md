@@ -102,7 +102,6 @@ _start:
     movzx eax, byte ptr [rip + scores] # eax = 10
     movzx ebx, byte ptr [rip + scores + 1]
     add   eax, ebx                  # eax = 22
-# MANUAL: ...
     ...                              # (four more loads and adds, see file)
     mov   ecx, 6                    # divisor
     xor   edx, edx                  # edx = 0
@@ -124,24 +123,24 @@ We have no way to print numbers yet (Chapter 8), so the result is reported throu
 
 ## 4.5 Observe: watch it compute
 
-Step through in GDB, with a breakpoint just before the division:
+Step through in LLDB, with a breakpoint just before the division. `breakpoint set -f FILE -l LINE` (short form `b scores.asm:25`) stops at a source line; `run` starts the program; `p/d` prints a register as a signed decimal number (LLDB's plain `p` shows registers in hex):
 
 ```console
-$ gdb -q ./scores
-(gdb) break 24
-(gdb) run
-(gdb) p $eax
-$1 = 71
-(gdb) stepi
-(gdb) stepi
-(gdb) stepi
-(gdb) p $eax
-$2 = 11
-(gdb) p $edx
-$3 = 5
+$ lldb ./scores
+(lldb) breakpoint set -f scores.asm -l 25
+(lldb) run
+(lldb) p/d $eax
+(unsigned int) 71
+(lldb) si
+(lldb) si
+(lldb) si
+(lldb) p/d $eax
+(unsigned int) 11
+(lldb) p/d $edx
+(unsigned int) 5
 ```
 
-71 ÷ 6 = 11 remainder 5, with `div` delivering both at once. (If your line numbers differ after edits, use `break` with the label or `info line` to pick the line of `mov ecx, 6`.)
+71 ÷ 6 = 11 remainder 5, with `div` delivering both at once. (If your line numbers differ after edits, pick the line of `mov ecx, 6` from the source listing LLDB prints at each stop. In GDB the same session is `break 25`, `run`, `p $eax`, `stepi`, and `p $edx`.)
 
 ## 4.6 OSE Checkpoint A: a fixed character sheet
 
@@ -166,7 +165,7 @@ Everything is typed in by hand (the character is invented for this book). Over t
 1. Change the scores in `scores.asm` so the average is 13 (try 12, 13, 14, 15, 12, 12, and check). Predict the remainder first.
 2. Replace `add eax, ebx` with `sub` somewhere. Predict the new exit status, then run.
 3. Use `imul` to compute double the strength score and report it as the exit status. (Look up `imul` operand forms: `imul eax, ebx` is enough.)
-4. In a scratch program, run `mov rax, -1`, then `mov eax, 5`, then `p/x $rax` in GDB. Repeat with `mov ax, 5` instead of `mov eax, 5`. Explain why the two results differ (see §4.1).
+4. In a scratch program, run `mov rax, -1`, then `mov eax, 5`, then `p/x $rax` in the debugger. Repeat with `mov ax, 5` instead of `mov eax, 5`. Explain why the two results differ (see §4.1).
 
 ## 4.8 Independent challenge
 
@@ -174,7 +173,7 @@ Compute the **remainder** another way: after the `div`, multiply the quotient by
 
 ## 4.9 Broken program
 
-[`debugging/broken/04-division/`](../../debugging/broken/04-division/) crashes with `Floating point exception`, although it contains no floating-point numbers. Use GDB to find the instruction that faults and the register values at that moment, then write a root-cause explanation. Hint: the diagnosis is about what `div` uses *implicitly* (§4.3).
+[`debugging/broken/04-division/`](../../debugging/broken/04-division/) crashes with `Floating point exception`, although it contains no floating-point numbers. Use the debugger to find the instruction that faults and the register values at that moment, then write a root-cause explanation. Hint: the diagnosis is about what `div` uses *implicitly* (§4.3).
 
 ## 4.10 Documentation exercise
 

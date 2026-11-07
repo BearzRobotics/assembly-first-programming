@@ -75,7 +75,7 @@ _start:
     mov   r12d, 0xCCCC              # internally, but must give them back unchanged
     mov   rdi, offset scores
     call  total_modifiers           # eax = 2
-    mov   edi, eax                  # exit status = 2.  GDB: rbx, r12, r13 still hold 0xBBBB, 0xCCCC, 71
+    mov   edi, eax                  # exit status = 2.  In the debugger: rbx, r12, r13 still hold 0xBBBB, 0xCCCC, 71
 after_call:
     mov   eax, 60
     syscall

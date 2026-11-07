@@ -387,7 +387,7 @@ In the code you will see:
 ```console
 $ llvm-mc --version | head -2   # a line starting with "$" is typed at the Linux prompt (omit the "$")
 LLVM (http://llvm.org/):         # a line without "$" is output
-(gdb) stepi                    # a line starting with "(gdb)" is typed inside the debugger
+(lldb) si                      # a line starting with "(lldb)" is typed inside the debugger ("(gdb)" for GDB)
 ```
 
 ```gas

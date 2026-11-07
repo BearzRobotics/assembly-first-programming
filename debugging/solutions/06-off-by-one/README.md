@@ -4,7 +4,7 @@
 
 **Root cause:** the loop ends with `cmp ecx, 6` / `jbe` ("below or equal"), so it repeats while the index is 0…**6**: seven iterations for six scores. The seventh reads `[scores + 6]`, which is the byte *after* the array, here the `B` (ASCII 66) of `"Brannoc"`. 71 + 66 = 137.
 
-In GDB: break on the `movzx`, `ignore 1 5` to skip six hits, `continue`, and `info registers rcx` shows `rcx = 6`, an index that does not exist. `x/7cb &name` shows the `B` that gets added.
+In LLDB: `breakpoint set -f broken.asm -l 16` (the `movzx`), `breakpoint modify -i 6 1` to skip the first six hits, `run`, and `p/d $rcx` shows 6, an index that does not exist. `x/7cb &name` shows `Brannoc`, the data that sits after `scores` and whose first byte, `B`, gets added. (GDB: `break`, `ignore 1 5`, `continue`, `info registers rcx`.)
 
 **Fix:** `jb` instead of `jbe` (repeat while index *< 6*).
 

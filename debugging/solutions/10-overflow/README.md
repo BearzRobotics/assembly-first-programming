@@ -11,6 +11,8 @@
 - In assembly, a label has no type, so `watch level` is rejected (`'level' has unknown type; cast it to its declared type`) and **no watchpoint is set at all**. You must give it a type: `watch *(unsigned char *)&level`.
 - Even with a valid hardware watchpoint, the program ran to the end without stopping. As a control, the same kind of watchpoint on a variable changed by the program's *own* `mov` instruction fires immediately (`Old value = 1`, `New value = 9`). Here the write was done by the **kernel** inside the `read` system call, and a watchpoint only sees changes made by the program's own instructions.
 
+LLDB behaves the same way (checked with LLDB 21.1.8): `watchpoint set expression -s 1 -w write -- (char*)&level` stops once, for the program's own earlier write to `level`, and never when `read` changes the byte; the program finishes by printing `Level: 109`.
+
 So when a variable changes "by itself" and `watch` stays silent, look at the system calls (and library functions) that were handed a pointer to nearby memory, and inspect memory right after each.
 
 **Fix:** never accept more bytes than the buffer holds. `read_line(buffer, capacity)` from Chapter 10 stores at most `capacity` bytes and discards the rest of the line. `fixed.asm` uses it: `Bartholomew` is cut to `Bartholo` and `Level` stays 1. (An alternative is `mov edx, 8` for the `read`, but then the unread letters stay in the input and are misread as the next command.)

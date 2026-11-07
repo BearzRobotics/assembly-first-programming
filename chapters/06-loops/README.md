@@ -5,7 +5,7 @@
 **By the end of this chapter you can:**
 - Write a counted loop two ways (count up with `cmp`, count down with `dec`/`jnz`).
 - State a loop invariant and use it to check a loop by hand.
-- Step through a loop in GDB and diagnose an off-by-one error.
+- Step through a loop in the debugger and diagnose an off-by-one error.
 - Explain what a program's *main loop* is, and build a menu around one.
 - Read from standard input with the `read` system call and recognize end of input.
 
@@ -44,7 +44,6 @@ Often cleaner: count *down* to zero, because `dec` already sets `ZF` when it rea
 ```gas
     mov   ecx, 6
 .L_next:
-# MANUAL: ...
     ...                              # use ecx as "how many are left"
     dec   ecx
     jnz   .L_next                   # repeat until ecx is 0
@@ -56,39 +55,22 @@ An **invariant** is a statement that is true every time execution reaches the to
 
 > At `.next`, `eax` equals the sum of the first `ecx` scores.
 
-It is true at the start (`ecx = 0`, empty sum is 0). If it holds at the top and the body runs once, it holds again (one more score added, `ecx` one larger). When the loop ends, `ecx = 6`, so `eax` is the sum of all six. That is a proof the loop is right, in three sentences. GDB lets you watch it hold:
+It is true at the start (`ecx = 0`, empty sum is 0). If it holds at the top and the body runs once, it holds again (one more score added, `ecx` one larger). When the loop ends, `ecx = 6`, so `eax` is the sum of all six. That is a proof the loop is right, in three sentences. The debugger lets you watch it hold. Stop at the top of the loop body (`breakpoint set -f sumloop.asm -l 15`, the `movzx`) and look at the two registers each time round; `c` (`continue`) runs on to the next stop:
 
 ```console
-(gdb) break 14              # the movzx at the top of the loop
-(gdb) run
-(gdb) info registers rax rcx
-rax            0x0                 0
-rcx            0x0                 0
-(gdb) continue
-(gdb) info registers rax rcx
-rax            0xa                 10
-rcx            0x1                 1
-(gdb) continue
-(gdb) info registers rax rcx
-rax            0x16                22
-rcx            0x2                 2
-```
-
-0 = sum of no scores; 10 = sum of one score; 22 = 10 + 12. Writing invariants for your loops, even informally, is the best bug-prevention habit in this book.
-
-## 6.3 Boundaries and off-by-one errors
-
-The most common loop bug is running one time too many or too few. Be precise about the test:
-
-- `cmp ecx, 6` / `jb .next` runs for `ecx` = 0…5 → 6 passes. ✔
-- `cmp ecx, 6` / `jbe .next` runs for `ecx` = 0…6 → 7 passes. ✘
-
-Always check the **first** and **last** iteration by hand. See §6.9.
-
-## 6.4 The main loop
-
-Almost every interactive program has the same shape:
-
+(lldb) breakpoint set -f sumloop.asm -l 15
+(lldb) run
+(lldb) register read rax rcx
+     rax = 0x0000000000000000
+     rcx = 0x0000000000000000
+(lldb) c
+(lldb) register read rax rcx
+     rax = 0x000000000000000a
+     rcx = 0x0000000000000001
+(lldb) c
+(lldb) register read rax rcx
+     rax = 0x0000000000000016
+     rcx = 0x0000000000000002
 ```text
         +--------------------+
         |   initialize       |
@@ -183,7 +165,7 @@ That prints the sheet (1), the strength modifier (2), "Unknown choice." for `x` 
 
 1. In `sumloop.asm`, make the loop add only the first three scores. Predict the result (10 + 12 + 14) before running.
 2. Rewrite `sumloop` to count **down** with `dec`/`jnz` and no `cmp`. Hint: with `ecx` starting at 6, the last score is at `[scores + rcx - 1]`.
-3. In GDB, put a breakpoint inside the menu's `.discard` loop and give it the input line `ab` (Enter), then count how many times the loop body runs for that one line. Why?
+3. In the debugger, put a breakpoint inside the menu's `.discard` loop and give it the input line `ab` (Enter), then count how many times the loop body runs for that one line. Why?
 
 ## 6.8 Independent challenges
 
@@ -192,7 +174,7 @@ That prints the sheet (1), the strength modifier (2), "Unknown choice." for `x` 
 
 ## 6.9 Broken program
 
-[`debugging/broken/06-off-by-one/`](../../debugging/broken/06-off-by-one/) should exit with 71 (the total) but does not. In GDB, find the iteration that does not belong, and the value it adds. Write the root-cause explanation and say which data it read and why that data was there.
+[`debugging/broken/06-off-by-one/`](../../debugging/broken/06-off-by-one/) should exit with 71 (the total) but does not. In the debugger, find the iteration that does not belong, and the value it adds. Write the root-cause explanation and say which data it read and why that data was there.
 
 ## 6.10 Documentation exercise
 
@@ -216,7 +198,6 @@ Run `man 2 read` and find: (a) what the return value means, (b) what `EAGAIN` an
 ```gas
         jmp   .L_L2                     # go to the test first
 .L_L3:  mov   eax, DWORD PTR [rbp-4]    # the body: total += a[i]
-# MANUAL: ...
         ...
         add   DWORD PTR [rbp-4], 1      # i += 1
 .L_L2:  mov   eax, DWORD PTR [rbp-4]

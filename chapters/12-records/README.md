@@ -198,7 +198,7 @@ Design choices worth noticing:
 
 ### The record in memory
 
-This is the actual 52 bytes of `hero`, copied out of the running program with GDB (`x/52xb &hero`) and drawn into the boxes:
+This is the actual 52 bytes of `hero`, copied out of the running program with the debugger (`x/52xb &hero`, which both LLDB and GDB understand) and drawn into the boxes:
 
 ```text
       0   1   2   3   4   5   6   7   8   9   10  11  12  13  14  15    <- offset of each byte
@@ -383,7 +383,7 @@ Write `party_total_level(rdi = address of the first record, esi = count) -> eax`
 
 ## 12.10 Broken program
 
-[`debugging/broken/12-wrong-stride/`](../../debugging/broken/12-wrong-stride/) prints the name and level of three characters, but only the first is right. The code steps from one record to the next by adding 49, "the sum of the field sizes". Find, with GDB, where the second record *really* starts (hint: `find &party, +200, "Bo"`), and explain the difference in terms of padding.
+[`debugging/broken/12-wrong-stride/`](../../debugging/broken/12-wrong-stride/) prints the name and level of three characters, but only the first is right. The code steps from one record to the next by adding 49, "the sum of the field sizes". Find, with the debugger, where the second record *really* starts (hint: GDB's `find &party, +200, "Bo"`, or LLDB's `memory find -s "Bo" -c 1 -- &party (&party+200)`), and explain the difference in terms of padding.
 
 ## 12.11 Documentation exercise
 

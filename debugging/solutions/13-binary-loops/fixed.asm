@@ -20,7 +20,7 @@ binary_search:
     mov   r8d, edx                  # the target
     xor   ecx, ecx                  # lo = 0
     mov   r9d, esi                  # hi = count
-.Lbinary_search_again:
+binary_search_again:
     cmp   ecx, r9d
     jae   .Lbinary_search_missing
     mov   eax, r9d
@@ -32,10 +32,10 @@ binary_search:
     je    .Lbinary_search_found
     jb    .Lbinary_search_go_right
     mov   r9d, eax                  # hi = mid
-    jmp   .Lbinary_search_again
+    jmp   binary_search_again
 .Lbinary_search_go_right:
     lea   ecx, [rax + 1]            # lo = mid + 1  (array[mid] was already compared and rejected)
-    jmp   .Lbinary_search_again
+    jmp   binary_search_again
 .Lbinary_search_found:
     ret
 .Lbinary_search_missing:

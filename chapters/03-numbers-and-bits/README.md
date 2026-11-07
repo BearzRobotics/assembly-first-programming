@@ -1,6 +1,6 @@
 # Chapter 3 — Numbers and Bits
 
-**Prerequisites:** Chapter 2 (you can build a program and step through it in GDB).
+**Prerequisites:** Chapter 2 (you can build a program and step through it in a debugger).
 
 **By the end of this chapter you can:**
 - Convert small numbers between binary, octal, hexadecimal, and decimal, and add and subtract in hex.
@@ -43,7 +43,7 @@ Long binary strings are hard to read. **Hexadecimal** (hex) uses sixteen digits,
   C    8    hex      →  0xC8  = 12×16 + 8 = 200
 ```
 
-`llvm-mc` and GDB write hex with a `0x` prefix. A byte is always two hex digits, a 64-bit value sixteen.
+`llvm-mc`, LLDB, and GDB write hex with a `0x` prefix. A byte is always two hex digits, a 64-bit value sixteen.
 
 ### Octal: groups of three bits
 
@@ -108,7 +108,7 @@ Worked example, decimal 493 to hex by repeated division by 16:
 read upward: 0x1ED        check: 1×256 + 14×16 + 13 = 493
 ```
 
-The same 493 in octal, dividing by 8, is `0755`; `printf '%o %X\n' 493 493` prints `755 1ED` if you want to check. Your shell is a handy calculator: `echo $((16#1ED))` prints 493, and `printf '%X\n' 493` prints 1ED. In GDB, `p/x 493`, `p/o 493`, `p/t 493`, and `p/d 0x1ED` do the same.
+The same 493 in octal, dividing by 8, is `0755`; `printf '%o %X\n' 493 493` prints `755 1ED` if you want to check. Your shell is a handy calculator: `echo $((16#1ED))` prints 493, and `printf '%X\n' 493` prints 1ED. In the debugger, `p/x 493`, `p/o 493`, `p/t 493`, and `p/d 0x1ED` do the same.
 
 ### Doing arithmetic in hex
 
@@ -163,11 +163,11 @@ If a result does not fit in the register width, the extra bits are **discarded**
 
 ## 3.6 Observe: bits in registers and memory
 
-> **Cheat sheet.** Appendix C §C.1 and §C.2 (register names and sizes; what a write does to the rest of a register) and Appendix E §E.1 (`p/x`, `p/t`, `x/NFU`).
+> **Cheat sheet.** Appendix C §C.1 and §C.2 (register names and sizes; what a write does to the rest of a register) and Appendix E §E.2 (`p/x`, `p/t`, `x/NFU` in LLDB) and §E.1 (GDB).
 
-File: [`bits.asm`](bits.asm). Build with `make`, then open it in GDB with `gdb -q ./bits`, `break _start`, and `run`. We use GDB's `p` (print) command with a format: `p/t` binary, `p/x` hex, `p/d` signed decimal, `p/u` unsigned decimal.
+File: [`bits.asm`](bits.asm). Build with `make`, then open it in LLDB with `lldb ./bits` and start it paused at its first instruction with `process launch --stop-at-entry` (Chapter 2 §2.8). Use `si` to step one instruction. We use LLDB's `p` (print) command with a format: `p/t` binary, `p/x` hex, `p/d` signed decimal, `p/u` unsigned decimal. (GDB users: the same `p/t`, `p/x`, `p/d`, `p/u` work, and `stepi` replaces `si`.)
 
-> **Look it up.** GDB's print formats (`/t`, `/x`, `/d`, `/u`, `/c`) are in [Output Formats](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Output-Formats.html); `x/4xb` is explained under [Examining Memory](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Memory.html). Number syntax for the assembler (`0x12`, `0b1010`, `012` for octal): [Integers](https://sourceware.org/binutils/docs/as/Integers.html) in the GNU assembler manual, which `llvm-mc` follows.
+> **Look it up.** LLDB's formats (`/t`, `/x`, `/d`, `/u`, `/c`) are listed under `help format` inside LLDB, and the [GDB-to-LLDB command map](https://lldb.llvm.org/use/map.html) shows `x` and `p`. GDB's own print formats are in [Output Formats](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Output-Formats.html). Number syntax for the assembler (`0x12`, `0b1010`, `012` for octal): [Integers](https://sourceware.org/binutils/docs/as/Integers.html) in the GNU assembler manual, which `llvm-mc` follows.
 
 ### Registers have smaller names
 
@@ -175,45 +175,47 @@ File: [`bits.asm`](bits.asm). Build with `make`, then open it in GDB with `gdb -
 
 ### Overflow
 
-After `mov rax, 200` and `mov rbx, 100`:
+After `si` twice (`mov rax, 200` and `mov rbx, 100`):
 
 ```console
-(gdb) p/t $rax
-$1 = 11001000
-(gdb) p/t $rbx
-$2 = 1100100
+(lldb) p/t $rax
+(unsigned long) 0b0000000000000000000000000000000000000000000000000000000011001000
+(lldb) p/t $rbx
+(unsigned long) 0b0000000000000000000000000000000000000000000000000000000001100100
 ```
 
-Now step over `add al, bl`, an 8-bit addition of 200 + 100:
+LLDB pads to the full 64 bits; the interesting part is the right-hand end, `11001000` (200) and `1100100` (100). Now step over `add al, bl`, an 8-bit addition of 200 + 100:
 
 ```console
-(gdb) stepi
-(gdb) p $al
-$3 = 44
-(gdb) info registers eflags
-eflags         0x203               [ CF IF ]
+(lldb) si
+(lldb) p/d $al
+(unsigned char) 44
+(lldb) register read rflags
+  rflags = 0x0000000000000203
 ```
 
-300 needs nine bits (`1 0010 1100`). Only the low eight (`0010 1100` = 44) were kept, and `CF` is set to say a bit was lost. (`IF` is a flag the operating system controls; ignore it.)
+300 needs nine bits (`1 0010 1100`). Only the low eight (`0010 1100` = 44) were kept. The flags register is shown as one number, `0x203`; write it in binary, `10 0000 0011`, and read the bits from the right: bit 0 is the **carry flag `CF`**, and it is 1, meaning a bit was lost. (Bit 1 is always 1, and bit 9 is `IF`, a flag the operating system controls; ignore both. GDB decodes the same register as `[ CF IF ]`.)
 
 ### Signed or unsigned: same bits
 
+LLDB prints a register as unsigned unless you ask otherwise. After `mov rcx, -1`:
+
 ```console
-(gdb) p $rcx          # after mov rcx, -1
-$5 = -1
-(gdb) p/x $rcx
-$6 = 0xffffffffffffffff
-(gdb) p/u $rcx
-$8 = 18446744073709551615
+(lldb) p/x $rcx
+(unsigned long) 0xffffffffffffffff
+(lldb) p/u $rcx
+(unsigned long) 18446744073709551615
+(lldb) p/d $rcx
+(unsigned long) -1
 ```
 
-`-1` is all 64 bits set. Likewise, after `mov sil, 0x80`:
+`-1` is all 64 bits set: the same bits are `0xffffffffffffffff` in hex, 18446744073709551615 as an unsigned number, and −1 as a signed one. (LLDB's label `(unsigned long)` is the register's declared type; the number after it is what the format shows.) Likewise, after `mov sil, 0x80`:
 
 ```console
-(gdb) p/d $sil
-$11 = -128
-(gdb) p/u $sil
-$12 = 128
+(lldb) p/d $sil
+(unsigned char) -128
+(lldb) p/u $sil
+(unsigned char) 128
 ```
 
 ### Endianness: byte order in memory
@@ -221,17 +223,17 @@ $12 = 128
 `word32` holds the 32-bit value `0x12345678`. A 32-bit number needs four bytes, and there are two choices for their order. x86-64 uses **little-endian**: the *least significant byte goes at the lowest address*.
 
 ```console
-(gdb) x/4xb &word32
-0x402000:	0x78	0x56	0x34	0x12
-(gdb) x/xw &word32
-0x402000:	0x12345678
+(lldb) x/4xb &word32
+0x00402000: 0x78 0x56 0x34 0x12
+(lldb) x/xw &word32
+0x00402000: 0x12345678
 ```
 
 Read byte by byte, memory shows `78 56 34 12`, but when the CPU loads all four bytes into a register it reassembles them as `0x12345678`. You will see reversed bytes whenever you dump memory; do not be alarmed. (*Big-endian* machines, and network protocols, use the opposite order.)
 
 ## 3.7 Guided exercises
 
-1. Convert by hand, then check with `p/t` and `p/x` in GDB (use `p/t 77`): 77 to binary, `0b10110110` to decimal, `0xFA` to decimal.
+1. Convert by hand, then check with `p/t` and `p/x` in the debugger (use `p/t 77`): 77 to binary, `0b10110110` to decimal, `0xFA` to decimal.
 2. What are the signed and unsigned values of the 8-bit pattern `0xF0`? Work them out, then confirm using `mov sil, 0xF0` in a scratch program.
 3. Change `word32` to `0xAABBCCDD` and predict the byte order `x/4xb` will print before running it.
 
@@ -241,11 +243,11 @@ In a new program, store a 16-bit value with `.word 0x0102` and a 32-bit value wi
 
 ## 3.9 Broken program
 
-[`debugging/broken/03-average/`](../../debugging/broken/03-average/) should exit with 150, the average of 200 and 100. It does not. Use GDB to find where the value goes wrong and write a root-cause explanation that mentions the width of the register and the carry flag.
+[`debugging/broken/03-average/`](../../debugging/broken/03-average/) should exit with 150, the average of 200 and 100. It does not. Use the debugger to find where the value goes wrong and write a root-cause explanation that mentions the width of the register and the carry flag.
 
 ## 3.10 Documentation exercise
 
-Look up `p` formats in GDB: from inside GDB run `help x` and `help print`, or read "Output Formats" in the GDB manual (`info gdb`, or sourceware.org/gdb/current/onlinedocs/gdb). Find the format letter that prints a value as a character, and use it on `0x48`.
+Look up `p` formats in the debugger: from inside LLDB run `help format` and `help print`, or in GDB `help x` and `help print`, or read "Output Formats" in the GDB manual (`info gdb`, or sourceware.org/gdb/current/onlinedocs/gdb). Find the format letter that prints a value as a character, and use it on `0x48`.
 
 ## 3.11 Summary
 

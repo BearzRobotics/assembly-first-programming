@@ -4,7 +4,7 @@
 
 **Root cause:** the loop steps from one record to the next by adding **49**: the sum of the field sizes (4 + 2 + 2 + 1 + 32 + 1 + 1 + 6). But the record's real size is **52**: the `alignb 4` at the end of the `struc` adds 3 bytes of padding so that every record in an array starts on a 4-byte boundary. The array puts the records exactly 52 bytes apart, so after the first record the loop is always 3 bytes (then 6) *before* where it thinks it is, and it reads the wrong bytes: the second record's `name_len` is looked up at `party + 49 + 8`, which falls inside the second record's `hp_max` field (a zero), so the "name" has length 0, and the level is read from the unused part of the name field (also zero).
 
-In GDB: `p/x (long)&party` gives the array's address; `find &party, +200, "Bo"` finds the second name at `party + 52 + 9`, which proves the second record starts **52** bytes after the first, not 49.
+In LLDB: `p/x &party` gives the array's address (`0x402009` here); `memory find -s "Bo" -c 1 -- &party (&party+200)` finds the second name at `0x402046`, which is `party + 52 + 9`, (GDB: `find &party, +200, "Bo"`), which proves the second record starts **52** bytes after the first, not 49.
 
 **Fix:** `add r12, character_size`. The assembler computes the size from the same `struc` that defines the field offsets, so it cannot disagree with them (`fixed.asm`).
 

@@ -22,11 +22,11 @@ say_tick:
 
 _start:
     xor   ebx, ebx                  # ebx = how many ticks so far
-.L_start_again:
+start_again:
     call  say_tick
     inc   ebx
     cmp   ebx, 3
-    jb    .L_start_again
+    jb    start_again
 
     mov   eax, 60
     xor   edi, edi

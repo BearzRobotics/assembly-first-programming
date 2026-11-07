@@ -116,7 +116,7 @@ The function reports *what went wrong*, not just that something did:
 
 This is how error handling looks at the machine level: a status code returned in a register, and the caller must check it. (Rust's `"12x".parse::<u32>()` returns a `Result`; Python's `int("12x")` raises `ValueError`. Both are the same idea with the checking built into the language.)
 
-In GDB, break just after the call (`break number.asm:34`) and look at the result registers:
+In the debugger, break just after the call and look at the result registers (`p/d $rax`, `p/d $edx`). `number.asm` has a label `after_parse:` right after the call for this purpose: `breakpoint set -n after_parse` in LLDB, `break after_parse` in GDB. (Why a label, and not a line number? `llvm-mc -g` records line numbers for the *main* file only, so lines that come from an `.include`d file are filed under the including file's name, and `number.asm:35` would land inside `write_z`. A label is unambiguous.)
 
 ```text
 input '42'           rax=42  edx=0
@@ -291,7 +291,7 @@ Use Python's `int(text, base)` and `format(n, 'x')`, `format(n, 'b')`, `format(n
 
 ## 10.10 Broken program
 
-[`debugging/broken/10-overflow/`](../../debugging/broken/10-overflow/): find out why `Bartholomew` changes the level. Use `x/10xb &name` to see the bytes after the read. Then try GDB's `watch` on the level (hint: a plain `watch level` is rejected in assembly, because labels have no type) and describe what you see, and what that tells you about *who* changed the byte.
+[`debugging/broken/10-overflow/`](../../debugging/broken/10-overflow/): find out why `Bartholomew` changes the level. Use `x/10xb &name` to see the bytes after the read. Then try a **watchpoint** on the level (in GDB, `watch`; in LLDB, `watchpoint set expression`; hint: a plain `watch level` is rejected in assembly, because labels have no type) and describe what you see, and what that tells you about *who* changed the byte.
 
 ## 10.11 Documentation exercise
 

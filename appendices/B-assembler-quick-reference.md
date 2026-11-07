@@ -84,16 +84,14 @@ The two idioms for a loop:
 
 ```gas
         mov   ecx, 5
-# MANUAL: .again: ...
-.again: ...                      # the body
+.L_again: ...                    # the body
         dec   ecx
         jnz   .L_again          # repeat until ecx reaches 0     (tested: sums 5+4+3+2+1 = 15)
 ```
 
 ```gas
         xor   ecx, ecx
-# MANUAL: .again: ...
-.again: ...
+.L_again: ...
         inc   ecx
         cmp   ecx, 6
         jb    .Lsum_bytes_again # repeat while ecx < 6 (unsigned)

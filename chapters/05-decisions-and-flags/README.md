@@ -72,7 +72,6 @@ From Chapter 3: the bits `0xFFFFFFFF` are 4,294,967,295 unsigned but −1 signed
     jle   .L_not_greater     # signed test
     or    edi, 2
 .L_not_greater:
-# MANUAL: ...
     ...
 ```
 
@@ -81,15 +80,19 @@ $ make && ./cmpdemo; echo $?
 1
 ```
 
-Exit status 1: the unsigned test said "above" (bit 0 set) and the signed test said "not greater" (bit 1 clear). Same bits, same `cmp`, different answers. Unsigned jumps read `CF` (and `ZF`); signed jumps read `SF`, `OF` (and `ZF`). Look at the flags in GDB:
+Exit status 1: the unsigned test said "above" (bit 0 set) and the signed test said "not greater" (bit 1 clear). Same bits, same `cmp`, different answers. Unsigned jumps read `CF` (and `ZF`); signed jumps read `SF`, `OF` (and `ZF`). Look at the flags in the debugger. LLDB shows the flags register as one number, so you read the bits yourself (the bit numbers are in Appendix C §C.3): bit 0 is `CF`, bit 2 `PF`, bit 6 `ZF`, bit 7 `SF`, and bit 11 `OF`.
 
 ```console
-(gdb) info registers eflags     # just before the cmp
-eflags         0x246               [ PF ZF IF ]
-(gdb) stepi
-(gdb) info registers eflags     # after the cmp
-eflags         0x282               [ SF IF ]
+(lldb) breakpoint set -f cmpdemo.asm -l 15     # just before the cmp
+(lldb) run
+(lldb) register read rflags
+  rflags = 0x0000000000000246
+(lldb) si                                      # run the cmp
+(lldb) register read rflags
+  rflags = 0x0000000000000282
 ```
+
+Before the `cmp`: `0x246` is `10 0100 0110` in binary, which has bits 2 (`PF`), 6 (`ZF`), and 9 (`IF`, ignore) set, left over from the `xor` above. After it: `0x282` is `10 1000 0010`, which has bit 7 (`SF`) set and bit 0 (`CF`) and bit 11 (`OF`) clear. So `CF = 0` and `ZF = 0` means "above" for the unsigned test, but `SF ≠ OF` means "not greater" for the signed test. (GDB prints the same two values decoded: `info registers eflags` shows `[ PF ZF IF ]` and `[ SF IF ]`.)
 
 `-1 − 1` = `0xFFFFFFFE`, which has its top bit set (`SF`). No unsigned borrow occurred (`CF` is clear). That is why the unsigned test is "above", and the signed test (`SF` ≠ `OF`) is "less".
 
@@ -133,7 +136,6 @@ The program reads one score from memory, picks a message with two comparisons, a
     jb    .L_low            # score < 9
     cmp   eax, 13
     jae   .L_high           # score >= 13
-# MANUAL: ...
     ...                      # otherwise 9..12
 ```
 
@@ -156,7 +158,7 @@ Extend the modifier rule to five tiers: **3–5 → −2, 6–8 → −1, 9–12
 
 ## 5.9 Broken program
 
-[`debugging/broken/05-stale-flags/`](../../debugging/broken/05-stale-flags/) prints `Modifier: +1` for a score of 9, which should give `0`. The comparison and jump both look right. Use GDB to watch `eflags` between the `cmp` and the jump, then write a root-cause explanation.
+[`debugging/broken/05-stale-flags/`](../../debugging/broken/05-stale-flags/) prints `Modifier: +1` for a score of 9, which should give `0`. The comparison and jump both look right. Use the debugger to watch the flags register between the `cmp` and the jump, then write a root-cause explanation.
 
 ## 5.10 Documentation exercise
 

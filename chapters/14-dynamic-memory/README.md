@@ -26,9 +26,14 @@ The stack is automatic: when a function returns, its locals are gone, and a poin
 
 ## 14.2 Where memory comes from
 
-A program does not own memory; the kernel lends it. Each process has its own **address space**, a range of addresses the CPU can use, divided into **pages** of 4096 bytes (`getconf PAGESIZE` prints it). Only pages the kernel has **mapped** can be used; touching an unmapped address is a **segmentation fault**, the crash you have seen. GDB can show the map:
+A program does not own memory; the kernel lends it. Each process has its own **address space**, a range of addresses the CPU can use, divided into **pages** of 4096 bytes (`getconf PAGESIZE` prints it). Only pages the kernel has **mapped** can be used; touching an unmapped address is a **segmentation fault**, the crash you have seen. The debugger can show the map. In LLDB, `memory region ADDRESS` describes the mapping that contains one address (here the program's code, and the stack). In GDB, `info proc mappings` lists them all, as below:
 
 ```console
+(lldb) memory region 0x401000
+[0x0000000000401000-0x0000000000402000) r-x .../after_free PT_LOAD[1]
+(lldb) memory region $rsp
+[0x00007ffffffdd000-0x00007ffffffff000) rw- [stack]
+
 (gdb) info proc mappings
           Start Addr           End Addr       Size     Offset  Perms  objfile
             0x400000           0x401000     0x1000        0x0  r--p   .../after_free
@@ -39,7 +44,7 @@ A program does not own memory; the kernel lends it. Each process has its own **a
       0x7ffffffdd000     0x7ffffffff000    0x22000        0x0  rw-p   [stack]
 ```
 
-The first three lines are the executable: its headers (read-only), its code (`r-xp`, executable, not writable), and its data (`rw-p`). The last line is the stack. The line in between, one page of `rw-p` with no name, is memory the program *asked for*. (This output is from the `after_free` program of Section 14.5. GDB switches off address randomization, so your addresses outside GDB differ from run to run.)
+(From a shell, `cat /proc/PID/maps` shows the same list for any running process.) The first three lines are the executable: its headers (read-only), its code (`r-xp`, executable, not writable), and its data (`rw-p`). The last line is the stack. The line in between, one page of `rw-p` with no name, is memory the program *asked for*. (This output is from the `after_free` program of Section 14.5. Debuggers switch off address randomization, so your addresses outside the debugger differ from run to run.)
 
 Linux gives a program two ways to ask. (Appendix D §D.2 lists the numbers and arguments.)
 
@@ -225,7 +230,21 @@ reading it again after the free...
 Segmentation fault
 ```
 
-In GDB (`break after_free.asm:27`, `break after_free.asm:31`, `run`, `info proc mappings`, `continue`, `info proc mappings`), the page that held the block is in the list at the first stop (`0x7ffff7ff6000 .. 0x7ffff7ff7000 rw-p`, with `rbx = 0x7ffff7ff6010`, which is the mapping plus the 16-byte header) and **gone** at the second. Then `Program received signal SIGSEGV`. The crash is *exact*: it happens on the first bad access. That is a gift. A conventional allocator keeps freed memory mapped for reuse, so the same bug **seems to work** and corrupts something else later. In C, this program prints a garbage number (Section 14.12 shows it).
+In the debugger (`after_free.asm` has two labels for this: `block_in_use`, just before the `free`, and `block_freed`, the faulting load; use `breakpoint set -n block_in_use -K false` and the same for `block_freed` in LLDB, `break block_in_use` in GDB; the `-K false` stops LLDB from skipping ahead, as in Appendix E §E.2), the page that held the block is mapped at the first stop and **gone** at the second:
+
+```console
+(lldb) p/x $rbx
+(unsigned long) 0x00007ffff7ff6010
+(lldb) memory region $rbx
+[0x00007ffff7ff6000-0x00007ffff7ff7000) rw-
+(lldb) c
+(lldb) memory region $rbx
+[0x00007ffff7ff6010-0x00007ffff7ff7000) ---
+(lldb) c
+* thread #1, name = 'after_free', stop reason = signal SIGSEGV: address not mapped to object (fault address=0x7ffff7ff6010)
+```
+
+`rw-` means readable and writable; `---` means no access at all: not mapped. (`rbx = 0x7ffff7ff6010` is the mapping plus the 16-byte header.) GDB's `info proc mappings` shows the same page in the list at the first stop and absent at the second, then `Program received signal SIGSEGV`. The crash is *exact*: it happens on the first bad access. That is a gift. A conventional allocator keeps freed memory mapped for reuse, so the same bug **seems to work** and corrupts something else later. In C, this program prints a garbage number (Section 14.12 shows it).
 
 **Double free.** [`exercises/solutions/ch14/ex3-double-free.asm`](../../exercises/solutions/ch14/ex3-double-free.asm) tries two variants (that is Exercise 3). Freeing a block twice in a row crashes at once, because `mem_free` reads the header from memory that is already unmapped. The nastier variant: free A, allocate B (the kernel hands back the **same address**), then free A again. Now the stale pointer names a perfectly valid block, B's, and the second free unmaps it. B's owner has done nothing wrong and crashes anyway. Two owners for one block is the root of the problem.
 
@@ -289,7 +308,7 @@ Write `mem_dup(rdi = source, rsi = length) -> rax`: allocate a new block, copy `
 
 ## 14.9 Broken program
 
-[`debugging/broken/14-stale-pointer/`](../../debugging/broken/14-stale-pointer/) keeps a scoreboard in an allocated block. It remembers where the best score is, then adds more scores. When the board is full it grows. Then it raises the best score and crashes. Find out with GDB which instruction faults, what the registers hold, and whether the address it uses is still mapped. Then fix it without making the board any larger.
+[`debugging/broken/14-stale-pointer/`](../../debugging/broken/14-stale-pointer/) keeps a scoreboard in an allocated block. It remembers where the best score is, then adds more scores. When the board is full it grows. Then it raises the best score and crashes. Find out with the debugger which instruction faults, what the registers hold, and whether the address it uses is still mapped. Then fix it without making the board any larger.
 
 > **Hint.** Compare `$rbx` (the board) with `$r12` (the address of "the best score") at the crash, and run `info proc mappings`. Which of the two lies in a mapped page?
 

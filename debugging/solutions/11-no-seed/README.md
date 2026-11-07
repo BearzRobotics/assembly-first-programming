@@ -4,9 +4,9 @@
 
 **Root cause:** the generator's state (`rng_state`, in `.bss`) starts as **0** because nothing seeded it. The xorshift step is only shifts and exclusive-ORs, and `0` stays `0` under all of them: the state never changes, and every call to `rng_next32` returns 0. Meanwhile `rng_uniform` uses *rejection sampling*: it throws away any draw below a threshold (here `2^32 mod 6 = 4`) and draws again. A generator stuck at 0 is always below 4, so it is always rejected, forever.
 
-In GDB:
+In LLDB:
 - `x/gx &rng_state` shows `0x0000000000000000`.
-- Break on `rng_next32`, `finish`, and `p $eax` shows `0`.
+- `breakpoint set -n rng_next32 -K false`, `run`, `thread step-out`, and `p/d $eax` shows `0`. (GDB: break on `rng_next32`, `finish`, `p $eax`.)
 - `p $r12d` (the threshold) shows `4`: so `0 < 4`, rejected, every time.
 
 **Fix:** seed the generator before the first roll: `call rng_seed_system` (random every run) or `call rng_seed` with a number (repeatable). `fixed.asm` does the first and prints a different roll each run.

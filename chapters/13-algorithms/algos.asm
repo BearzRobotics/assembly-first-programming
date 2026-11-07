@@ -62,7 +62,7 @@ binary_search:
     xor   ecx, ecx                  # lo = 0
     mov   r9d, esi                  # hi = count (one past the last candidate)
     xor   r10d, r10d                # comparisons so far
-.Lbinary_search_again:
+binary_search_again:
     cmp   ecx, r9d
     jae   .Lbinary_search_missing   # the range [lo, hi) is empty: the target is not here
     mov   eax, r9d
@@ -75,10 +75,10 @@ binary_search:
     je    .Lbinary_search_found
     jb    .Lbinary_search_go_right  # array[mid] < target: the target can only be to the right
     mov   r9d, eax                  # array[mid] > target: hi = mid
-    jmp   .Lbinary_search_again
+    jmp   binary_search_again
 .Lbinary_search_go_right:
     lea   ecx, [rax + 1]            # lo = mid + 1
-    jmp   .Lbinary_search_again
+    jmp   binary_search_again
 .Lbinary_search_found:
     mov   edx, r10d
     ret

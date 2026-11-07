@@ -4,7 +4,7 @@
 
 **Root cause:** `r12` holds `rbx + 4`, an **address inside the old block**. `mem_resize` allocates a new block, copies the contents, and **frees the old block** (this allocator unmaps it). The program updated `rbx` to the new address ("the board has moved"), but `r12` still points into memory that no longer exists. Writing through it faults.
 
-In GDB: stop at the faulting line and compare `$r12` with `$rbx`; `info proc mappings` shows that the page containing `$r12` is gone from the list.
+In LLDB: `run` stops with `SIGSEGV: address not mapped to object (fault address=0x7ffff7ff6014)` at the line that writes through `r12`. Compare `p/x $r12` with `p/x $rbx`, and `memory region $r12` shows that nothing is mapped there (`---`). (GDB: `info proc mappings` shows that the page containing `$r12` is gone from the list.)
 
 With a different allocator (for example the C library's `malloc`/`realloc`) the old memory is not always unmapped. It may be reused for something else, and the same bug then **silently overwrites another object's data** and shows up much later, somewhere unrelated. That is far harder to find, which is why this crash is the lucky version of the bug.
 

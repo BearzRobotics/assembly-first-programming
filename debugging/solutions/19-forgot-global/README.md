@@ -4,8 +4,8 @@
 
 ```text
 ld: main.o: in function `_start':
-main.asm:10:(.text+0x1): undefined reference to `print_greeting'
-main.asm:11:(.text+0x6): undefined reference to `print_greeting'
+main.asm:11:(.text+0x1): undefined reference to `print_greeting'
+main.asm:12:(.text+0x6): undefined reference to `print_greeting'
 ```
 
 (and one more line for `greeting_count`). Each use of a missing name is reported separately, with the source line that needed it, because the programs are assembled with `-g`.

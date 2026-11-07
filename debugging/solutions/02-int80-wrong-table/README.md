@@ -10,7 +10,7 @@
 | `exit` | 60 | 1 |
 | argument registers | `rdi`, `rsi`, `rdx`, `r10`, `r8`, `r9` | `ebx`, `ecx`, `edx`, `esi`, `edi`, `ebp` |
 
-How to see it: in GDB, `break _start`, `run`, and `stepi` until the `int 0x80` is next; one more `stepi` and GDB reports `[Inferior 1 (process N) exited normally]`: the program ended *at* that instruction. A second clue is the exit status (0 instead of 3). To confirm, compare `grep -w __NR_write /usr/include/x86_64-linux-gnu/asm/unistd_64.h` with the same command on `unistd_32.h`.
+How to see it: in LLDB, `process launch --stop-at-entry` and `si` until the `int 0x80` is the next line; one more `si` and LLDB reports `Process N exited with status = 0`: the program ended *at* that instruction. (GDB: `break _start`, `run`, `stepi`; it reports `[Inferior 1 (process N) exited normally]`.) A second clue is the exit status (0 instead of 3). To confirm, compare `grep -w __NR_write /usr/include/x86_64-linux-gnu/asm/unistd_64.h` with the same command on `unistd_32.h`.
 
 **Fix:** use `syscall` with the 64-bit numbers (`fixed.asm`). (Or write the whole program for 32-bit Linux, as in `chapters/02-first-executable/hello32.asm`; never mix the two.)
 

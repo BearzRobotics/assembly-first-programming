@@ -2,10 +2,17 @@
 
 **Symptom:** searching for 6 works (`found at index 3`). Searching for 7, which is not in the array, prints `searching for 7: ` and then never finishes. The program uses all of a CPU core and prints nothing more. (Press Ctrl-C.)
 
-**Finding it with GDB.** Put a breakpoint at the top of the loop that prints `lo` and `hi` (`ecx` and `r9d`) and continues:
+**Finding it with the debugger.** Put a breakpoint at the top of the loop that prints `lo` and `hi` (`ecx` and `r9d`) and continues. The loop label has no `.L` prefix in this program, so the debugger can see it (`-K false` stops LLDB from skipping ahead):
 
 ```text
-break binary_search.again
+(lldb) breakpoint set -n binary_search_again -K false -G true -C 'p/d $ecx' -C 'p/d $r9d'
+(lldb) process launch
+```
+
+(`-C` adds a command to run at each hit and `-G true` continues automatically.) The GDB way:
+
+```text
+break binary_search_again
 commands
 silent
 printf "lo=%d hi=%d\n", $ecx, $r9d
@@ -14,7 +21,7 @@ end
 run
 ```
 
-For 7 the output is `lo=0 hi=10`, `lo=0 hi=5`, `lo=2 hi=5`, `lo=3 hi=5`, `lo=3 hi=4`, and then `lo=3 hi=4` over and over. A binary search is supposed to **shrink its range on every step**, and here the range stopped changing.
+For 7 the pairs printed are `0 10`, `0 5`, `2 5`, `3 5`, `3 4`, and then `3 4` over and over (GDB's `printf` form prints them as `lo=0 hi=10`, and so on). A binary search is supposed to **shrink its range on every step**, and here the range stopped changing.
 
 **Root cause:** when `array[mid]` is smaller than the target, the code sets `lo = mid`. With `lo = 3` and `hi = 4`, the middle is `3 + (4 - 3) / 2 = 3` again. `array[3]` is 6, still smaller than 7, so `lo = 3` again, forever. The element at `mid` has just been compared and rejected, so the next range must *exclude* it: `lo = mid + 1`. (The other half, `hi = mid`, is correct because `hi` is one past the last candidate, so `mid` is already excluded.) Searching for 6 worked only because the search happened to land on `mid` and stop with `je`: the loop was wrong, but that input never exercised the wrong branch at the end.
 

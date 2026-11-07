@@ -151,7 +151,6 @@ my_function:                    # entry: (rsp + 8) % 16 == 0
     mov   rbp, rsp              # frame pointer (optional)
     push  rbx                   # save any callee-saved register you will use
     sub   rsp, 8                # keep rsp 16-aligned for calls made below
-# MANUAL: ...
     ...
     add   rsp, 8
     pop   rbx                   # restore in reverse order

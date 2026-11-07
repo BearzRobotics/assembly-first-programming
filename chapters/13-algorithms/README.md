@@ -301,7 +301,7 @@ pass  tests/find-not-found.in
 
 ## 13.9 Guided exercises
 
-1. **Trace by hand.** In the sorted array 2, 4, 6, …, 40 (20 numbers), search for 14 with binary search. For each step write `lo`, `hi`, and `mid`. How many comparisons does it take? How many would linear search take? Check yourself against the algorithm (any language), then in GDB: break at `binary_search.again` and print `$ecx` and `$r9d` (`lo` and `hi`) each time.
+1. **Trace by hand.** In the sorted array 2, 4, 6, …, 40 (20 numbers), search for 14 with binary search. For each step write `lo`, `hi`, and `mid`. How many comparisons does it take? How many would linear search take? Check yourself against the algorithm (any language), then in the debugger: break at `binary_search_again` (a label without the `.L` prefix, so the debugger can see it; in LLDB add `-K false`) and print `$ecx` and `$r9d` (`lo` and `hi`) each time.
 2. **Selection sort.** Write another sort: find the smallest element of the unsorted part and swap it to the front of that part. Count its comparisons on the numbers 29 3 17 8 41 5 23 11 2 19. Does the count depend on the order of the input, as insertion sort's did?
 3. **Prefix search.** Change `name_equal` so that "Pip" finds "Pip Underbough". What must you change about the length check? What should a search text *longer* than the name do?
 4. **Descending order.** Make insertion sort sort from largest to smallest by changing **one instruction**. Which?
@@ -312,7 +312,7 @@ Sort the party **by level**, lowest first, keeping characters with equal levels 
 
 ## 13.11 Broken program
 
-[`debugging/broken/13-binary-loops/`](../../debugging/broken/13-binary-loops/) searches the array 0, 2, 4, … 18. Looking for 6 works. Looking for 7 never finishes. Use a GDB breakpoint that prints `lo` and `hi` and continues (see how it is done in the hint below), find the moment they stop changing, and explain the bug using the idea of the **loop invariant** and "what gets smaller each time".
+[`debugging/broken/13-binary-loops/`](../../debugging/broken/13-binary-loops/) searches the array 0, 2, 4, … 18. Looking for 6 works. Looking for 7 never finishes. Use a debugger breakpoint that prints `lo` and `hi` and continues (LLDB: `-G true -C 'p/d $ecx'`; GDB: a `commands` block; the solution shows both), find the moment they stop changing, and explain the bug using the idea of the **loop invariant** and "what gets smaller each time".
 
 > **Hint.** `break binary_search.again`, then `commands`, `silent`, `printf "lo=%d hi=%d\n", $ecx, $r9d`, `continue`, `end`, then `run`. (The solution has the whole script.)
 

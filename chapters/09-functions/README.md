@@ -6,7 +6,7 @@
 - Explain what the stack is and what `push`, `pop`, `call`, and `ret` do to it.
 - Follow the System V AMD64 calling convention: where arguments go, where results come back, which registers a function must preserve.
 - Write a function with a stack frame and local variables.
-- Write a recursive function and read its frames in GDB.
+- Write a recursive function and read its frames in the debugger.
 - Refactor the OSE character sheet into functions.
 
 ## 9.1 Why functions?
@@ -39,24 +39,26 @@ File: [`stack.asm`](stack.asm). It pushes two values, pops them in the reverse o
 
 ```text
 instruction            rsp afterwards
-push rax               0x7fffffffdc48     (down 8)
-push rbx               0x7fffffffdc40     (down 8)
-pop rcx                0x7fffffffdc48     (up 8;   rcx = 222, the last value pushed)
-pop rdx                0x7fffffffdc50     (up 8;   rdx = 111)
-call show_return       0x7fffffffdc48     (down 8: the return address was pushed)
-ret                    0x7fffffffdc50     (up 8:   back where it started)
+push rax               0x7fffffffdb78     (down 8)
+push rbx               0x7fffffffdb70     (down 8)
+pop rcx                0x7fffffffdb78     (up 8;   rcx = 222, the last value pushed)
+pop rdx                0x7fffffffdb80     (up 8;   rdx = 111)
+call show_return       0x7fffffffdb78     (down 8: the return address was pushed)
+ret                    0x7fffffffdb80     (up 8:   back where it started)
 ```
 
 At the entry of `show_return`, the top of the stack holds the return address:
 
 ```console
-(gdb) x/gx $rsp
-0x7fffffffdc48:	0x0000000000401013
+(lldb) breakpoint set -f stack.asm -l 22      # the ret inside show_return
+(lldb) run
+(lldb) x/gx $rsp
+0x7fffffffdb78: 0x0000000000401017
 ```
 
-and `0x401013` is the address of the label `after_call`, the instruction right after the `call`. `ret` takes that value off the stack and puts it in `rip`, and the program resumes there. **That is all a function return is.**
+and `0x401017` is the address of the label `after_call`, the instruction right after the `call`. `ret` takes that value off the stack and puts it in `rip`, and the program resumes there. **That is all a function return is.**
 
-Also notice what was at the very top when the program started: the number `1` (`x/2gd $rsp` before any `push` shows it). That is `argc`, the count of command-line arguments, which the kernel places on the stack for `_start`.
+Also notice what was at the very top when the program started: the number `1` (`x/2gd $rsp` before any `push` shows it: in LLDB, `0x7fffffffdb78: 4198423` is the return address in decimal and `0x7fffffffdb80: 1` is `argc`). That is `argc`, the count of command-line arguments, which the kernel places on the stack for `_start`.
 
 ## 9.3 The calling convention
 
@@ -111,7 +113,6 @@ total_modifiers:
     push  rbx                       # save the caller's rbx
     push  r12
     sub   rsp, 8                    # keep rsp 16-aligned
-# MANUAL: ...
     ...                              # use rbx and r12 freely
     add   rsp, 8
     pop   r12                       # restore, in reverse order
@@ -119,15 +120,15 @@ total_modifiers:
     ret
 ```
 
-To see that the contract holds, `_start` plants marker values (`ebx = 0xBBBB`, `r12d = 0xCCCC`) before calling it. In GDB afterwards:
+To see that the contract holds, `_start` plants marker values (`ebx = 0xBBBB`, `r12d = 0xCCCC`) before calling it. In the debugger afterwards (a breakpoint on the line `mov edi, eax`, `breakpoint set -f functions.asm -l 78`):
 
 ```console
-(gdb) p/x $rbx
-$1 = 0xbbbb
-(gdb) p/x $r12
-$2 = 0xcccc
-(gdb) p $r13           # set before the call; sum_bytes' result, kept safe
-$3 = 71
+(lldb) p/x $rbx
+(unsigned long) 0x000000000000bbbb
+(lldb) p/x $r12
+(unsigned long) 0x000000000000cccc
+(lldb) p/d $r13        # set before the call; sum_bytes' result, kept safe
+(unsigned long) 71
 ```
 
 Both markers came back unchanged. The program exits with 2: the six modifiers (0, 0, +1, 0, +1, 0) sum to 2.
@@ -141,7 +142,6 @@ f:
     push  rbp               # save the caller's frame pointer
     mov   rbp, rsp          # our frame pointer
     sub   rsp, 16           # room for 16 bytes of locals: [rsp] .. [rsp+15]
-# MANUAL: ...
     ...
     leave                   # mov rsp, rbp ; pop rbp
     ret
@@ -162,22 +162,25 @@ $ make && ./recursion; echo $?
 120
 ```
 
-Stop at the deepest call and ask GDB for the **backtrace** of active calls:
+Stop at the deepest call and ask the debugger for the **backtrace** of active calls. A conditional breakpoint (`-c`) stops only when the condition is true, here when `edi` (n) is 0:
 
 ```console
-(gdb) break factorial if $edi == 0
-(gdb) run
-(gdb) bt
-#0  factorial () at recursion.asm:11
-#1  0x000000000040101b in factorial () at recursion.asm:22
-#2  0x000000000040101b in factorial () at recursion.asm:22
-#3  0x000000000040101b in factorial () at recursion.asm:22
-#4  0x000000000040101b in factorial () at recursion.asm:22
-#5  0x000000000040101b in factorial () at recursion.asm:22
-#6  0x000000000040102f in _start () at recursion.asm:32
+(lldb) breakpoint set -n factorial -c '$edi == 0'
+(lldb) run
+(lldb) bt
+* thread #1, name = 'recursion', stop reason = breakpoint 1.1
+  * frame #0: 0x0000000000401001 recursion`factorial at recursion.asm:13
+    frame #1: 0x000000000040101b recursion`factorial at recursion.asm:23
+    frame #2: 0x000000000040101b recursion`factorial at recursion.asm:23
+    frame #3: 0x000000000040101b recursion`factorial at recursion.asm:23
+    frame #4: 0x000000000040101b recursion`factorial at recursion.asm:23
+    frame #5: 0x000000000040101b recursion`factorial at recursion.asm:23
+    frame #6: 0x000000000040102f recursion`_start at recursion.asm:33
 ```
 
-Six `factorial` frames (for n = 5, 4, 3, 2, 1, 0) and `_start` below them. Every `factorial` frame has the same return address, `0x40101b`, the instruction after the recursive `call`; only `_start` returns to `0x40102f`. Dump the raw stack at that moment (`x/14gx $rsp`) and the pattern repeats once per frame: return address, padding, the saved `rbx` (that frame's `n`), the saved `rbp`. Recursion works because each frame stores *its own* `n`; if all calls shared one register, they would overwrite each other. (`bt` works here because the functions use the standard `push rbp` / `mov rbp, rsp` prologue.)
+(LLDB stops one instruction into `factorial`, after `push rbp`; it skips what it takes for a function prologue. GDB's equivalent is `break factorial if $edi == 0`.)
+
+Six `factorial` frames (for n = 5, 4, 3, 2, 1, 0) and `_start` below them. Every `factorial` frame has the same return address, `0x40101b`, the instruction after the recursive `call`; only `_start` returns to `0x40102f`. Dump the raw stack at that moment (`x/14gx $rsp`; LLDB shows two 8-byte values per line) and the pattern repeats once per frame: return address, padding, the saved `rbx` (that frame's `n`), the saved `rbp`. Recursion works because each frame stores *its own* `n`; if all calls shared one register, they would overwrite each other. (`bt` works here because the functions use the standard `push rbp` / `mov rbp, rsp` prologue.)
 
 Recursion costs stack space for every active call. Chapter 15 returns to this when comparing data structures; an infinitely recursive function eventually runs the stack out of memory and crashes (a "stack overflow").
 
@@ -201,7 +204,7 @@ The main program keeps its loop index in `r12` and the score in `r14`, both call
 
 ## 9.8 Guided exercises
 
-1. Trace `stack.asm` yourself in GDB. Write down `rsp` after each instruction and check against the table in §9.2. Why does `ret` change `rsp` by +8?
+1. Trace `stack.asm` yourself in the debugger. Write down `rsp` after each instruction and check against the table in §9.2. Why does `ret` change `rsp` by +8?
 2. Write `max2(edi, esi) -> eax`, the larger of two unsigned numbers. Call it with (7, 12) and (200, 3).
 3. Turn Chapter 6's "highest score" loop into a function `highest(rdi = array, rsi = count) -> eax` and call it on the six scores.
 4. Write a recursive `power(edi = base, esi = exp) -> eax`. Test with 3⁵ = 243. (Which register will hold the base across the recursive call, and what must the function therefore do?)
@@ -213,7 +216,7 @@ The main program keeps its loop index in `r12` and the score in `r14`, both call
 
 ## 9.10 Broken programs
 
-Both are in `debugging/broken/`. Diagnose with GDB, and explain the root cause in writing.
+Both are in `debugging/broken/`. Diagnose with the debugger, and explain the root cause in writing.
 
 - [`09-clobbered-register/`](../../debugging/broken/09-clobbered-register/) should print `tick` three times but prints it once. Nothing crashes. (Hint: where does `main` keep its counter?)
 - [`09-unbalanced-stack/`](../../debugging/broken/09-unbalanced-stack/) prints `hi` and then crashes. Find the *address* the CPU tried to execute, and work out why it is that number.
