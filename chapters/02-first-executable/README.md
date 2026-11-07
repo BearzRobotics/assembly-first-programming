@@ -67,6 +67,13 @@ $ sudo apt update
 $ sudo apt install llvm make binutils lldb gdb gcc strace git
 ```
 
+Then download the book's files (every program in this book is in them):
+
+```console
+$ git clone https://github.com/BearzRobotics/assembly-first-programming.git
+$ cd assembly-first-programming
+```
+
 `sudo` runs a command as the administrator and asks for the password you created. Check that everything is there:
 
 ```console
