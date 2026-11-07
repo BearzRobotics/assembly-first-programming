@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory() as d:
     first = open(good, "rb").read()
 
     out = run(f"s\n{d}/no/such/dir/x.ini\nq\n").stdout
-    check("No such file or directory" in out and "Could not save to" in out, "saving into a directory that does not exist")
+    check(f"Could not save to {d}/no/such/dir/x.ini: No such file or directory.\n" in out, "saving into a directory that does not exist")
 
     long = "x" * 201
     out = run(f"s\n{long}\nq\n").stdout
@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as d:
 
     sub = os.path.join(d, "dirtarget"); os.mkdir(sub)
     out = run(f"s\n{sub}\nq\n").stdout
-    check("Is a directory" in out and not os.path.exists(sub + ".tmp"), "saving onto a directory fails, and the temporary file is removed")
+    check(f"Could not save to {sub}: Is a directory.\n" in out and not os.path.exists(sub + ".tmp"), "saving onto a directory fails, and the temporary file is removed")
 
     # a failed save must leave an existing file exactly as it was
     ro = os.path.join(d, "readonly"); os.mkdir(ro)
@@ -43,7 +43,7 @@ with tempfile.TemporaryDirectory() as d:
         out = run(f"r\nPip Underbough\ns\n{target}\nq\n").stdout
     finally:
         os.chmod(ro, 0o755)
-    check("Permission denied" in out and open(target, "rb").read() == first, "a save that cannot create its temporary file leaves the old file unchanged")
+    check(f"Could not save to {target}: Permission denied.\n" in out and open(target, "rb").read() == first, "a save that cannot create its temporary file leaves the old file unchanged")
 
     # overwriting an existing file replaces it completely
     out = run(f"r\nPip Underbough\ns\n{good}\nq\n").stdout

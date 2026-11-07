@@ -14,3 +14,11 @@ clean:
 	rm -f $(PROGS) $(PROGS:%=%.o)
 
 .PHONY: all clean
+
+# Tests: countfile and copyfile are checked against wc and cmp on files of awkward sizes (around the 16- and 4096-byte
+# buffer sizes), on a pipe (where read returns pieces), and on every error path.
+test: countfile copyfile
+	@python3 -I check_files.py
+	@echo "pass  (see check_files.py)"
+
+.PHONY: test

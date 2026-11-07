@@ -102,12 +102,13 @@ with tempfile.TemporaryDirectory() as d:
             print(f"FAIL  good file: {name}\n--- output:\n{out}"); fail += 1
     print(f"{'pass' if not fail else 'FAIL'}  {len(GOOD)} unusual but valid files loaded")
     # a missing file, a directory, and a file over 1 MiB
-    miss = run(os.path.join(d, "missing.ini"))
-    if "No such file or directory" not in miss or START[3] not in miss: print("FAIL  missing file\n" + miss); fail += 1
+    mp = os.path.join(d, "missing.ini")
+    miss = run(mp)
+    if f"Could not read {mp}: No such file or directory.\n" not in miss or START[3] not in miss: print("FAIL  missing file\n" + miss); fail += 1
     dirout = run(d)
-    if "Could not" not in dirout or START[3] not in dirout: print("FAIL  directory\n" + dirout); fail += 1
+    if f"Could not read {d}: Is a directory.\n" not in dirout and f"Could not read {d}: " not in dirout or START[3] not in dirout: print("FAIL  directory\n" + dirout); fail += 1
     big = os.path.join(d, "big.ini"); open(big, "w").write("format=1\n" + "# x\n" * 300000)
     bigout = run(big)
-    if "File too large" not in bigout or START[3] not in bigout: print("FAIL  big file\n" + bigout); fail += 1
+    if f"Could not read {big}: File too large.\n" not in bigout or START[3] not in bigout: print("FAIL  big file\n" + bigout); fail += 1
     print(f"{'pass' if not fail else 'FAIL'}  missing file, a directory, and a file over 1 MiB are reported, party unchanged")
 sys.exit(1 if fail else 0)

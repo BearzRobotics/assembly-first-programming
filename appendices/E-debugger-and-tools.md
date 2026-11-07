@@ -281,6 +281,7 @@ Things to know:
 - **Errors are decoded.** The raw kernel result is `-errno` in `rax` (`-2` for `ENOENT`; Appendix D §D.4); `strace` shows the C-style `-1 ENOENT (message)`.
 - **Your own programs make only the calls you wrote**; the `hello` program above makes three (`execve`, `write`, `exit`). A six-line C program that calls `printf` made 35 calls (memory setup, loading libraries, and so on) before and around its one `write`.
 - **A summary of a whole session:** `printf '1\n2\n3\nabc\nq\n' | strace -c ./character` printed, for example, 52 `write` calls, 14 `read` calls, and 1 each of `execve` and `getrandom`.
+- **Files:** `strace -e trace=openat,read,write,close,rename,fsync ./prog` is the view for Chapter 16's programs. Each file the program opens appears once as `openat(AT_FDCWD, "path", flags, mode) = FD`, and every later call on that `FD` is that file: you can count the reads, see how many bytes each returned (the number after the `=`; compare with the count it asked for, the last argument), and see the `fsync` and `rename` of a safe save. On a pipe the same program shows reads that return fewer bytes than were asked for.
 - **Mode message:** `[ Process PID=... runs in 32 bit mode. ]` means the program is a 32-bit program, or (a classic bug) a 64-bit program that is calling the kernel with `int 0x80` (Appendix C §C.8).
 
 ### ltrace

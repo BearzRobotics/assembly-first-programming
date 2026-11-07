@@ -26,7 +26,8 @@ I took the numbers from the system header `unistd_64.h` and checked the argument
 | 1 | `write` | `fd`, `buf`, `count` | bytes written | Ch. 2 on |
 | 2 | `open` | `pathname`, `flags`, `mode` | a file descriptor | Ch. 16 |
 | 3 | `close` | `fd` | 0 | Ch. 16 |
-| 8 | `lseek` | `fd`, `offset`, `whence` | the new offset | Ch. 16 |
+| 5 | `fstat` | `fd`, `statbuf` | 0 | |
+| 8 | `lseek` | `fd`, `offset`, `whence` | the new offset (`SEEK_SET` 0, `SEEK_CUR` 1, `SEEK_END` 2) | Ch. 16 |
 | 9 | `mmap` | `addr`, `length`, `prot`, `flags`, `fd`, `offset` | the address of the new mapping | Ch. 14 |
 | 11 | `munmap` | `addr`, `length` | 0 | Ch. 14 |
 | 12 | `brk` | `addr` | the new end of the heap | Ch. 14 |
@@ -34,7 +35,9 @@ I took the numbers from the system header `unistd_64.h` and checked the argument
 | 39 | `getpid` | (none) | the process ID | |
 | 60 | `exit` | `status` | (does not return) | Ch. 2 on |
 | 62 | `kill` | `pid`, `sig` | 0 | |
-| 87 | `unlink` | `pathname` | 0 | |
+| 74 | `fsync` | `fd` | 0 | Ch. 16 |
+| 82 | `rename` | `oldpath`, `newpath` | 0 | Ch. 16 |
+| 87 | `unlink` | `pathname` | 0 | Ch. 16 |
 | 231 | `exit_group` | `status` | (does not return) | |
 | 257 | `openat` | `dirfd`, `pathname`, `flags`, `mode` | a file descriptor | |
 | 318 | `getrandom` | `buf`, `buflen`, `flags` | bytes stored | Ch. 11 |
@@ -84,7 +87,11 @@ Always check `rax` after a system call. In C, the library wrapper turns this int
 | `ENOTDIR` | 20 | Not a directory |
 | `EISDIR` | 21 | Is a directory |
 | `EINVAL` | 22 | Invalid argument |
+| `EFBIG` | 27 | File too large |
+| `ENOSPC` | 28 | No space left on device |
+| `EROFS` | 30 | Read-only file system |
 | `EPIPE` | 32 | Broken pipe |
+| `ENAMETOOLONG` | 36 | File name too long |
 | `ENOSYS` | 38 | Function not implemented |
 
 The values come from `asm-generic/errno-base.h` and `asm-generic/errno.h`; the messages from the C library's error strings. `man 3 errno` lists all of them, each with an explanation. **Which errors can a particular call return?** That is the *ERRORS* section of its own manual page.

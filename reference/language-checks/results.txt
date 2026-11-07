@@ -227,3 +227,39 @@ Zig DoublyLinkedList (no allocation: nodes are fields of the items), front to ba
 Python, remove from the front of 100000 items:  list.pop(0) 0.631 s   deque.popleft() 0.005 s
 Python, insert 20000 items at the front:   list.insert(0, x) 0.043 s   deque.appendleft(x) 0.001 s
 Python list as a stack: append 1,2,3 then pop -> 3 2 1
+
+######## ch16: files in other languages, and the system calls they make
+C: read back 10000 bytes one fgetc at a time
+C: fopen("/no/such/file") = (nil), errno = 2 (No such file or directory)
+--- C, system calls on /tmp/ch16_c.txt (written with 10000 fputc calls, read with 10000 fgetc calls):
+   openat(AT_FDCWD, "/tmp/ch16_c.txt", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3
+   write(3, "abcdefghijklmnopqrstuvwxyzabcdef"..., 4096) = 4096
+   write(3, "opqrstuvwxyzabcdefghijklmnopqrst"..., 4096) = 4096
+   write(3, "cdefghijklmnopqrstuvwxyzabcdefgh"..., 1808) = 1808
+   openat(AT_FDCWD, "/tmp/ch16_c.txt", O_RDONLY) = 3
+   read(3, "abcdefghijklmnopqrstuvwxyzabcdef"..., 4096) = 4096
+   read(3, "opqrstuvwxyzabcdefghijklmnopqrst"..., 4096) = 4096
+   read(3, "cdefghijklmnopqrstuvwxyzabcdefgh"..., 4096) = 1808
+Rust: read back 10000 bytes with read_to_string
+Rust: fs::write then fs::rename worked (note: fs::write does not call fsync; our file_save, Section 16.7, does)
+Rust: File::open("/no/such/file") -> NotFound; raw_os_error = Some(2); text: No such file or directory (os error 2)
+--- Rust, system calls on the file:
+   read(3, "vclock]\n7135f4dd8000-7135f4dda00"..., 1024) = 818
+   openat(AT_FDCWD, "/tmp/ch16_rs.txt", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3
+   write(3, "abcdefghijklmnopqrstuvwxyzabcdef"..., 10000) = 10000
+   openat(AT_FDCWD, "/tmp/ch16_rs.txt", O_RDONLY|O_CLOEXEC) = 3
+   read(3, "abcdefghijklmnopqrstuvwxyzabcdef"..., 10000) = 10000
+   openat(AT_FDCWD, "/tmp/ch16_rs.tmp", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3
+   write(3, "abcdefghijklmnopqrstuvwxyzabcdef"..., 10000) = 10000
+   rename("/tmp/ch16_rs.tmp", "/tmp/ch16_rs2.txt") = 0
+Python: read back 10000 bytes with f.read()
+Python: write, flush, fsync, then os.replace (the save recipe of Section 16.7) worked
+Python: open('/no/such/file') -> FileNotFoundError errno 2 ENOENT - No such file or directory
+--- Python, system calls:
+   openat(AT_FDCWD, "/tmp/ch16_py.txt", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3
+   openat(AT_FDCWD, "/tmp/ch16_py.txt", O_RDONLY|O_CLOEXEC) = 3
+   openat(AT_FDCWD, "/tmp/ch16_py.tmp", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3
+   fsync(3)                                = 0
+   rename("/tmp/ch16_py.tmp", "/tmp/ch16_py2.txt") = 0
+Zig: read back 10000 bytes with readFileAlloc
+Zig: openFile("/no/such/file") -> error.FileNotFound

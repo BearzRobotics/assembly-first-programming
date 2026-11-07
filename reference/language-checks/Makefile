@@ -10,8 +10,8 @@ OUT := out
 RUSTC := rustc --edition 2024
 ASM := -S -masm=intel -fno-asynchronous-unwind-tables
 
-.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15
-all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15
+.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch16
+all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16
 
 # ---- Chapter 1: an interpreter is itself a machine-code program
 ch01:
@@ -158,3 +158,11 @@ ch15: | out
 > @$(RUSTC) -O -o out/ch15_rs ch15_structures.rs 2>&1 | grep -E '^error' | head -2; out/ch15_rs
 > @zig build-exe ch15_structures.zig -femit-bin=out/ch15_zig 2>&1 | head -3; out/ch15_zig 2>&1
 > @python3 -I ch15_structures.py
+
+# ---- Chapter 16: files in four languages, and the system calls underneath
+ch16: | out
+> @echo "######## ch16: files in other languages, and the system calls they make"
+> @gcc -O0 -o out/ch16_c ch16_files.c && strace -e trace=openat,read,write,close -o out/ch16_c.st out/ch16_c; echo "--- C, system calls on /tmp/ch16_c.txt (written with 10000 fputc calls, read with 10000 fgetc calls):"; grep -E 'ch16_c.txt|^(read|write)\(3, "[a-z]' out/ch16_c.st | cut -c1-90 | sed 's/^/   /'
+> @$(RUSTC) -O -o out/ch16_rs ch16_files.rs 2>&1 | grep -E '^error' | head -2; strace -e trace=openat,read,write,rename -o out/ch16_rs.st out/ch16_rs; echo "--- Rust, system calls on the file:"; grep -E 'ch16_rs|^(read|write)\(3, "[a-z]' out/ch16_rs.st | cut -c1-100 | sed 's/^/   /'
+> @strace -e trace=openat,fsync,rename -o out/ch16_py.st python3 -I ch16_files.py; echo "--- Python, system calls:"; grep -E 'ch16_py|fsync|rename' out/ch16_py.st | cut -c1-100 | sed 's/^/   /'
+> @zig build-exe ch16_files.zig -femit-bin=out/ch16_zig 2>&1 | head -3; out/ch16_zig 2>&1
