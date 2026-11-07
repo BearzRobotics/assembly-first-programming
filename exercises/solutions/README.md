@@ -1,9 +1,9 @@
 # Exercise solutions (SPOILERS)
 
-Try the exercises first. Every file here was assembled with `nasm -f elf64`, linked with `ld`, and run; the verified results are below. Build one with, for example:
+Try the exercises first. Every file here was assembled with `llvm-mc`, linked with `ld`, and run; the verified results are below. Build one with, for example:
 
 ```console
-$ nasm -f elf64 -g -F dwarf ex2-exit-42.asm -o ex.o && ld -o ex ex.o && ./ex; echo $?
+$ llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g ex2-exit-42.asm -o ex.o && ld -o ex ex.o && ./ex; echo $?
 ```
 
 | Exercise | Result |
@@ -53,7 +53,7 @@ $ nasm -f elf64 -g -F dwarf ex2-exit-42.asm -o ex.o && ld -o ex ex.o && ./ex; ec
 | ch10 ex4 | the check goes right after the length is known and before anything is copied to `name`; with it, ` Bob` and `Bob ` are rejected and `Bob Ross` is accepted |
 | ch10 challenge | `parse_int`: tested `0 -0 +5 -5 42 2147483647 -2147483648` (accepted, with the right values), and `2147483648 -2147483649` (status 3), `- + --5 5- 12a` (status 2), and the empty line (status 1). The limit is one larger for negatives because two's complement has one more negative value than positive. |
 
-*Build note for ch10 files:* these include `io.inc`, so assemble with `nasm -f elf64 -g -F dwarf -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.
+*Build note for ch10 files:* these include `io.inc`, so assemble with `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.
 | ch11 ex1 | 2d6 × 3600 with seed 2024: sums 2..12 observed `104 209 307 410 501 569 498 403 300 195 104`, expected `100 200 300 400 500 600 500 400 300 200 100`; identical to the Python model |
 | ch11 ex2 | `mod 10` over 256 values: results 0–5 occur 26 times and 6–9 occur 25 times (256 = 10×25 + 6); below 250 every result occurs 25 times; matches exact arithmetic |
 | ch11 ex3 | 101 natural 20s in 2000 d20 rolls with seed 99 (expected about 100; a count is a random variable, so it varies by about ±10 for a different seed); identical to the Python model |
@@ -61,7 +61,7 @@ $ nasm -f elf64 -g -F dwarf ex2-exit-42.asm -o ex.o && ld -o ex ex.o && ./ex; ec
 | ch11 challenge | (design question; one answer) seed on first use inside `rng_next32` if the state is 0 — but make that a visible, documented behavior; silently hiding a forgotten seed also hides the fact that the program's rolls are no longer reproducible when you wanted them to be |
 | ch11 doc | `CPUID.01H:ECX[30]` is the `rdrand` bit (SDM Vol. 1 §7.3.17 and the `RDRAND` entry state it); on this machine `grep -m1 -w rdrand /proc/cpuinfo` lists it |
 
-*Build note for ch11 files:* they include `io.inc` and `random.inc`: `nasm -f elf64 -g -F dwarf -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.
+*Build note for ch11 files:* they include `io.inc` and `random.inc`: `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.
 | ch12 ex1 | `{u8 a; u16 b; u8 c; u32 d; u8 e}`: `a@0 b@2 c@4 d@8 e@12`, size 16. Reordered `{u32 d; u16 b; u8 a; u8 c; u8 e}`: `d@0 b@4 a@6 c@7 e@8`, size 12 (9 bytes of data rounded up to a multiple of 4). Checked with GCC (`ex1-layout-check.c`). |
 | ch12 ex2 | after inserting `.gold: resd 1` after `.xp`, `character_size` is **56** (was 52) and every later offset moved by 4, yet no other file changed and all 12 tests still passed: the program uses `character.field` names, never numbers. (Tested on a scratch copy of the library.) |
 | ch12 ex3 | `character_copy` with `mov ecx, character_size` / `rep movsb`: after changing the copy's level to 5, the source still shows level 1, and the copy's name is `Hero` |
@@ -78,8 +78,8 @@ $ nasm -f elf64 -g -F dwarf ex2-exit-42.asm -o ex.o && ld -o ex ex.o && ./ex; ec
 | ch14 ex4 | `cap + cap/2 + 1` for 1000 numbers: capacity **1064**, **16** resizes (an independent Python simulation of the rule gives the same) |
 | ch14 challenge | `mem_dup` of "Brannoc", copy changed to "Frannoc": the original still prints `Brannoc` |
 
-*Build note for ch12 files:* they include `io.inc` and `character.inc`: `nasm -f elf64 -g -F dwarf -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.
+*Build note for ch12 files:* they include `io.inc` and `character.inc`: `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.
 
-*Build note for ch13 files:* the assembly ones include `io.inc` (and `character.inc` for ex3 and the challenge): `nasm -f elf64 -g -F dwarf -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`. `ex1-binary-trace.py` runs with `python3`.
+*Build note for ch13 files:* the assembly ones include `io.inc` (and `character.inc` for ex3 and the challenge): `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`. `ex1-binary-trace.py` runs with `python3`.
 
-*Build note for ch14 files:* they include `io.inc` and `heap.inc` (and `character.inc` where noted in the file): `nasm -f elf64 -g -F dwarf -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`. `ex3-double-free.asm` has two variants: add `-DTWICE_IN_A_ROW` for the first.
+*Build note for ch14 files:* they include `io.inc` and `heap.inc` (and `character.inc` where noted in the file): `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`. `ex3-double-free.asm` has two variants: add `--defsym TWICE_IN_A_ROW=1` for the first.

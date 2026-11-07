@@ -32,5 +32,4 @@
 .equ character.class_id, character.name + NAME_MAX
 .equ character.level, character.class_id + 1
 .equ character.scores, character.level + 1
-               # size rounded up to a multiple of 4
-.equ character_size, ((character.scores + ABILITY_COUNT) + 3) & ~3
+.equ character_size, ((character.scores + ABILITY_COUNT) + 3) & ~3   # rounded up to a multiple of 4

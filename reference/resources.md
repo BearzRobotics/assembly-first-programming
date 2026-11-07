@@ -12,7 +12,7 @@ Every chapter points to authoritative sources the **first time** it uses somethi
 | System call numbers | `grep -w __NR_write /usr/include/x86_64-linux-gnu/asm/unistd_64.h` |
 | ASCII table | `man 7 ascii` |
 | ELF format | `man 5 elf` |
-| Tools | `man nasm`, `man ld`, `man objdump`, `man readelf`, `man gdb`, `info make` |
+| Tools | `llvm-mc --help`, `man ld`, `man objdump`, `man readelf`, `man gdb`, `info make` |
 | Search manuals by keyword | `man -k keyword` (also `apropos keyword`) |
 
 `man 2 NAME` means "section 2 (system calls), page NAME". Sections: 1 commands, 2 system calls, 3 C library, 5 file formats, 7 overviews.
@@ -22,18 +22,13 @@ Every chapter points to authoritative sources the **first time** it uses somethi
 - [Linux man-pages online](https://man7.org/linux/man-pages/): [write(2)](https://man7.org/linux/man-pages/man2/write.2.html), [read(2)](https://man7.org/linux/man-pages/man2/read.2.html), [_exit(2)](https://man7.org/linux/man-pages/man2/exit.2.html), [syscall(2)](https://man7.org/linux/man-pages/man2/syscall.2.html), [ascii(7)](https://man7.org/linux/man-pages/man7/ascii.7.html), [elf(5)](https://man7.org/linux/man-pages/man5/elf.5.html)
 - [x86-64 system call table (Linux source)](https://github.com/torvalds/linux/blob/master/arch/x86/entry/syscalls/syscall_64.tbl): number → name → kernel entry point
 
-## NASM (the assembler)
+## LLVM and the GNU assembler (the assembler)
 
-- [NASM manual](https://www.nasm.us/doc/)
-  - [Layout of a source line (3.1)](https://www.nasm.us/doc/nasm03.html#section-3.1)
-  - [`DB` and friends: initialized data (3.2.1)](https://www.nasm.us/doc/nasm03.html#section-3.2.1)
-  - [`RESB` and friends: uninitialized data (3.2.2)](https://www.nasm.us/doc/nasm03.html#section-3.2.2)
-  - [`EQU` (3.2.4)](https://www.nasm.us/doc/nasm03.html#section-3.2.4)
-  - [Effective addresses (3.3)](https://www.nasm.us/doc/nasm03.html#section-3.3)
-  - [Character strings and constants (3.4.2, 3.4.3)](https://www.nasm.us/doc/nasm03.html#section-3.4.2)
-  - [Local labels (3.9)](https://www.nasm.us/doc/nasm03.html#section-3.9)
-  - [Multi-line macros, `%macro` (5.6)](https://www.nasm.us/doc/nasm05.html#section-5.6)
-  - [`DEFAULT` (8.2)](https://www.nasm.us/doc/nasm08.html#section-8.2), [`SECTION` (8.3)](https://www.nasm.us/doc/nasm08.html#section-8.3), [`GLOBAL` (8.7)](https://www.nasm.us/doc/nasm08.html#section-8.7)
+- [llvm-mc command guide](https://llvm.org/docs/CommandGuide/llvm-mc.html), [llvm-objdump](https://llvm.org/docs/CommandGuide/llvm-objdump.html), [llvm-objcopy](https://llvm.org/docs/CommandGuide/llvm-objcopy.html), [llvm-nm](https://llvm.org/docs/CommandGuide/llvm-nm.html)
+- [GNU assembler manual](https://sourceware.org/binutils/docs/as/) (the directives `llvm-mc` shares)
+  - [Pseudo-Ops](https://sourceware.org/binutils/docs/as/Pseudo-Ops.html), [i386-Syntax](https://sourceware.org/binutils/docs/as/i386_002dSyntax.html), [Symbol Names (local labels)](https://sourceware.org/binutils/docs/as/Symbol-Names.html)
+  - [`.ascii`](https://sourceware.org/binutils/docs/as/Ascii.html), [`.byte`](https://sourceware.org/binutils/docs/as/Byte.html), [`.equ`](https://sourceware.org/binutils/docs/as/Equ.html), [`.fill`](https://sourceware.org/binutils/docs/as/Fill.html), [`.skip`](https://sourceware.org/binutils/docs/as/Skip.html), [`.macro`](https://sourceware.org/binutils/docs/as/Macro.html), [`.include`](https://sourceware.org/binutils/docs/as/Include.html), [`.globl`](https://sourceware.org/binutils/docs/as/Global.html)
+- [NASM manual](https://www.nasm.us/doc/) (for reading NASM tutorials; Appendix B §B.10 converts its syntax)
 
 ## The x86-64 instruction set
 
@@ -42,7 +37,7 @@ Every chapter points to authoritative sources the **first time** it uses somethi
 
 ## Citation policy
 
-1. **Official documentation must be cited when it exists** (manual pages, the NASM and GDB manuals, Intel and AMD manuals, the System V ABI, kernel sources, Microsoft documentation). Never cite a blog or mirror *instead of* an official source for the same claim.
+1. **Official documentation must be cited when it exists** (manual pages, the LLVM, LLDB, and GDB manuals, Intel and AMD manuals, the System V ABI, kernel sources, Microsoft documentation). Never cite a blog or mirror *instead of* an official source for the same claim.
 2. **Blogs, tutorials, and talks are fine when no official documentation covers the point** (for example, an explanation of a teaching technique, or a tool quirk the manuals leave out). Label them as such and say what they add.
 3. Cite the source that actually contains the claim, and verify it. (Example: `man 2 syscall` does not say the kernel destroys `rcx` and `r11`; the System V ABI, Appendix A.2.1, and Intel's *SYSCALL* entry do.)
 4. Run `make check-links` before publishing a chapter.

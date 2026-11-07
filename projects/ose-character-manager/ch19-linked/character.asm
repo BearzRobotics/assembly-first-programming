@@ -66,23 +66,23 @@ defstr err_char, "Names may use only letters, digits, spaces and punctuation (pl
 
 # The character: ONE record, filled in field by field (.fill pads each gap with zeros).
 hero:
-    1:
-        .fill character.xp - (. - 1b), 1, 0
-        .long 0
-        .fill character.hp_max - (. - 1b), 1, 0
-        .word 8
-        .fill character.hp_cur - (. - 1b), 1, 0
-        .word 8
-        .fill character.name_len - (. - 1b), 1, 0
-        .byte 19 # length of "Brannoc Thistledown"
-        .fill character.name - (. - 1b), 1, 0
-        .ascii "Brannoc Thistledown"
-        .fill character.class_id - (. - 1b), 1, 0
-        .byte 0 # 0 = Fighter
-        .fill character.level - (. - 1b), 1, 0
-        .byte 1
-        .fill character.scores - (. - 1b), 1, 0
-        .byte 10, 12, 14, 9, 15, 11 # STR INT WIS DEX CON CHA
+1:
+    .fill character.xp - (. - 1b), 1, 0
+    .long 0
+    .fill character.hp_max - (. - 1b), 1, 0
+    .word 8
+    .fill character.hp_cur - (. - 1b), 1, 0
+    .word 8
+    .fill character.name_len - (. - 1b), 1, 0
+    .byte 19 # length of "Brannoc Thistledown"
+    .fill character.name - (. - 1b), 1, 0
+    .ascii "Brannoc Thistledown"
+    .fill character.class_id - (. - 1b), 1, 0
+    .byte 0 # 0 = Fighter
+    .fill character.level - (. - 1b), 1, 0
+    .byte 1
+    .fill character.scores - (. - 1b), 1, 0
+    .byte 10, 12, 14, 9, 15, 11 # STR INT WIS DEX CON CHA
     .fill character_size - (. - 1b), 1, 0
 
 # Class names: an array of 8-byte POINTERS to zero-terminated strings, indexed by class_id.

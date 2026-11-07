@@ -105,15 +105,16 @@ Ubuntu publishes images for several processor types. For the book you need the *
 
 ```console
 $ sudo apt update
-$ sudo apt install nasm make binutils gdb gcc strace git
+$ sudo apt install llvm make binutils lldb gdb gcc strace git
 ```
 
 | Package | What it is for | First used |
 |---|---|---|
-| `nasm` | the assembler | Chapter 2 |
+| `llvm` | `llvm-mc` (the assembler), `llvm-objdump`, `llvm-objcopy`, `llvm-nm`, `llvm-readelf` | Chapter 2 |
 | `make` | runs the build commands | Chapter 2 |
 | `binutils` | `ld` (linker), `objdump`, `readelf`, `nm` | Chapter 2 |
-| `gdb` | the debugger | Chapter 2 |
+| `lldb` | the debugger this book prefers (part of LLVM) | Chapter 2 |
+| `gdb` | the other common debugger; every GDB command in the book has an LLDB equivalent in Appendix E | Chapter 2 |
 | `gcc` | a C compiler (also the linker driver in Chapter 20) | Chapter 20, installed now for convenience |
 | `strace` | shows a program's system calls | Chapter 2 §2.8 |
 | `git` | downloads the book's repository | now |
@@ -141,7 +142,7 @@ Rust and Zig change quickly; the book was tested with rustc 1.99.1 and Zig 0.17.
 **Everything at once** (Google Chrome or Chromium is a separate download):
 
 ```console
-$ sudo apt install nasm make binutils gdb lldb gcc clang strace ltrace git qemu-system-x86 poppler-utils python3-markdown-it python3-pygments
+$ sudo apt install llvm make binutils gdb lldb gcc clang strace ltrace git qemu-system-x86 poppler-utils python3-markdown-it python3-pygments
 ```
 
 I checked that every package name in these commands exists on Ubuntu 26.04 (with a simulated install, `apt-get -s install ...`). On a different distribution the names, and the versions you get, may differ. From the repository root, `make check-tools` reports what is present.
@@ -153,7 +154,7 @@ The book's examples and every captured output were produced on:
 | Component | Version |
 |---|---|
 | OS | Ubuntu 26.04.1 LTS, under WSL 2 (kernel `6.18.54.1-microsoft-standard-WSL2`) |
-| NASM | 3.01 |
+| LLVM (`llvm-mc`, `llvm-objdump`) | 21.1.8 |
 | GNU binutils (`ld`, `objdump`, `readelf`) | 2.46 |
 | GDB | 17.1 |
 | GCC | 15.2.0 |
@@ -167,7 +168,7 @@ The book's examples and every captured output were produced on:
 | ltrace | 0.7.91 |
 | QEMU | 10.2.1 |
 
-Differences with other versions are usually cosmetic: disassembly formatting, warning text, or GDB message wording. One specific note: NASM 3.x warns about plain `[label]` memory operands unless `default rel` is set, which is why the examples begin with that line (Chapter 3).
+Differences with other versions are usually cosmetic: disassembly formatting, warning text, or GDB message wording. One specific note: `llvm-mc` reads AT&T syntax unless a file starts with `.intel_syntax noprefix`, which is why every example does.
 
 ## A.6 Troubleshooting
 
@@ -176,8 +177,8 @@ Differences with other versions are usually cosmetic: disassembly formatting, wa
 | `wsl --install` shows help text instead of installing | WSL is already installed. Run `wsl --list --online`, then `wsl --install -d <DistroName>` (Microsoft, [Install WSL](https://learn.microsoft.com/en-us/windows/wsl/install)). |
 | The install hangs at 0.0% | Download first: `wsl --install --web-download -d <DistroName>` (same page). |
 | Errors about virtualization | Virtualization must be enabled in the computer's BIOS/UEFI settings, and the *Virtual Machine Platform* Windows feature must be on. The BIOS menu differs per computer. See Microsoft's [Troubleshooting WSL](https://learn.microsoft.com/en-us/windows/wsl/troubleshooting). |
-| `E: Unable to locate package nasm` | Run `sudo apt update` first. |
-| `nasm: command not found` after installing | Close and reopen the terminal; check with `command -v nasm`. |
+| `E: Unable to locate package llvm` | Run `sudo apt update` first. |
+| `llvm-mc: command not found` after installing | Close and reopen the terminal; check with `command -v llvm-mc`. On some systems the tools are installed with a version suffix (`llvm-mc-21`); install the `llvm` package or ask `ls /usr/lib/llvm-*/bin`. |
 | `uname -m` prints `aarch64` | Your Linux is for ARM, so it cannot run these programs. If your computer is ARM, emulate x86-64 with UTM (§A.3.2); if it is x86-64, you downloaded the wrong Ubuntu image (§A.3.3). |
 | In VirtualBox on an Apple Silicon Mac, an x86-64 Ubuntu will not start | Expected: VirtualBox cannot run x86 guests on Apple Silicon (§A.3.2). Use UTM with the x86_64 architecture. |
 | The VM is very slow | On Apple Silicon this is the price of emulation (§A.3.2): use the Server edition, give the VM more memory if you can, or use another x86-64 computer. On other computers, check that virtualization is enabled in the BIOS/UEFI. |

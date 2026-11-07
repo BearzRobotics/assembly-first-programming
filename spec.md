@@ -1,5 +1,8 @@
 # Assembly-First Programming — Project Specification
 
+> **Toolchain update (2026-11-06):** this planning document was written for NASM and GDB. The book now uses `llvm-mc` (Intel syntax) and prefers LLDB; where this file says NASM, read `llvm-mc`. See `decisions.md`.
+
+
 **Status:** Draft / discussion baseline  
 **Working title:** Assembly-First Programming  
 **Primary deliverables:** Beginner textbook, public GitHub example repository, chapter exercises, deliberately broken programs, buildable projects, and reference material.

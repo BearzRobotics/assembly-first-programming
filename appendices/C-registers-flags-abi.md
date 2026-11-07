@@ -26,9 +26,9 @@ x86-64 has sixteen 64-bit general-purpose registers. Each can be used in smaller
 
 Notes:
 
-- I assembled every name in the table to check that NASM accepts it (68 names).
+- I assembled every name in the table to check that `llvm-mc` accepts it (`mov name, name` for each register name above; no errors).
 - The "role" column is convention, from the calling conventions of §C.6. Apart from `rsp`, the CPU forces few uses: `rax`/`rdx` for `div` and `mul`, `rcx` for shift counts and `rep`, and `rsi`/`rdi` for the string instructions.
-- **The high-byte registers `ah`, `bh`, `ch`, `dh`** cannot be used in the same instruction as `sil`, `dil`, `bpl`, `spl`, or `r8b`–`r15b`. NASM says: `cannot use high byte register in this instruction` (tested with `mov ah, sil`, `mov ah, r8b`, `mov bh, dil`; `mov ah, al` is fine).
+- **The high-byte registers `ah`, `bh`, `ch`, `dh`** cannot be used in the same instruction as `sil`, `dil`, `bpl`, `spl`, or `r8b`–`r15b`. `llvm-mc` says: `can't encode 'ah' in an instruction requiring REX prefix` (tested with `mov ah, sil`, `mov ah, r8b`, `mov bh, dil`; `mov ah, al` is fine).
 - **Other registers:** `rip` is the instruction pointer (§3.5); `rflags` holds the flags (§C.3); `xmm0`–`xmm15` are 128-bit registers for floating point and vector work (not used in this book's main chapters); `fs`/`gs` are segment registers (not needed here).
 
 ## C.2 How the parts of a register overlap
@@ -182,12 +182,12 @@ Remember the one difference that trips people: the **4th argument** is `rcx` for
 
 [Chapter 4 and 7] An operand is a register, an immediate (a number written in the instruction), or memory.
 
-| Size keyword (NASM) | Bytes | Register example | Use |
+| Size keyword | Bytes | Register example | Use |
 |---|---|---|---|
-| `byte` | 1 | `al` | `mov byte [x], 1` |
-| `word` | 2 | `ax` | `mov word [x], 1` |
-| `dword` ("double word") | 4 | `eax` | `mov dword [x], 1` |
-| `qword` ("quad word") | 8 | `rax` | `mov qword [x], 1` |
+| `byte ptr` | 1 | `al` | `mov byte ptr [rip+x], 1` |
+| `word ptr` | 2 | `ax` | `mov word ptr [rip+x], 1` |
+| `dword ptr` ("double word") | 4 | `eax` | `mov dword ptr [rip+x], 1` |
+| `qword ptr` ("quad word") | 8 | `rax` | `mov qword ptr [rip+x], 1` |
 
 A size keyword is needed only when no register in the instruction says the size.
 
@@ -215,7 +215,7 @@ This book is 64-bit. Much older material, and some current embedded and legacy c
 | General registers | 16: `rax` ... `r15` | **8**: `eax`, `ebx`, `ecx`, `edx`, `esi`, `edi`, `ebp`, `esp` |
 | Pointer / address size | 8 bytes | 4 bytes (a 4 GB address space) |
 | `push`, `pop`, `call` move | 8 bytes | 4 bytes |
-| Register names | `rax`, `eax`, `ax`, `al`, `sil`, `r8`..`r15` | only `eax`, `ax`, `al`/`ah` style names: **no** `rax`, `r8`–`r15`, `sil`, `dil` (NASM rejects them in `bits 32`) |
+| Register names | `rax`, `eax`, `ax`, `al`, `sil`, `r8`..`r15` | only `eax`, `ax`, `al`/`ah` style names: **no** `rax`, `r8`–`r15`, `sil`, `dil` (`llvm-mc` rejects them in `.code32`: `register %rax is only available in 64-bit mode`) |
 | Enter the kernel | `syscall` | `int 0x80` |
 | `write` / `exit` / `read` / `open` | 1 / 60 / 0 / 2 | **4 / 1 / 3 / 5** |
 | System call arguments | `rdi`, `rsi`, `rdx`, `r10`, `r8`, `r9` | `ebx`, `ecx`, `edx`, `esi`, `edi`, `ebp` |
@@ -224,9 +224,9 @@ This book is 64-bit. Much older material, and some current embedded and legacy c
 | Function result | `rax` (`rdx`) | `eax` (`edx` for the upper half of a 64-bit result) |
 | Registers a function must preserve | `rbx`, `rbp`, `r12`–`r15`, `rsp` | `ebx`, `ebp`, `esi`, `edi`, `esp` |
 | Scratch registers | `rax`, `rcx`, `rdx`, `rsi`, `rdi`, `r8`–`r11` | `eax`, `ecx`, `edx` |
-| NASM output format | `nasm -f elf64`, `ld` | `nasm -f elf32`, `ld -m elf_i386` (and `bits 32`) |
+| Assembler command | `llvm-mc -triple=x86_64-linux-gnu`, `ld` | `llvm-mc -triple=i386-linux-gnu`, `ld -m elf_i386` |
 
-Everything else (flags, `cmp` and the jumps, `mov`, `add`, `lea`, `imul`, strings, the stack growing down, little-endian) works the same. I checked the register-name limits by assembling in `bits 32`: `mov rax, rbx`, `mov r8d, 1`, `mov sil, 1`, and `push rax` are all rejected, while `eax`, `ax`, `al`, and `ah` are accepted. The 32-bit calling-convention rows come from Table 2.3 and §2.2.3 of the Intel386 ABI, and the system call rows from `syscall(2)` and the header `unistd_32.h`. A few more 32-bit call numbers (from the header): `close` 6, `brk` 45, `getpid` 20, `lseek` 19, `unlink` 10, `mmap2` 192, `getrandom` 355.
+Everything else (flags, `cmp` and the jumps, `mov`, `add`, `lea`, `imul`, strings, the stack growing down, little-endian) works the same. I checked the register-name limits by assembling for `-triple=i386-linux-gnu`: `mov rax, rbx`, `mov r8d, 1`, `mov sil, 1`, and `push rax` are all rejected, while `eax`, `ax`, `al`, and `ah` are accepted. The 32-bit calling-convention rows come from Table 2.3 and §2.2.3 of the Intel386 ABI, and the system call rows from `syscall(2)` and the header `unistd_32.h`. A few more 32-bit call numbers (from the header): `close` 6, `brk` 45, `getpid` 20, `lseek` 19, `unlink` 10, `mmap2` 192, `getrandom` 355.
 
 ### The same program in 32-bit
 
@@ -282,12 +282,12 @@ On a 64-bit Linux kernel, `int 0x80` still works, **even inside a 64-bit program
 
 ### Porting 32-bit code to 64-bit: a checklist
 
-1. `bits 32` → `bits 64` (or nothing with `-f elf64`); `-f elf32` → `-f elf64`; drop `-m elf_i386`.
-2. Pointers and addresses need the 64-bit register names (`mov rsi, message`, `lea rax, [rbx+rcx*4]`).
+1. `-triple=i386-linux-gnu` → `-triple=x86_64-linux-gnu`; drop `-m elf_i386`.
+2. Pointers and addresses need the 64-bit register names (`mov rsi, offset message`, `lea rax, [rbx+rcx*4]`).
 3. `int 0x80` → `syscall`; replace every system call number (§C.8 table, or the 64-bit header); rename the argument registers (`ebx, ecx, edx` → `rdi, rsi, rdx`).
 4. Remember `syscall` destroys `rcx` and `r11` (§C.6).
 5. Function arguments now travel in registers (§C.6); the stack must be 16-byte aligned at a `call`.
-6. `default rel` at the top of the file (Chapter 3).
+6. Write variables as `[rip + name]` (Chapter 4).
 7. Re-check anything that assumed a 4-byte pointer or a 4-byte `push`.
 
-Build and debug 32-bit programs with the same tools: `nasm -f elf32 -g -F dwarf x.asm -o x.o`, `ld -m elf_i386 -o x x.o`, then `gdb ./x` (it shows `esp` and `eip`; the default disassembly flavor is AT&T, as always). Both build lines and GDB on a 32-bit program were tested.
+Build and debug 32-bit programs with the same tools: `llvm-mc -filetype=obj -triple=i386-linux-gnu -g x.asm -o x.o`, `ld -m elf_i386 -o x x.o`, then `gdb ./x` (it shows `esp` and `eip`; the default disassembly flavor is AT&T, as always). Both build lines and GDB on a 32-bit program were tested.

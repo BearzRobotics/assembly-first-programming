@@ -5,7 +5,7 @@
 **By the end of this chapter you can:**
 - Describe a **record** (a "structure") by its fields, their **offsets**, and its **size**.
 - Explain **alignment** and **padding**, predict a record's size by hand, and reorder fields to save space.
-- Declare records with NASM's `struc`, and fill instances with `istruc`.
+- Declare records as named field offsets (`.equ`), and fill instances field by field with `.fill` padding.
 - Pass a record to a function **by pointer** and reach its fields with `[rdi + character.level]`.
 - Walk an **array of records** with the right stride, and copy a record with `rep movsb`.
 - Rebuild the OSE character manager around one `character` record.
@@ -83,13 +83,13 @@ struct tidy     { uint32_t b; uint32_t d; uint8_t a; uint8_t c; };   // sizeof =
 
 GCC 15.2 and Clang 21.1 both report offsets `a@0 b@4 c@8 d@12`, size 16 for the first and `b@0 d@4 a@8 c@9`, size 12 for the second (using `offsetof` and `sizeof`; see `man 3 offsetof`, [offsetof(3)](https://man7.org/linux/man-pages/man3/offsetof.3.html)). The same System V rules produce the same numbers in assembly, as the next section shows.
 
-## 12.3 Declaring records in NASM: `struc`
+## 12.3 Declaring records: named offsets
 
-> **Cheat sheet.** Appendix B §B.8 (`struc`, `istruc`, `alignb`, and the other directives).
+> **Cheat sheet.** Appendix B §B.8 (`.equ`, `.fill`, `.balign`, and the other directives) and §B.10 (NASM's `struc`, for readers who know it).
 
-> **Look it up.** [NASM 6.14.1, STRUC and ENDSTRUC](https://www.nasm.us/doc/nasm06.html#section-6.14.1), [6.14.2, ISTRUC, AT and IEND](https://www.nasm.us/doc/nasm06.html#section-6.14.2), [6.15.1, ALIGN and ALIGNB](https://www.nasm.us/doc/nasm06.html#section-6.15.1).
+> **Look it up.** [Equ](https://sourceware.org/binutils/docs/as/Equ.html), [Fill](https://sourceware.org/binutils/docs/as/Fill.html), [Infix Operators](https://sourceware.org/binutils/docs/as/Infix-Ops.html) (`&`, `~`, `+`, `-` in constants). `llvm-mc` has no `struc` directive, so we build one from constants.
 
-Counting offsets by hand is exactly the job a human should not do. NASM's `struc` directive describes the layout, and the assembler computes every offset:
+Counting offsets by hand is exactly the job a human should not do. Each field gets a constant whose value is its offset, written as *the previous field's offset plus the previous field's size*; the assembler computes every number. (NASM has a `struc` directive that does this bookkeeping; `llvm-mc` does not, but a chain of `.equ` lines is short and shows the arithmetic.) Where a 4-byte field must start at a multiple of 4, we round up with `(x + 3) & ~3`:
 
 ```gas
 # layout of careless: each field is a constant holding its byte offset
@@ -102,7 +102,7 @@ Counting offsets by hand is exactly the job a human should not do. NASM's `struc
 .equ careless_size, careless.d + 4  # defines careless_size
 ```
 
-`struc` allocates nothing. It only defines **names for numbers**: `careless.a` is 0, `careless.b` is 4, `careless.c` is 8, `careless.d` is 12, and `careless_size` is 16. `resb`, `resw`, `resd`, `resq` reserve 1, 2, 4, 8 bytes per count (Chapter 6's `resb` again), and `alignb 4` advances to the next multiple of 4. File: [`layout.asm`](layout.asm) prints what the assembler computed:
+`.equ` allocates nothing. It only defines **names for numbers**: `careless.a` is 0, `careless.b` is 4, `careless.c` is 8, `careless.d` is 12, and `careless_size` is 16. The expression `(x + 3) & ~3` clears the low two bits after adding 3, which rounds `x` up to the next multiple of 4 (`~3` is every bit set except the lowest two; Chapter 3's bit operations). File: [`layout.asm`](layout.asm) prints what the assembler computed:
 
 ```console
 $ make && ./layout
@@ -132,21 +132,21 @@ character
 
 These are the same numbers GCC and Clang printed for the C versions. (For `character`, the C struct with the same field order also gives size 52.)
 
-To *create* a record in memory, use `istruc`, `at`, and `iend`. Any field you do not mention is zero:
+To *create* a record in memory, write the fields in order with ordinary data directives. Between fields, `.fill OFFSET - (. - 1b), 1, 0` writes as many zero bytes as it takes to reach the field's offset: `1:` is a label at the start of the record, `1b` means "the nearest label `1:` *b*ehind me" (`1f` would mean the next one *f*orward), and `. - 1b` is how many bytes have been written so far. Any field you do not mention is zero:
 
 ```gas
 hero:
-    1:
-        .fill character.hp_max - (. - 1b), 1, 0
-        .word 8
-        .fill character.name_len - (. - 1b), 1, 0
-        .byte 19
-        .fill character.name - (. - 1b), 1, 0
-        .ascii "Brannoc Thistledown"
-        .fill character.level - (. - 1b), 1, 0
-        .byte 1
-        .fill character.scores - (. - 1b), 1, 0
-        .byte 10, 12, 14, 9, 15, 11
+1:
+    .fill character.hp_max - (. - 1b), 1, 0
+    .word 8
+    .fill character.name_len - (. - 1b), 1, 0
+    .byte 19
+    .fill character.name - (. - 1b), 1, 0
+    .ascii "Brannoc Thistledown"
+    .fill character.level - (. - 1b), 1, 0
+    .byte 1
+    .fill character.scores - (. - 1b), 1, 0
+    .byte 10, 12, 14, 9, 15, 11
     .fill character_size - (. - 1b), 1, 0
 ```
 
@@ -227,7 +227,7 @@ Read it field by field:
 
 - `xp` is `00 00 00 00`, zero.
 - `hp_max` is `08 00`. Two bytes, and the 8 comes first: **little-endian** (Chapter 3), exactly like the `0x12345678` stored as `78 56 34 12`.
-- `len` is `13` hex = 19, and the next 19 bytes `42 72 61 … 6e` are "Brannoc Thistledown" in ASCII (Chapter 8). The other 13 bytes of the 32-byte name field are zeros, because `istruc` fills what you do not mention with zeros.
+- `len` is `13` hex = 19, and the next 19 bytes `42 72 61 … 6e` are "Brannoc Thistledown" in ASCII (Chapter 8). The other 13 bytes of the 32-byte name field are zeros, because the `.fill` lines write zeros for what the name does not use.
 - `cls` is `00` (the first class, Fighter) and `lvl` is `01`.
 - The six scores are `0a 0c 0e 09 0f 0b` = 10, 12, 14, 9, 15, 11. The last one wraps to the final row.
 - The last three bytes `00 00 00` are the padding.
@@ -372,7 +372,7 @@ That was the *only* change to the output. I regenerated the expected output of t
 
 ## 12.8 Guided exercises
 
-1. Work out by hand the offsets and size of `{ u8 a; u16 b; u8 c; u32 d; u8 e }`. Then reorder the fields to make it smaller and recompute. Check your answers by declaring both in a `struc`, and by compiling the equivalent C with `gcc` and printing `sizeof` and `offsetof`.
+1. Work out by hand the offsets and size of `{ u8 a; u16 b; u8 c; u32 d; u8 e }`. Then reorder the fields to make it smaller and recompute. Check your answers by declaring both with `.equ` chains, and by compiling the equivalent C with `gcc` and printing `sizeof` and `offsetof`.
 2. **Add a field.** Insert `.gold: resd 1` right after `.xp` in `character.inc`. *Do not change any other file.* Rebuild and run `make test`. What is `character_size` now? What does this tell you about hard-coded numbers?
 3. Write `character_copy(rdi = destination, rsi = source)` with `rep movsb`. Copy a record, change the copy's level, and show that the original is unchanged and the name came along.
 4. Add a menu option **6) Choose the class** that asks for 1 to 4 and stores `class_id` (remember the stored value is 0 to 3). Show the class on the sheet.
@@ -395,7 +395,7 @@ Write `party_total_level(rdi = address of the first record, esi = count) -> eax`
 
 - A record is bytes plus an agreed **layout**: field offsets and total size.
 - Fields should sit at offsets that are multiples of their own size (natural alignment). The ABI pads to make that so, and pads the end so arrays of records stay aligned. **Sort fields largest first** to waste less.
-- `struc` / `endstruc` give names to the offsets and size, `istruc` / `at` / `iend` create an instance, and the assembler does the arithmetic, so the layout can change without touching the code.
+- A chain of `.equ` lines gives names to the offsets and size, ordinary data directives with `.fill` padding create an instance, and the assembler does the arithmetic, so the layout can change without touching the code.
 - Pass a record by **pointer**; reach a field with `[rdi + record.field]`, using the field's size for the access.
 - In an array of records the stride is the record's **size** (with padding), not the sum of its fields. Use `record_size`.
 - A refactor should leave the existing tests passing, unchanged.
@@ -404,7 +404,7 @@ Write `party_total_level(rdi = address of the first record, esi = count) -> eax`
 
 *Checked:* the code and results below come from `ch12` files in [`reference/language-checks/`](../../reference/language-checks/) (rerun with `make`); tested with GCC 15.2, rustc 1.99.1, Zig 0.17.0, Python 3.14.4.
 
-This is exactly C's `struct`: `s.level` compiles to `[ptr + offset]`, `sizeof(struct character)` is `character_size`, and `offsetof` gives the numbers `struc` computes. C keeps fields in the order you wrote them (16 bytes for the careless record, 12 for the tidy one, 52 for `character`, as GCC and Clang reported).
+This is exactly C's `struct`: `s.level` compiles to `[ptr + offset]`, `sizeof(struct character)` is `character_size`, and `offsetof` gives the numbers the `.equ` chain computes. C keeps fields in the order you wrote them (16 bytes for the careless record, 12 for the tidy one, 52 for `character`, as GCC and Clang reported).
 
 **Rust and Zig reorder by default, and give you the C layout on request.** For the careless record `{ a: u8, b: u32, c: u8, d: u32 }`:
 
@@ -413,7 +413,7 @@ This is exactly C's `struct`: `s.level` compiles to `[ptr + offset]`, `sizeof(st
 | **Rust** | `struct`: size **12** (the compiler sorted the fields) | `#[repr(C)] struct`: size **16**, offsets `a=0 b=4 c=8 d=12` |
 | **Zig** | `struct`: size **12** | `extern struct`: size **16**, offsets `a=0 b=4 c=8 d=12` |
 
-And the book's `character` record, declared as a `#[repr(C)] struct` in Rust and an `extern struct` in Zig, has **size 52 and exactly the offsets of the NASM `struc`**: `xp=0 hp_max=4 hp_cur=6 name_len=8 name=9 class_id=41 level=42 scores=43`. The Rust Reference describes why: the default layout guarantees only that "the offset of a field is divisible by that field's alignment" and that fields do not overlap, and says the ordering "does not have to be the same as the order in which the fields are specified in the declaration" ([Type layout](https://doc.rust-lang.org/reference/type-layout.html)). Use the C layout whenever a record is shared with C code (Chapter 20) or written to a file (Chapter 16).
+And the book's `character` record, declared as a `#[repr(C)] struct` in Rust and an `extern struct` in Zig, has **size 52 and exactly the offsets of the `.equ` chain**: `xp=0 hp_max=4 hp_cur=6 name_len=8 name=9 class_id=41 level=42 scores=43`. The Rust Reference describes why: the default layout guarantees only that "the offset of a field is divisible by that field's alignment" and that fields do not overlap, and says the ordering "does not have to be the same as the order in which the fields are specified in the declaration" ([Type layout](https://doc.rust-lang.org/reference/type-layout.html)). Use the C layout whenever a record is shared with C code (Chapter 20) or written to a file (Chapter 16).
 
 **Python** objects are different: an instance keeps its fields in a dictionary and finds them **by name at run time**. For an object with `xp`, `level`, and `name`, `c.__dict__` printed `{'xp': 0, 'level': 1, 'name': 'Brannoc'}`, and `c.__dict__["level"]` looked `level` up by its name, where assembly (and C) use a fixed offset. That flexibility has a price in memory and time.
 

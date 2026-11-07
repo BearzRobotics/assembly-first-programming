@@ -211,7 +211,7 @@ def versions():
         except Exception:
             return "?"
     return {
-        "nasm": first_line(["nasm", "-v"]).replace("NASM version ", ""),
+        "llvm": first_line(["llvm-mc", "--version"]).replace("Ubuntu LLVM version ", "").replace("LLVM version ", ""),
         "gdb": first_line(["gdb", "--version"]).split()[-1],
     }
 
@@ -227,7 +227,7 @@ def build_html(docs, page_numbers, screen=False):
 <div class="sub">{html.escape(SUBTITLE)}</div>
 <div><span class="draft">DRAFT</span></div>
 <div class="meta">Chapters {first}–{last} of 26 · built {today}<br>
-All examples tested with NASM {html.escape(v['nasm'])} and GDB {html.escape(v['gdb'])} on Ubuntu 26.04 (x86-64)<br>
+All examples tested with LLVM {html.escape(v['llvm'])} and GDB {html.escape(v['gdb'])} on Ubuntu 26.04 (x86-64)<br>
 Source, examples, and solutions: the project repository</div>
 </section>""")
 

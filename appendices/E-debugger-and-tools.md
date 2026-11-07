@@ -2,9 +2,11 @@
 
 Commands for **GDB** and **LLDB**, and for the build and inspection tools used in this book. [Chapters 2, 6, 9, 10, 11, 17, 19, and 20]
 
-**How it was checked.** I ran every command in these tables, in batch mode, against a small assembly program (a few instructions, a call, a data label, and a system call), with GDB 17.1, LLDB 21.1.8, NASM 3.01, GNU binutils 2.46, GCC 15.2, and Clang 21.1.8. Where a command misbehaves for assembly programs, the table says so.
+**How it was checked.** I ran every command in these tables, in batch mode, against a small assembly program (a few instructions, a call, a data label, and a system call), with GDB 17.1, LLDB 21.1.8, LLVM 21.1.8 (`llvm-mc`, `llvm-objdump`), GNU binutils 2.46, GCC 15.2, and Clang 21.1.8. Where a command misbehaves for assembly programs, the table says so.
 
 > **Look it up.** [GDB manual](https://sourceware.org/gdb/current/onlinedocs/gdb.html) (inside GDB: `help COMMAND`); [LLDB documentation](https://lldb.llvm.org/) and its [GDB-to-LLDB command map](https://lldb.llvm.org/use/map.html) (inside LLDB: `help COMMAND`); [GNU Binutils](https://sourceware.org/binutils/docs/binutils/) and the [`ld` manual](https://sourceware.org/binutils/docs/ld/); [NASM command-line options](https://www.nasm.us/doc/nasm02.html); the [GNU Make manual](https://www.gnu.org/software/make/manual/); [GCC x86 options](https://gcc.gnu.org/onlinedocs/gcc/x86-Options.html).
+
+> **Which debugger?** The book teaches **LLDB** (Chapter 2 §2.8) and shows GDB commands in later chapters' transcripts. §E.2 lists LLDB; §E.1 lists GDB; every command below exists in both, and the two sections use the same order so you can read them side by side.
 
 ## E.1 GDB
 
@@ -129,7 +131,7 @@ LLDB is the debugger of the LLVM project (it is the default on macOS). Its comma
 > 1. `breakpoint set -n _start` stops at `_start + 5`, **after** the first instruction, because LLDB tries to skip a function's "prologue". Here that hides the instruction you wanted to see.
 > 2. A breakpoint placed *exactly at the program's entry address* (`breakpoint set -K false -n _start`, or `--address 0x401000`) is **not hit** by `run`: the program printed its output and exited. To stop on the first instruction use **`process launch --stop-at-entry`**. (In GDB, `break _start` followed by `run` does stop at `_start + 0`.)
 
-## E.3 Building: `make`, `nasm`, `ld`
+## E.3 Building: `make`, `llvm-mc`, `ld`
 
 ### A Makefile in one page
 
@@ -141,7 +143,7 @@ hello: hello.o                      # target: prerequisites
 	ld -o hello hello.o
 
 hello.o: hello.asm
-	nasm -f elf64 -g -F dwarf -o hello.o hello.asm
+	llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o hello.o hello.asm
 
 clean:
 	rm -f hello hello.o
@@ -161,18 +163,20 @@ clean:
 
 The book's Makefiles use exactly these features (see `chapters/04-registers-memory-instructions/Makefile` for a pattern rule).
 
-### NASM and the linker
+### The assembler and the linker
 
 | Command | Does |
 |---|---|
-| `nasm -f elf64 -g -F dwarf -o x.o x.asm` | assemble to a 64-bit Linux object file, with debug information |
-| `nasm -I dir/ ...` | where `%include` looks for files |
-| `nasm ... -l x.lst` | also write a **listing**: source lines beside the address and machine code (Chapter 20) |
+| `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o x.o x.asm` | assemble to a 64-bit Linux object file, with debug information |
+| `llvm-mc -I dir/ ...` | where `.include` looks for files |
+| `llvm-mc --defsym N=5 ...` | define the assembler constant `N` from the command line (for `.if` / `.ifndef`) |
+| `llvm-mc -triple=x86_64-linux-gnu --show-encoding --output-asm-variant=1 x.asm` | print each instruction with its machine-code bytes in a comment (a **listing**, Chapter 20) |
+| `llvm-objdump -d -l --x86-asm-syntax=intel x.o` | disassemble with the source line above each instruction (needs `-g`) |
 | `ld -o x x.o` | link an object file into an executable |
 | `ld -e begin -o x x.o` | link with an entry point other than `_start` (here `begin`; Chapter 19) |
 | `ld -o x x.o -Map=x.map` | also write a **linker map**: where every section and symbol was placed (Chapter 20) |
 
-A listing line looks like `12 0000000A 4801D8  add rax, rbx`: line number, offset, machine code, source. The map shows, for example, `.text 0x0000000000401000 0x44` and `_start` at `0x401000`.
+A `--show-encoding` line looks like `add rax, rbx   # encoding: [0x48,0x01,0xd8]`: the instruction, then its bytes. The map shows, for example, `.text 0x0000000000401000 0x44` and `_start` at `0x401000`.
 
 ## E.4 Looking inside programs
 

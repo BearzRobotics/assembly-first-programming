@@ -7,13 +7,13 @@
 
 .data
 src:
-    1:
-        .fill character.name_len - (. - 1b), 1, 0
-        .byte 4
-        .fill character.name - (. - 1b), 1, 0
-        .ascii "Hero"
-        .fill character.level - (. - 1b), 1, 0
-        .byte 1
+1:
+    .fill character.name_len - (. - 1b), 1, 0
+    .byte 4
+    .fill character.name - (. - 1b), 1, 0
+    .ascii "Hero"
+    .fill character.level - (. - 1b), 1, 0
+    .byte 1
     .fill character_size - (. - 1b), 1, 0
 dst:
     .fill character_size, 1, 0

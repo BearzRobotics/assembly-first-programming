@@ -7,7 +7,7 @@
 - Convert typed text to a number, and report *why* a conversion failed.
 - Validate in layers (is it a number? is it in range? is it a sensible value?) and re-ask until it is right.
 - Explain why input is the most dangerous thing a program handles, and what a buffer overflow is.
-- Share code between programs with `%include`, and write repeatable tests for an interactive program.
+- Share code between programs with `.include`, and write repeatable tests for an interactive program.
 - Complete OSE **Checkpoint B**: an interactive menu, ability modifiers, and validated editing.
 
 ## 10.1 Never trust input
@@ -66,22 +66,22 @@ Name: Hello, Bartholomew the !
 (your name was longer than 16 characters, so it was cut)
 ```
 
-## 10.3 Sharing code: `%include`
+## 10.3 Sharing code: `.include`
 
-> **Cheat sheet.** Appendix B §B.8 (directives: `%include`, `%macro`, and the rest).
+> **Cheat sheet.** Appendix B §B.8 (directives: `.include`, `.macro`, and the rest).
 
-The helpers from Chapter 9 (`write_buf`, `write_num`, …) are now needed in several programs. Pasting them into each file would mean fixing every bug many times. Until Chapter 19 teaches real linking, we use **textual inclusion**: `%include "io.inc"` makes the assembler paste the file at that point. The Makefile tells NASM where to look: `nasm -I ../../projects/ose-character-manager/lib/ …`.
+The helpers from Chapter 9 (`write_buf`, `write_num`, …) are now needed in several programs. Pasting them into each file would mean fixing every bug many times. Until Chapter 19 teaches real linking, we use **textual inclusion**: `.include "io.inc"` makes the assembler paste the file at that point. The Makefile tells `llvm-mc` where to look: `llvm-mc -I ../../projects/ose-character-manager/lib/ …`.
 
-> **Look it up.** [NASM 5.9.1, `%include`](https://www.nasm.us/doc/nasm05.html#section-5.9.1) and [NASM 2.1.18, the include-path option](https://www.nasm.us/doc/nasm02.html#section-2.1.18).
+> **Look it up.** [Include](https://sourceware.org/binutils/docs/as/Include.html) in the GNU assembler manual, and `llvm-mc --help` for the `-I` include-path option.
 
 `io.inc` also defines two small macros so that programs stay readable:
 
 ```gas
 defstr ask, "Name: "     # defines  ask  (the bytes)  and  ask_len  (their count)
-say ask                  # prints it:  mov rdi, ask / mov esi, ask_len / call write_buf
+say ask                  # prints it:  mov rdi, offset ask / mov esi, offset ask_len / call write_buf
 ```
 
-`defstr` takes everything after the first comma as the text (a *greedy* parameter, written `2+`; [NASM 5.6.3](https://www.nasm.us/doc/nasm05.html#section-5.6.3)), so `defstr menu, 10, "1) Show", 10` works with several pieces.
+`defstr` takes everything after the first comma as the text (a `:vararg` parameter, [Macro](https://sourceware.org/binutils/docs/as/Macro.html)). Special bytes are written as escapes inside the string: `defstr menu, "\n1) Show\n"` has a newline (`\n`, byte 10) before and after the text.
 
 ## 10.4 Text to number: `parse_uint`
 
@@ -236,7 +236,7 @@ Read `man 2 read`. (a) What does it say about the return value when the count is
 - Converting text to a number: multiply by 10, add the digit, check the limit at *every* digit. Return a status that says what was wrong.
 - Validate in layers, give specific messages, and don't change program state until the whole input is valid.
 - End of input is a normal event; handle it by cancelling, not looping.
-- Share code with `%include` until real linking arrives; test interactive programs by scripting standard input.
+- Share code with `.include` until real linking arrives; test interactive programs by scripting standard input.
 
 ## 10.13 Transfer
 

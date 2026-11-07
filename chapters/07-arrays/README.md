@@ -29,14 +29,14 @@ where *base* is the address of element 0. That one formula is all arrays are. In
 
 ## 7.2 Declaring arrays
 
-> **Look it up.** `db`, `dw`, `dd`, `dq`: [NASM 3.2.1, Dx: Declaring Initialized Data](https://www.nasm.us/doc/nasm03.html#section-3.2.1). `times`: [NASM 3.2.5, TIMES](https://www.nasm.us/doc/nasm03.html#section-3.2.5). `$` and arithmetic in constants: [NASM 3.5, Expressions](https://www.nasm.us/doc/nasm03.html#section-3.5).
+> **Look it up.** `.byte`, `.word`, `.long`, `.quad`: [Byte](https://sourceware.org/binutils/docs/as/Byte.html), [Word](https://sourceware.org/binutils/docs/as/Word.html), [Long](https://sourceware.org/binutils/docs/as/Long.html), [Quad](https://sourceware.org/binutils/docs/as/Quad.html). `.fill` (NASM's `times`): [Fill](https://sourceware.org/binutils/docs/as/Fill.html). `.` and arithmetic in constants: [Expressions](https://sourceware.org/binutils/docs/as/Expressions.html).
 
 | Directive | Element size | Name |
 |---|---|---|
-| `db` | 1 byte | byte |
-| `dw` | 2 bytes | word |
-| `dd` | 4 bytes | doubleword |
-| `dq` | 8 bytes | quadword |
+| `.byte` | 1 byte | byte |
+| `.word` | 2 bytes | word |
+| `.long` | 4 bytes | doubleword |
+| `.quad` | 8 bytes | quadword |
 
 ```gas
 bytes:  .byte 10, 20, 30
@@ -45,13 +45,13 @@ dwords: .long 100000, 200000, 300000
 qwords: .quad 5000000000, 6000000000, 7000000000
 ```
 
-`times N db 0` repeats a definition *N* times, which is handy for tables. NASM can count elements for you: after a `dd` array, `($ - dwords) / 4` is the number of 4-byte elements (`$` means "the current position"). Prefer that to a typed-in number, because a typed number goes stale when the array changes (Chapter 2's lesson, again).
+`.fill N, 1, 0` repeats a byte *N* times, which is handy for tables. The assembler can count elements for you: after a `.long` array, `(. - dwords) / 4` is the number of 4-byte elements (`.` means "the current position"). Prefer that to a typed-in number, because a typed number goes stale when the array changes (Chapter 2's lesson, again).
 
 ## 7.3 Addressing with an index
 
 > **Cheat sheet.** Appendix C §C.7 (operand sizes and memory operands) and Appendix B §B.2 (`lea`).
 
-> **Look it up.** Intel SDM Vol. 1, §3.7.5 *Specifying an Offset* ([Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200)): displacement, base, index, and scale. NASM syntax for it: [NASM 3.3, Effective Addresses](https://www.nasm.us/doc/nasm03.html#section-3.3).
+> **Look it up.** Intel SDM Vol. 1, §3.7.5 *Specifying an Offset* ([Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200)): displacement, base, index, and scale. Assembler syntax for it: [i386-Syntax](https://sourceware.org/binutils/docs/as/i386_002dSyntax.html).
 
 Chapter 6 used `[scores + rcx]` for one-byte elements. For bigger elements, the CPU can **multiply the index for you**, by 1, 2, 4, or 8:
 
@@ -108,7 +108,7 @@ $2 = 18000000000
 
 `x/3dw` means "3 values, decimal, **w**ord-sized (GDB's word is 4 bytes)"; `h` is 2 bytes, `g` ("giant") is 8. (See [Examining Memory](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Memory.html).) Check the formula: `qwords` is at `0x402015`; the third element is at `0x402015 + 2×8 = 0x402025`. ✔
 
-**Notice the addresses.** `words` starts at `0x402003`, an odd address, because NASM placed each array right after the previous one with no padding. The CPU can handle that, but it is better to keep data **aligned** (a 4-byte value at an address divisible by 4, and so on). Chapter 12 explains alignment, and the Intel manual defines it in Vol. 1, §4.1.1 *Alignment of Words, Doublewords, Quadwords, and Double Quadwords*.
+**Notice the addresses.** `words` starts at `0x402003`, an odd address, because the assembler placed each array right after the previous one with no padding. The CPU can handle that, but it is better to keep data **aligned** (a 4-byte value at an address divisible by 4, and so on). Chapter 12 explains alignment, and the Intel manual defines it in Vol. 1, §4.1.1 *Alignment of Words, Doublewords, Quadwords, and Double Quadwords*.
 
 ## 7.5 Bounds: nothing checks for you
 
@@ -177,12 +177,12 @@ I tested the boundary scores too: with scores `3, 8, 9, 12, 13, 18` the output i
 Two details worth noticing:
 
 - **The loop counter is in `r12`, not `rcx`.** Every `syscall` destroys `rcx` (Chapter 6), and this loop makes several `write` calls each time round.
-- **Index names.** The source defines `ABIL_STR equ 0`, `ABIL_INT equ 1`, and so on, so code can say *which* ability it means. They need the `ABIL_` prefix: when I first named them plain `STR` and `INT`, NASM refused with `comma, colon, decorator or end of line expected after operand`, because `str` and `int` are x86 *instruction names*. A name that matches an instruction (or a register) is not available to you; the Intel manual lists the instructions.
+- **Index names.** The source defines `.equ ABIL_STR, 0`, `.equ ABIL_INT, 1`, and so on, so code can say *which* ability it means. They carry the `ABIL_` prefix on purpose: `str` and `int` are x86 *instruction names* (and NASM, which many readers know, refuses them as names with `comma, colon, decorator or end of line expected after operand`). I tested `llvm-mc` and it accepts `.equ STR, 0` and uses it correctly as a number, but a name that matches an instruction or register is still a trap for the next reader and for other assemblers, so the prefix stays.
 
 ## 7.7 Guided exercises
 
 1. In `arrays.asm`, add a fourth element to **`dwords` only** (`400000`) and change `count` to 4. Predict `eax`, then predict `rbx`, then check both in GDB. One of them is wrong. Which, and why? (Hint: what does the `qwords` loop read on its fourth pass?)
-2. Fix exercise 1 properly: give each array its own length with `($ - label) / size` and a separate loop for each.
+2. Fix exercise 1 properly: give each array its own length with `(. - label) / size` and a separate loop for each.
 3. In GDB, compute by hand the address of `qwords[2]` from `&qwords`, then confirm with `x/dg`.
 4. In `abilities.asm`, change the names to three bytes with no padding (`"STR", "INT", …`). A scale of 3 does not exist, so compute `index × 3` with `lea`, and print the 3-byte name.
 
@@ -201,7 +201,7 @@ Read Intel SDM Vol. 1, §3.7.5 *Specifying an Offset*. List the four components 
 ## 7.11 Summary
 
 - An array is same-size elements back to back; element *i* is at *base + i × size*.
-- `db/dw/dd/dq` declare 1-, 2-, 4-, 8-byte elements; `times` repeats; `$` lets the assembler count.
+- `.byte/.word/.long/.quad` declare 1-, 2-, 4-, 8-byte elements; `.fill` repeats; `.` lets the assembler count.
 - `[base + index*scale]` multiplies by 1, 2, 4, or 8 for free; `lea` computes an address without loading.
 - Nothing stops you indexing past the end. Check bounds yourself, and use one unsigned compare for a two-sided range.
 - A lookup table replaces a chain of comparisons with one memory read.

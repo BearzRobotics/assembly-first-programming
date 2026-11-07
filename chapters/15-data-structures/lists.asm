@@ -21,8 +21,7 @@
 # layout of node: each field is a constant holding its byte offset
 .equ node.next, 0
 .equ node.value, node.next + 8
-            # size rounded up to a multiple of 8
-.equ node_size, ((node.value + 4) + 7) & ~7 # node_size = 16
+.equ node_size, ((node.value + 4) + 7) & ~7 # node_size = 16 (rounded up to a multiple of 8)
 
 .equ CHUNK_BYTES, 4080              # what one page of the allocator holds: 255 nodes
 

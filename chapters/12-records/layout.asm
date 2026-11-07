@@ -9,11 +9,9 @@
 # A record whose fields are listed in a careless order: small, big, small, big.
 # layout of careless: each field is a constant holding its byte offset
 .equ careless.a, 0
-        # size rounded up to a multiple of 4 # a 4-byte field must start at a multiple of 4: skip to the next one
-.equ careless.b, ((careless.a + 1) + 3) & ~3
+.equ careless.b, ((careless.a + 1) + 3) & ~3   # rounded up to a multiple of 4: a 4-byte field must start at a multiple of 4: skip to the next one
 .equ careless.c, careless.b + 4
-        # size rounded up to a multiple of 4
-.equ careless.d, ((careless.c + 1) + 3) & ~3
+.equ careless.d, ((careless.c + 1) + 3) & ~3   # rounded up to a multiple of 4
 .equ careless_size, careless.d + 4  # defines careless_size
 
 # The same four fields, biggest first: no gaps inside.
@@ -22,8 +20,7 @@
 .equ tidy.d, tidy.b + 4
 .equ tidy.a, tidy.d + 4
 .equ tidy.c, tidy.a + 1
-        # size rounded up to a multiple of 4 # round the total size up so that arrays of records stay aligned
-.equ tidy_size, ((tidy.c + 1) + 3) & ~3
+.equ tidy_size, ((tidy.c + 1) + 3) & ~3   # rounded up to a multiple of 4: round the total size up so that arrays of records stay aligned
 
 # The character record used by the OSE manager (the order is deliberate, see the chapter).
 # layout of character: each field is a constant holding its byte offset
@@ -35,8 +32,7 @@
 .equ character.class_id, character.name + 32 # index into a table of class names
 .equ character.level, character.class_id + 1
 .equ character.scores, character.level + 1 # STR INT WIS DEX CON CHA
-               # size rounded up to a multiple of 4
-.equ character_size, ((character.scores + 6) + 3) & ~3
+.equ character_size, ((character.scores + 6) + 3) & ~3   # rounded up to a multiple of 4
 
 .data
 defstr h1, "careless\n"

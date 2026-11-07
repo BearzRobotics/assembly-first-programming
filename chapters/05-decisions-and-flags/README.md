@@ -41,7 +41,7 @@ cmp   eax, 9
 jb    .L_low        # jump if eax < 9 (unsigned)
 ```
 
-> **Look it up.** [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2, *Jcc—Jump if Condition Is Met*, *JMP—Jump*, *CMP—Compare Two Operands*. The *Jcc* entry has the full table of conditional jumps and the flags each tests. NASM local labels (`.low`): [NASM 3.9](https://www.nasm.us/doc/nasm03.html#section-3.9).
+> **Look it up.** [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2, *Jcc—Jump if Condition Is Met*, *JMP—Jump*, *CMP—Compare Two Operands*. The *Jcc* entry has the full table of conditional jumps and the flags each tests. Local labels: this book names them with a leading dot, such as `.low`, and the conversion to `.L<function>_low` is explained in Appendix B §B.10; the GNU assembler manual's [Symbol Names](https://sourceware.org/binutils/docs/as/Symbol-Names.html) covers the underlying rule.
 
 The jump names are mnemonics for flag conditions:
 
@@ -97,7 +97,7 @@ eflags         0x282               [ SF IF ]
 
 ## 5.5 Boolean logic on bits
 
-> **Look it up.** [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2, *AND—Logical AND*, *OR—Logical Inclusive OR*, *XOR—Logical Exclusive OR*, *NOT—One's Complement Negation*, *TEST—Logical Compare*. Binary literals in NASM: [3.4.1, Numeric Constants](https://www.nasm.us/doc/nasm03.html#section-3.4.1).
+> **Look it up.** [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2, *AND—Logical AND*, *OR—Logical Inclusive OR*, *XOR—Logical Exclusive OR*, *NOT—One's Complement Negation*, *TEST—Logical Compare*. Binary literals (`0b1010`): [Integers](https://sourceware.org/binutils/docs/as/Integers.html).
 
 File: [`logic.asm`](logic.asm). The bitwise instructions work on every bit position independently:
 
@@ -142,7 +142,7 @@ $ make && ./modifier
 Modifier: +1
 ```
 
-Change `score: db 13` and rebuild. Tested: 3 and 8 print `-1`; 9 and 12 print `0`; 13 and 18 print `+1`. Note the boundaries, 8/9 and 12/13: the choice between `jb` and `jbe` decides which side a boundary value lands on. Chapter 6 revisits this kind of off-by-one.
+Change `score: .byte 13` and rebuild. Tested: 3 and 8 print `-1`; 9 and 12 print `0`; 13 and 18 print `+1`. Note the boundaries, 8/9 and 12/13: the choice between `jb` and `jbe` decides which side a boundary value lands on. Chapter 6 revisits this kind of off-by-one.
 
 ## 5.7 Guided exercises
 

@@ -8,17 +8,17 @@
 
 .data
 party:
-    1:
-        .fill character.level - (. - 1b), 1, 0
-        .byte 1
+1:
+    .fill character.level - (. - 1b), 1, 0
+    .byte 1
     .fill character_size - (. - 1b), 1, 0
-    1:
-        .fill character.level - (. - 1b), 1, 0
-        .byte 2
+1:
+    .fill character.level - (. - 1b), 1, 0
+    .byte 2
     .fill character_size - (. - 1b), 1, 0
-    1:
-        .fill character.level - (. - 1b), 1, 0
-        .byte 3
+1:
+    .fill character.level - (. - 1b), 1, 0
+    .byte 3
     .fill character_size - (. - 1b), 1, 0
 
 .text

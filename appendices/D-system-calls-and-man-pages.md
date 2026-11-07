@@ -55,7 +55,7 @@ Notes: `brk` was exercised in Chapter 14 (`brk(0)` returned the break; moving it
 | `PROT_NONE`, `PROT_READ`, `PROT_WRITE`, `PROT_EXEC` | `0`, `1`, `2`, `4` | `mmap` protection |
 | `MAP_SHARED`, `MAP_PRIVATE`, `MAP_ANONYMOUS` | `0x01`, `0x02`, `0x20` | `mmap` flags |
 
-The `O_*` values are *octal* in the headers; NASM writes octal as `0o100` (or `100o`). Combine flags with `|`, for example `mov esi, 1 | 0o100 | 0o1000` for `O_WRONLY|O_CREAT|O_TRUNC`. A typical file mode is `0o644` (owner may read and write; others read). The values come from the headers `asm-generic/fcntl.h`, `linux/fs.h`, and `asm-generic/mman-common.h`.
+The `O_*` values are *octal* in the headers; `llvm-mc` writes octal with a leading zero: `0100`. Combine flags with `|`, for example `mov esi, 1 | 0100 | 01000` for `O_WRONLY|O_CREAT|O_TRUNC`. A typical file mode is `0644` (owner may read and write; others read). The values come from the headers `asm-generic/fcntl.h`, `linux/fs.h`, and `asm-generic/mman-common.h`.
 
 ## D.4 Errors
 

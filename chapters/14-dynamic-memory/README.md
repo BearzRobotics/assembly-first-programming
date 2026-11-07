@@ -12,7 +12,7 @@
 
 ## 14.1 When you do not know how much you need
 
-Every array so far had a size fixed by the source file: `resb 32` for a name, `dd` × 6 for scores, four records for the party. That is fine until the program has to deal with something whose size is not known when you write it: how many characters will the user add? How long is the file?
+Every array so far had a size fixed by the source file: `.skip 32` for a name, `.long` × 6 for scores, four records for the party. That is fine until the program has to deal with something whose size is not known when you write it: how many characters will the user add? How long is the file?
 
 Data can live in three places, and they differ in **lifetime**: how long the memory stays valid.
 

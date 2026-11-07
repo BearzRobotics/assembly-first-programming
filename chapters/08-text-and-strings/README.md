@@ -21,7 +21,7 @@ A computer stores a **character** as a number, using an agreed table. The oldest
 | 65–90 | uppercase `'A'`–`'Z'` | `'A'` = 65 |
 | 97–122 | lowercase `'a'`–`'z'` | `'a'` = 97 |
 
-> **Look it up.** Appendix F has the ASCII table and two common "extended ASCII" code pages. `man 7 ascii` has the full table in decimal, octal and hex ([ascii(7)](https://man7.org/linux/man-pages/man7/ascii.7.html)). NASM writes character constants and strings in quotes: [NASM 3.4.2, Character Strings](https://www.nasm.us/doc/nasm03.html#section-3.4.2) and [3.4.3, Character Constants](https://www.nasm.us/doc/nasm03.html#section-3.4.3).
+> **Look it up.** Appendix F has the ASCII table and two common "extended ASCII" code pages. `man 7 ascii` has the full table in decimal, octal and hex ([ascii(7)](https://man7.org/linux/man-pages/man7/ascii.7.html)). The assembler writes character constants in single quotes (`'A'`) and strings in double quotes with C-style escapes (`"Hi\n"`): [Characters](https://sourceware.org/binutils/docs/as/Characters.html), [Strings](https://sourceware.org/binutils/docs/as/Strings.html). `.ascii` stores a string as is; `.asciz` adds a terminating zero byte.
 
 Two facts do most of the work:
 
@@ -166,7 +166,7 @@ level:  .byte 1
 scores: .byte 10, 12, 14, 9, 15, 11
 ```
 
-The name is stored length-prefixed and the class zero-terminated on purpose, so both appear in one program. The code to print a number, a zero-terminated string, and a block of bytes repeats many times, so it is wrapped in three **macros**: `print`, `print_num`, and `print_z`. Macros are pasted in by the assembler; they are still *not* functions (Chapter 9 turns them into real ones and removes this repetition). The macro `print_z` needs jump labels that don't collide when it is pasted several times, so it uses **macro-local labels** (`%%scan`, `%%found`): NASM renames each copy ([NASM 5.6.2, Macro-Local Labels](https://www.nasm.us/doc/nasm05.html#section-5.6.2)).
+The name is stored length-prefixed and the class zero-terminated on purpose, so both appear in one program. The code to print a number, a zero-terminated string, and a block of bytes repeats many times, so it is wrapped in three **macros**: `print`, `print_num`, and `print_z`. Macros are pasted in by the assembler; they are still *not* functions (Chapter 9 turns them into real ones and removes this repetition). The macro `print_z` needs jump labels that don't collide when it is pasted several times, so it uses **macro-local labels** (`.Lscan\@`, `.Lfound\@`): `\@` is replaced by a counter that goes up with every use of the macro, so each copy gets its own labels ([Macro](https://sourceware.org/binutils/docs/as/Macro.html)).
 
 ```console
 $ make && ./sheet

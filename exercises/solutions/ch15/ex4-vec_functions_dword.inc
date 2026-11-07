@@ -30,8 +30,7 @@
 .equ vec.len, vec.data + 8
 .equ vec.cap, vec.len + 4
 .equ vec.elem, vec.cap + 4
-           # size rounded up to a multiple of 8
-.equ vec_size, ((vec.elem + 4) + 7) & ~7
+.equ vec_size, ((vec.elem + 4) + 7) & ~7   # rounded up to a multiple of 8
 
 .text
 

@@ -1,13 +1,13 @@
 # Chapter 19 — Object Files, Linking, and Executables
 
-**Prerequisites:** Chapters 2 (assemble and link a program), 9 (functions and the calling convention), and 12 (records). Chapter 10 pasted shared code into programs with `%include` and promised that this chapter would do it properly.
+**Prerequisites:** Chapters 2 (assemble and link a program), 9 (functions and the calling convention), and 12 (records). Chapter 10 pasted shared code into programs with `.include` and promised that this chapter would do it properly.
 
 **By the end of this chapter you can:**
 - Explain what an **object file** contains: sections, a symbol table, and relocations.
-- Split a program into several files with `global` and `extern`, and link them.
+- Split a program into several files with `.globl` and `.extern`, and link them.
 - Read the output of `nm`, `objdump`, and `readelf` and say what each line means.
 - Explain **relocations**: what the assembler leaves blank and what the linker fills in.
-- Explain, at last, why every file in this book begins with `default rel`.
+- Explain, at last, why this book writes variables as `[rip + name]`.
 - Describe the layout of an **ELF** executable, and how the kernel turns it into a running process.
 - Compare **static** and **dynamic** linking, using real numbers.
 - Diagnose the common linker errors: `undefined reference`, `multiple definition`, and a missing entry point.
@@ -15,7 +15,7 @@
 
 ## 19.1 Why two steps?
 
-Since Chapter 2 every program was built in two steps: `nasm` turns a `.asm` file into a `.o` file, and `ld` turns the `.o` file into an executable. With one source file the split looks like ceremony. It stops looking that way as soon as a program has more than one file:
+Since Chapter 2 every program was built in two steps: `llvm-mc` turns a `.asm` file into a `.o` file, and `ld` turns the `.o` file into an executable. With one source file the split looks like ceremony. It stops looking that way as soon as a program has more than one file:
 
 - **Big programs are written in pieces.** Each file can be assembled and understood on its own.
 - **Pieces are reused.** The input/output helpers from Chapters 9 and 10 are needed by every program in the project.
@@ -30,35 +30,31 @@ The names for the pieces: an **object file** is the assembler's output for one s
 Files: [`main.asm`](main.asm) and [`greet.asm`](greet.asm). The second *offers* a function and a counter; the first *uses* them.
 
 ```gas
-# greet.asm                                   ; main.asm
-.globl print_greeting      # export           extern print_greeting     ; "defined elsewhere"
-.globl greeting_count      # export           extern greeting_count
-                                              .globl _start
-.data
-greeting: .ascii "Hello from another file!"
-          .byte 10      section .Lgreeting_text
-.equ greeting_len, . - greeting              _start:
-greeting_count: .long 0                              call  print_greeting
-                                                  call  print_greeting
-.text
-print_greeting: mov   eax, 60
-# MANUAL: ...                                           syscall
-    ...                                           syscall
-    inc   dword ptr [rip + greeting_count]
-    ret
+# greet.asm: OFFERS a function and a counter          # main.asm: USES them
+.globl print_greeting                                 .extern print_greeting     # "defined elsewhere"
+.globl greeting_count                                 .extern greeting_count
+.data                                                 .globl _start
+greeting: .ascii "Hello from another file!\n"
+.equ greeting_len, . - greeting                       .text
+greeting_count: .long 0                               _start:
+.text                                                     call  print_greeting
+print_greeting:                                           call  print_greeting
+    ...  (write the greeting)                             mov   edi, [rip + greeting_count]
+    inc   dword ptr [rip + greeting_count]                mov   eax, 60
+    ret                                                   syscall
 ```
 
 (The real files are in the directory; the above is the shape.) Two new directives do all the work:
 
-- **`global name`** *exports* a name: other files may use it. Without it, a label is **local** to its own file.
-- **`extern name`** says "this name is *not* defined in this file; the linker will find it".
+- **`.globl name`** *exports* a name: other files may use it. Without it, a label is **local** to its own file.
+- **`.extern name`** says "this name is *not* defined in this file; the linker will find it".
 
-> **Look it up.** [NASM §8.7, GLOBAL: Exporting Symbols to Other Modules](https://www.nasm.us/doc/nasm08.html#section-8.7) and [§8.5, EXTERN: Importing Symbols from Other Modules](https://www.nasm.us/doc/nasm08.html#section-8.5).
+> **Look it up.** [`.globl`](https://sourceware.org/binutils/docs/as/Global.html) in the GNU assembler manual. `llvm-mc` treats any name that is used but not defined as imported, so `.extern` documents your intent rather than changing the result.
 
 ```console
 $ make
-nasm -f elf64 -g -F dwarf -o main.o main.asm
-nasm -f elf64 -g -F dwarf -o greet.o greet.asm
+llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o main.o main.asm
+llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o greet.o greet.asm
 ld -o greeter main.o greet.o
 $ ./greeter; echo $?
 Hello from another file!
@@ -69,16 +65,16 @@ Hello from another file!
 Each `.asm` file was assembled **without ever seeing the other**. Yet `main.asm` called a function it has no code for, and read a variable it does not contain. The rest of this section shows how, with the tools that let you look inside.
 
 ```text
-   main.asm  --nasm-->  main.o  --+
+   main.asm  --llvm-mc-->  main.o  --+
                                   +--  ld  -->  greeter  (one executable)
-   greet.asm --nasm-->  greet.o --+
+   greet.asm --llvm-mc-->  greet.o --+
 ```
 
 > **Cheat sheet.** Appendix E §E.4 has every inspection command below, with its useful flags. (`make show` in this directory runs all of them on this program.)
 
 ## 19.3 Symbols
 
-A **symbol** is a name with an address (or with the note "address unknown"). Every label, every `global`, and every `extern` becomes an entry in the object file's **symbol table**. The tool `nm` lists it:
+A **symbol** is a name with an address (or with the note "address unknown"). Every label (except the private `.L` ones), every `.globl`, and every `.extern` becomes an entry in the object file's **symbol table**. The tool `nm` lists it:
 
 ```console
 $ nm main.o
@@ -101,11 +97,11 @@ The letter says what kind of symbol it is. The manual page says: "If lowercase, 
 | `D` / `d` | defined in initialized data (`.data`) | `greeting_count` is exported (`D`); `greeting` is private (`d`) |
 | `B` / `b` | defined in `.bss` | `rng_state` in §19.9 |
 | `U` | **undefined**: used here, defined elsewhere | `print_greeting` and `greeting_count` in `main.o` |
-| `A` / `a` | an absolute value, not an address | `greeting_len`, created by `equ` |
+| `A` / `a` | an absolute value, not an address | `greeting_len`, created by `.equ` |
 
 Read `main.o`: "I define `_start`. I need `greeting_count` and `print_greeting` from someone." Read `greet.o`: "I define `print_greeting` and `greeting_count` for everybody; `greeting` is my private business." The linker's job, in one sentence, is to match every `U` with a `T` or `D`.
 
-(Local labels such as `.again` also appear in `nm`, spelled with the enclosing label as a prefix, for example `rng_seed.store`, and in lowercase. They are harmless.)
+(The book's local labels, such as `.Lrng_seed_store`, begin with `.L`. The assembler treats that prefix as "private to this file" and leaves such labels out of the symbol table, so they never appear in `nm`.)
 
 > **Look it up.** `man nm`, and [GNU Binutils: nm](https://sourceware.org/binutils/docs/binutils/nm.html).
 
@@ -117,9 +113,9 @@ Look at the machine code of `main.o`. `objdump -dr` shows the code **and** the n
 $ objdump -dr -M intel main.o
 0000000000000000 <_start>:
    0:	e8 00 00 00 00       	call   5 <_start+0x5>
-			1: R_X86_64_PC32	print_greeting-0x4
+			1: R_X86_64_PLT32	print_greeting-0x4
    5:	e8 00 00 00 00       	call   a <_start+0xa>
-			6: R_X86_64_PC32	print_greeting-0x4
+			6: R_X86_64_PLT32	print_greeting-0x4
    a:	8b 3d 00 00 00 00    	mov    edi,DWORD PTR [rip+0x0]
 			c: R_X86_64_PC32	greeting_count-0x4
   10:	b8 3c 00 00 00       	mov    eax,0x3c
@@ -130,31 +126,31 @@ The `call` instruction is `e8` followed by four bytes: the distance to the targe
 
 ```console
 $ objdump -d -M intel greeter
-  401000:	e8 1b 00 00 00       	call   401020 <print_greeting>
-  401005:	e8 16 00 00 00       	call   401020 <print_greeting>
+  401000:	e8 13 00 00 00       	call   401018 <print_greeting>
+  401005:	e8 0e 00 00 00       	call   401018 <print_greeting>
   40100a:	8b 3d 09 10 00 00    	mov    edi,DWORD PTR [rip+0x1009]        # 402019 <greeting_count>
 ```
 
-The blanks are filled in. The same table can be listed on its own with `readelf -r main.o` (it shows `.rela.text`: the three relocations above).
+The blanks are filled in. The same table can be listed on its own with `readelf -r main.o` (its `.rela.text` part lists the three relocations above; with `-g` it also lists relocations for the debug sections).
 
 ### The arithmetic
 
-A relocation of type `R_X86_64_PC32` stores a 32-bit number computed as
+A relocation of type `R_X86_64_PC32` (and `R_X86_64_PLT32`, which for a function inside the same executable gives the same number) stores a 32-bit number computed as
 
 > **S + A − P**: the symbol's final address (**S**), plus an addend (**A**), minus the address of the 4 bytes being patched (**P**).
 
-The ABI defines the symbols: S is "the value of the symbol", A "the addend used to compute the value", and P "the place (section offset or address) of the storage unit being relocated". For the first call: **S** = `0x401020` (where the linker put `print_greeting`), **A** = −4 (the assembler's note, because a relative jump counts from the *end* of the 4 bytes, and rip already points past the instruction), **P** = `0x401001` (the first call's 4 blank bytes sit at offset 1 of `_start` at `0x401000`).
+The ABI defines the symbols: S is "the value of the symbol", A "the addend used to compute the value", and P "the place (section offset or address) of the storage unit being relocated". For the first call: **S** = `0x401018` (where the linker put `print_greeting`), **A** = −4 (the assembler's note, because a relative jump counts from the *end* of the 4 bytes, and rip already points past the instruction), **P** = `0x401001` (the first call's 4 blank bytes sit at offset 1 of `_start` at `0x401000`).
 
 ```text
-   in main.o:    e8 00 00 00 00      relocation: R_X86_64_PC32, offset 1, print_greeting, addend -4
+   in main.o:    e8 00 00 00 00      relocation: R_X86_64_PLT32, offset 1, print_greeting, addend -4
 
    the linker learns:     S = 0x401020      P = 0x401001      A = -4
-                          S + A - P  =  0x401020 - 4 - 0x401001  =  0x1b
+                          S + A - P  =  0x401018 - 4 - 0x401001  =  0x13
 
-   in greeter:   e8 1b 00 00 00      call 0x401020 <print_greeting>
+   in greeter:   e8 13 00 00 00      call 0x401018 <print_greeting>
 ```
 
-`0x1b` is exactly what the linked file contains. (The second call, 5 bytes later, has `0x16`: the same target, a smaller distance. The data load works the same way: `0x401010 + 0x1009 = 0x402019`, the address of `greeting_count`.)
+`0x13` is exactly what the linked file contains. (The second call, 5 bytes later, has `0x0e`: the same target, a smaller distance. The data load works the same way: `0x401010 + 0x1009 = 0x402019`, the address of `greeting_count`.)
 
 ### The common relocation types
 
@@ -162,32 +158,32 @@ The ABI defines the symbols: S is "the value of the symbol", A "the addend used 
 |---|---|---|---|
 | `R_X86_64_PC32` | 4 bytes | S + A − P | a distance from the instruction: `call`, `jmp`, `[rip+...]` data access |
 | `R_X86_64_PLT32` | 4 bytes | L + A − P | a `call` through a *procedure linkage table* entry (dynamic linking, §19.8) |
-| `R_X86_64_64` | 8 bytes | S + A | a full 64-bit absolute address, e.g. `mov rsi, message` |
-| `R_X86_64_32S` | 4 bytes | S + A | a 32-bit absolute address (sign-extended) |
+| `R_X86_64_64` | 8 bytes | S + A | a full 64-bit absolute address, e.g. `.quad message` |
+| `R_X86_64_32S` | 4 bytes | S + A | a 32-bit absolute address (sign-extended), e.g. `mov rsi, offset message` |
 
-(The values and the definitions of S, A, P, and L come from the System V x86-64 ABI's table of relocation types. In this chapter's listings NASM chose `R_X86_64_PC32` even for the calls to other files.)
+(The values and the definitions of S, A, P, and L come from the System V x86-64 ABI's table of relocation types. In this chapter's listings `llvm-mc` used `R_X86_64_PLT32` for the `call`s and `R_X86_64_PC32` for the `[rip + ...]` data access; NASM would write `PC32` for both.)
 
 > **Look it up.** [System V AMD64 psABI](https://gitlab.com/x86-psabi/x86-64-abi), the chapter on relocations (section numbers vary by edition); the ELF specification, [Tool Interface Standard ELF](https://refspecs.linuxfoundation.org/elf/gabi4+/contents.html); `man 5 elf`; and `objdump` ([manual](https://sourceware.org/binutils/docs/binutils/objdump.html), `-d` disassemble, `-r` show relocations) and `readelf` ([manual](https://sourceware.org/binutils/docs/binutils/readelf.html), `-r` relocations).
 
-## 19.5 `default rel`, finally explained
+## 19.5 `[rip + x]`, finally explained
 
-Every file in this book begins with `default rel`, and Chapter 3 promised an explanation. Here is the experiment, [`rel_yes.asm`](rel_yes.asm) against [`rel_no.asm`](rel_no.asm): the **same instruction**, `mov eax, [x]`, loading a variable from `.data`. Run `make rel`:
+Since Chapter 4, every variable in this book has been written `[rip + name]`, and I promised an explanation. Here is the experiment, [`rel_yes.asm`](rel_yes.asm) against [`rel_no.asm`](rel_no.asm): the **same load** of a variable from `.data`, written `mov eax, [rip + x]` and `mov eax, [x]`. Run `make rel`:
 
 ```console
---- rel_yes.o (default rel)
-   0:	8b 05 00 00 00 00    	mov    eax,DWORD PTR [rip+0x0]
+--- rel_yes.o ([rip + x])
+   0:	8b 05 00 00 00 00    	mov    eax,DWORD PTR [rip+0x0]        # 6 <f+0x6>
 			2: R_X86_64_PC32	.data-0x4
 --- rel_no.o (absolute address)
    0:	8b 04 25 00 00 00 00 	mov    eax,DWORD PTR ds:0x0
 			3: R_X86_64_32S	.data
 ```
 
-| | with `default rel` | without |
+| | `[rip + x]` | `[x]` |
 |---|---|---|
 | how the variable is found | `[rip + distance]`: **relative** to the instruction | `ds:0x...`: an **absolute** address, written into the code |
 | relocation | `R_X86_64_PC32` (S + A − P) | `R_X86_64_32S` (S + A) |
 | instruction length | 6 bytes | 7 bytes |
-| NASM says | nothing | `warning: implicit DEFAULT ABS is deprecated` |
+| NASM equivalent | `default rel`, then `[x]` | NASM's old default (NASM 3 warns: `implicit DEFAULT ABS is deprecated`) |
 
 Why it matters: an instruction that says "the variable is 0x1009 bytes after me" is correct **wherever the program is loaded**. An instruction with an absolute address is correct only if the program is loaded exactly where the linker assumed. Code that works wherever it is loaded is called **position-independent**. Our own static executables are loaded at a fixed address, so absolute addresses would work for them. But the dynamic programs of §19.8 are position-independent on purpose. I ran a small one three times outside the debugger:
 
@@ -197,9 +193,9 @@ main is at 0x624fdb07f149 ...
 main is at 0x60412bfce149 ...
 ```
 
-The address differs on every run: the operating system loads the program somewhere new each time (address space layout randomization; `cat /proc/sys/kernel/randomize_va_space` prints 2 on this machine). Only the low 12 bits stay the same, `0x149`. Under GDB the address is fixed, because GDB switches randomization off by default (`show disable-randomization`). Our static program's entry point is always `0x401000`.
+The address differs on every run: the operating system loads the program somewhere new each time (address space layout randomization; `cat /proc/sys/kernel/randomize_va_space` prints 2 on this machine). Only the low 12 bits stay the same, `0x149`. Under a debugger the address is fixed, because debuggers switch randomization off by default. Our static program's entry point is always `0x401000`.
 
-So `default rel` makes your assembly *behave like compiler output*, ready to link with position-independent C code in Chapter 20, and it silences NASM 3's warning about the old implicit-absolute default.
+So writing `[rip + x]` makes your assembly *behave like compiler output*, ready to link with position-independent C code in Chapter 20.
 
 ## 19.6 What the linker does
 
@@ -213,7 +209,7 @@ Linking is a handful of steps:
 
 The linker is *not* creative: it does not compile or change your instructions, only place them and patch the relocations. The order of object files on the command line does not matter here: `ld -o prog greet.o main.o` gives the same working program (tested).
 
-**The entry point.** By default `ld` starts the program at the symbol **`_start`**; that is why we write `global _start` in every program. You can name it differently with `-e`:
+**The entry point.** By default `ld` starts the program at the symbol **`_start`**; that is why we write `.globl _start` in every program. You can name it differently with `-e`:
 
 ```console
 $ ld -e begin -o entry entry.o      # entry.asm defines 'begin' instead of _start
@@ -227,21 +223,21 @@ $ ./entry; echo $?
 
 All three were reproduced. Learn to recognize them.
 
-**1. `undefined reference`: a name was used but never exported.** Remove `global print_greeting` from `greet.asm`:
+**1. `undefined reference`: a name was used but never exported.** Remove `.globl print_greeting` from `greet.asm`:
 
 ```text
 ld: main.o: in function `_start':
-main.asm:10:(.text+0x1): undefined reference to `print_greeting'
-main.asm:11:(.text+0x6): undefined reference to `print_greeting'
+main.asm:11:(.text+0x1): undefined reference to `print_greeting'
+main.asm:12:(.text+0x6): undefined reference to `print_greeting'
 ```
 
-One line per *use*, with the source line (because we assemble with `-g`). Both files assembled fine: each is correct on its own. Check `nm greet.o`: the name is now lowercase `t`, local. The two usual causes are a missing `global`, and a misspelled name (`print_greting` is a different symbol).
+One line per *use*, with the source line (because we assemble with `-g`). Both files assembled fine: each is correct on its own. Check `nm greet.o`: the name is now lowercase `t`, local. The two usual causes are a missing `.globl`, and a misspelled name (`print_greting` is a different symbol).
 
 **2. `multiple definition`: two files define the same global name.**
 
 ```text
 ld: dup.o: in function `_start':
-dup.asm:(.text+0x22): multiple definition of `_start'; main.o:main.asm:10: first defined here
+dup.asm:5: multiple definition of `_start'; main.o:main.asm:11: first defined here
 ```
 
 **3. `cannot find entry symbol _start`: only a warning.**
@@ -393,15 +389,15 @@ The loader can narrate itself, too: `LD_DEBUG=libs ./greet_dyn` prints lines suc
 
 Directory: [`projects/ose-character-manager/ch19-linked/`](../../projects/ose-character-manager/ch19-linked/)
 
-Chapters 10 to 12 used `%include "io.inc"` to paste the helper code into the program. That worked, but it re-assembled the helpers every time and mixed two jobs: sharing **code** and sharing **declarations**. We now separate them, the way C does with `.c` and `.h` files:
+Chapters 10 to 12 used `.include "io.inc"` to paste the helper code into the program. That worked, but it re-assembled the helpers every time and mixed two jobs: sharing **code** and sharing **declarations**. We now separate them, the way C does with `.c` and `.h` files:
 
 | | Textual (Chapters 10–12) | Linked (this chapter) |
 |---|---|---|
-| The helper **code** | `%include "io_functions.inc"` pastes it in | `io.asm` is assembled on its own into `io.o` and **linked** |
-| Names used across files | all visible, pasted together | declared with `extern` (users) and `global` (providers) |
-| The **record layout** and **macros** | `%include` | `%include "character.inc"` and `"macros.inc"` (still textual: they generate no code of their own) |
+| The helper **code** | `.include "io_functions.inc"` pastes it in | `io.asm` is assembled on its own into `io.o` and **linked** |
+| Names used across files | all visible, pasted together | declared with `.extern` (users) and `.globl` (providers) |
+| The **record layout** and **macros** | `.include` | `.include "character.inc"` and `"macros.inc"` (still textual: they generate no code of their own) |
 
-Two small restructurings made this possible without copying code. The library has **one** copy of each function, in `io_functions.inc` and `random_functions.inc`. The old `io.inc` and `random.inc` are now thin wrappers that include them, so Chapters 10–12 behave as before; the new `io.asm` and `random.asm` are wrappers that add `global` lines and include the same code. I checked that the restructuring changed nothing: the Chapter 12 program built against the old files and against the new ones has **byte-identical `.text` and `.data`** (only the symbol table differs, by 32 bytes, because it records the new file names).
+Two small restructurings made this possible without copying code. The library has **one** copy of each function, in `io_functions.inc` and `random_functions.inc`. The old `io.inc` and `random.inc` are now thin wrappers that include them, so Chapters 10–12 behave as before; the new `io.asm` and `random.asm` are wrappers that add `.globl` lines and include the same code. I checked that the restructuring changed nothing: the Chapter 12 program built against the old files and against the new ones has **byte-identical `.text` and `.data`** (only the symbol table differs, by 32 bytes, because it records the new file names).
 
 `character.asm` now declares what it borrows:
 
@@ -471,9 +467,9 @@ pass  tests/unknown-choices.in
 This is the practical reward. I changed one file at a time and ran `make`:
 
 ```text
-first build:                      nasm character.asm, nasm io.asm, nasm random.asm, ld
-touch lib/random_functions.inc:   nasm random.asm, ld               (character.o, io.o untouched)
-touch lib/macros.inc:             nasm character.asm, ld             (io.o, random.o untouched)
+first build:                      llvm-mc character.asm, io.asm, random.asm; ld
+touch lib/random_functions.inc:   llvm-mc random.asm; ld            (character.o, io.o untouched)
+touch lib/macros.inc:             llvm-mc character.asm; ld          (io.o, random.o untouched)
 touch nothing:                    make: 'character' is up to date.
 ```
 
@@ -481,16 +477,16 @@ For a program of three files this saves little. For a program of three hundred f
 
 ## 19.10 Guided exercises
 
-1. **Predict, then check.** Without running anything, write down what `nm main.o` and `nm greet.o` will show if you add `global greeting_len` to `greet.asm` (a constant made with `equ`). Then run them.
+1. **Predict, then check.** Without running anything, write down what `nm main.o` and `nm greet.o` will show if you add `.globl greeting_len` to `greet.asm` (a constant made with `.equ`). Then run them.
 2. **A third file.** Write `util.asm` that exports a function `shout` printing `HEY!`, and call it from `main.asm`. Link all three objects. Which two files need changes, and what does each need?
-3. **Break it on purpose.** Remove `global greeting_count` from `greet.asm`. Predict the linker message, then check it with `nm greet.o`: what letter does the symbol have now, and why?
+3. **Break it on purpose.** Remove `.globl greeting_count` from `greet.asm`. Predict the linker message, then check it with `nm greet.o`: what letter does the symbol have now, and why?
 4. **A custom entry point.** Rename `_start` to `begin` in a one-file program and link it with `ld -e begin`. Check the result with `readelf -h`.
 5. **Strip it.** Run `strip` on a copy of `greeter`. How much smaller is the file, what does `nm` say, and does it still run?
 6. **Count it.** Write a four-line C program, build it with and without `-static`, and compare file sizes, number of sections (`readelf -h`), and the output of `ldd`.
 
 ## 19.11 Independent challenge
 
-Write two files that **call each other**: `ping.asm` defines `ping(n) = n + pong(n-1)` (with `ping(0) = 0`), and `pong.asm` defines `pong(n) = n + ping(n-1)`. Each needs the *other's* name, so each file has an `extern` for a name defined in the other. A small `_start` calls `ping(4)` and exits with the result (4 + 3 + 2 + 1 = 10). Which `nm` letters appear in each object file? Why can the linker handle this when a single-pass tool could not?
+Write two files that **call each other**: `ping.asm` defines `ping(n) = n + pong(n-1)` (with `ping(0) = 0`), and `pong.asm` defines `pong(n) = n + ping(n-1)`. Each needs the *other's* name, so each file has an `.extern` for a name defined in the other. A small `_start` calls `ping(4)` and exits with the result (4 + 3 + 2 + 1 = 10). Which `nm` letters appear in each object file? Why can the linker handle this when a single-pass tool could not?
 
 ## 19.12 Broken programs
 
@@ -508,9 +504,9 @@ Two, in `debugging/broken/`. Diagnose each with the tools of this chapter and wr
 ## 19.14 Summary
 
 - Assembling and linking are separate jobs. The assembler produces an **object file**: code, a **symbol table**, and **relocations**. The linker combines object files, assigns addresses, matches every undefined symbol with a definition, and applies the relocations.
-- `global` exports a name; `extern` imports one. `nm` shows the result: `U` undefined, `T`/`D` global, lowercase local.
+- `.globl` exports a name; `.extern` imports one. `nm` shows the result: `U` undefined, `T`/`D` global, lowercase local.
 - A **relocation** is a note: "patch these bytes with the address of this symbol". The relative kind (`S + A − P`) is what `call` and `[rip + ...]` use.
-- `default rel` makes data accesses relative to `rip`: position-independent, with a relative relocation instead of an absolute one.
+- `[rip + x]` makes data accesses relative to `rip`: position-independent, with a relative relocation instead of an absolute one.
 - An **ELF** file has **sections** (for the linker) and **segments** (for the kernel's loader). The loader maps the `LOAD` segments with their permissions and jumps to the entry point; `.symtab` is for tools and is never loaded.
 - **Static** linking copies library code into the file; **dynamic** linking leaves it out, lists it as `NEEDED`, and lets a loader find it at start-up. For one small program: 16,000 bytes dynamic against 816,880 static.
 - Linker errors are about **names**: `undefined reference` (not exported or misspelled), `multiple definition`, and the dangerous warning `cannot find entry symbol`.
@@ -566,13 +562,13 @@ $ make && ./mixed; echo $?
 126
 ```
 
-126 = 3 × 42. NASM, C, Rust, and Zig code is now one program. The reason is the two things you met in Chapters 9 and 19: every one of these compilers writes the **same object-file format** (ELF), and the functions use the **same calling convention** (System V: arguments in `edi` and `esi`, the result in `eax`). To the linker, `T c_add` is `T c_add`, whoever wrote it.
+126 = 3 × 42. Assembly, C, Rust, and Zig code is now one program. The reason is the two things you met in Chapters 9 and 19: every one of these compilers writes the **same object-file format** (ELF), and the functions use the **same calling convention** (System V: arguments in `edi` and `esi`, the result in `eax`). To the linker, `T c_add` is `T c_add`, whoever wrote it.
 
-How each language spells the three roles that `global`, `extern`, and "no `global`" played in NASM:
+How each language spells the three roles that `.globl`, `.extern`, and "no `.globl`" played in assembly:
 
-| | export (like `global`) | import (like `extern`) | keep it private |
+| | export (like `.globl`) | import (like `.extern`) | keep it private |
 |---|---|---|---|
-| **NASM** | `global f` | `extern f` | a label without `global` |
+| **Assembly** | `.globl f` | `.extern f` | a label without `.globl` |
 | **C** | a plain function | declare it: `int f(int);` | `static` (`nm`: lowercase `t`) |
 | **Rust** | `#[unsafe(no_mangle)] pub extern "C" fn f` | `unsafe extern "C" { fn f(x: i32) -> i32; }` | a private `fn` (`nm`: lowercase `t`) |
 | **Zig** | `export fn f` | `extern fn f(x: i32) i32;` | a plain `fn` (not in the symbol table at all) |
@@ -603,7 +599,7 @@ $ nm zig_quad.o | grep asm_double
                  U asm_double
 ```
 
-`U asm_double`: the very same "undefined, borrowed" entry that `extern` made in `main.o` in §19.3.
+`U asm_double`: the very same "undefined, borrowed" entry that `.extern` made in `main.o` in §19.3.
 
 ### Name mangling: when the language renames your function
 
@@ -627,7 +623,7 @@ use.c:(.text+0xe): undefined reference to `missing'
 collect2: error: ld returned 1 exit status
 ```
 
-`static` gives a lowercase `t`, like a label without `global`, and a call to a function nobody defined gives the same `undefined reference` you reproduced in assembly in §19.6. (The C compiler hands the real work to `ld`: `collect2` is a wrapper that reports its failure.)
+`static` gives a lowercase `t`, like a label without `.globl`, and a call to a function nobody defined gives the same `undefined reference` you reproduced in assembly in §19.6. (The C compiler hands the real work to `ld`: `collect2` is a wrapper that reports its failure.)
 
 Zig can also act as a C compiler and linker: `zig cc` compiled and linked a C program here. It uses its own linker, `ld.lld`, so the same mistake reads a little differently, though the idea is identical:
 

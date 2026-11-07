@@ -1,5 +1,8 @@
 # Assembly-First Programming — Book Outline
 
+> **Toolchain update (2026-11-06):** this planning document was written for NASM and GDB. The book now uses `llvm-mc` (Intel syntax) and prefers LLDB; where this file says NASM, read `llvm-mc`. See `decisions.md`.
+
+
 > Working title. A beginner-oriented introduction to programming and computer fundamentals through x86-64 Linux assembly, culminating in short cross-environment chapters.
 
 ## Audience and outcomes
@@ -9,7 +12,7 @@ For complete beginners and programmers who know a high-level language but lack m
 ## Part I — First Contact with the Machine
 
 1. **What Is a Program?** CPU, instructions, memory, the fetch/decode/execute model, and what an operating system provides. Introduce concepts briefly rather than front-loading architecture.
-2. **Set Up and Run Your First Program.** Linux as the target; Windows readers use WSL. Install NASM, Make, linker/binutils, and GDB. Assemble, link, run, and inspect a tiny executable using a simple Makefile.
+2. **Set Up and Run Your First Program.** Linux as the target; Windows readers use WSL. Install llvm-mc, Make, linker/binutils, and LLDB. Assemble, link, run, and inspect a tiny executable using a simple Makefile.
 3. **Numbers and Bits.** Binary, hexadecimal, signed/unsigned integers, widths, two's complement, overflow, and endianness. Explore values in registers and memory.
 4. **Registers, Memory, and Instructions.** x86-64 general-purpose registers, operands, addressing, loads/stores, and basic arithmetic. Begin ability-score calculations.
 
@@ -50,7 +53,7 @@ For complete beginners and programmers who know a high-level language but lack m
 ## Appendices
 
 - A. Linux/WSL installation and troubleshooting; architecture/toolchain version notes.
-- B. NASM instruction and directive quick reference; Intel versus AT&T notation.
+- B. Instruction and directive quick reference (llvm-mc); Intel versus AT&T notation; converting from NASM; comparing assemblers.
 - C. x86-64 register, flags, stack, and calling-convention reference.
 - D. Linux system calls, errors, and manual-page navigation.
 - E. Makefile, compiler inspection (`-S`, `-O0`, `-O2`), debugger, linker map, and NASM listing reference; optional Windows x64 ABI and Win32 API quick reference.

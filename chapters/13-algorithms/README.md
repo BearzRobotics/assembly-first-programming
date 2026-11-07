@@ -248,7 +248,7 @@ When two programs written separately agree on 1,000,000-element searches and on 
 
 File: [`projects/ose-character-manager/ch13-search/character.asm`](../../projects/ose-character-manager/ch13-search/character.asm)
 
-So far the program has had one character. To have something to search, the program now holds a **party** of four: an **array of records** (Chapter 12), declared with a small macro that fills each record and lets `%strlen` count the name:
+So far the program has had one character. To have something to search, the program now holds a **party** of four: an **array of records** (Chapter 12), declared with a small macro that fills each record and lets the assembler count the name's length (`.byte 3f - 2f` between two numeric labels):
 
 ```gas
 party:

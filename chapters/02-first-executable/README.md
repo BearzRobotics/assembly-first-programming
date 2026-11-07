@@ -60,11 +60,11 @@ Whichever you choose, finish by opening a terminal in the new Linux and running 
 
 ### Install the tools
 
-You need `llvm-mc` (the assembler, from the `llvm` package), `ld` (linker, part of `binutils`), `make`, `gdb` (debugger), and `objdump`/`readelf` (inspection tools, also in `binutils`). We also install `gcc` now because later chapters use it; `strace`, a tool that shows every system call a program makes (§2.8); and `git`, to download the book's files. On Ubuntu (including WSL):
+You need `llvm-mc` (the assembler, from the `llvm` package), `ld` (linker, part of `binutils`), `make`, `lldb` (debugger; `gdb` is the alternative), and `objdump`/`readelf` (inspection tools, also in `binutils`). We also install `gcc` now because later chapters use it; `strace`, a tool that shows every system call a program makes (§2.8); and `git`, to download the book's files. On Ubuntu (including WSL):
 
 ```console
 $ sudo apt update
-$ sudo apt install llvm make binutils gdb gcc strace git
+$ sudo apt install llvm make binutils lldb gdb gcc strace git
 ```
 
 `sudo` runs a command as the administrator and asks for the password you created. Check that everything is there:
@@ -72,11 +72,12 @@ $ sudo apt install llvm make binutils gdb gcc strace git
 ```console
 $ llvm-mc --version | head -2
 $ ld --version | head -1
+$ lldb --version
 $ gdb --version | head -1
 $ strace -V | head -1
 ```
 
-Version numbers will differ from ours. This book was tested with LLVM 21.1, GNU binutils 2.46, GDB 17.1, GCC 15.2, strace 6.19, and Make 4.4.1 on Ubuntu 26.04. Older versions mostly work, but exact output (and a few warnings) can differ. From the repository root, `make check-tools` lists any tool that is missing. A few more are optional or are needed only later: `lldb` (a second debugger, Appendix E §E.2), `clang` (Chapter 20: it also assembles `.s` files, and the Windows project uses LLVM) and `ltrace` (Chapter 20), and `qemu-system-x86` (Part V). Appendix A §A.4 has one command that installs everything at once.
+Version numbers will differ from ours. This book was tested with LLVM 21.1, GNU binutils 2.46, GDB 17.1, LLDB 21.1, GCC 15.2, strace 6.19, and Make 4.4.1 on Ubuntu 26.04. Older versions mostly work, but exact output (and a few warnings) can differ. From the repository root, `make check-tools` lists any tool that is missing. A few more are optional or are needed only later: `lldb` (a second debugger, Appendix E §E.2), `clang` (Chapter 20: it also assembles `.s` files, and the Windows project uses LLVM) and `ltrace` (Chapter 20), and `qemu-system-x86` (Part V). Appendix A §A.4 has one command that installs everything at once.
 
 > **Look it up.** Each tool documents itself: `man ld`, `llvm-mc --help`, `info make`, `man objdump`. Online: [llvm-mc command guide](https://llvm.org/docs/CommandGuide/llvm-mc.html), [GNU Make manual](https://www.gnu.org/software/make/manual/), [GDB manual](https://sourceware.org/gdb/current/onlinedocs/gdb.html), [GNU Binutils](https://sourceware.org/binutils/docs/binutils/). All of these are collected in [`reference/resources.md`](../../reference/resources.md).
 
@@ -152,7 +153,7 @@ Hello, world!
 
 **Reading the source.** Each line is `label: instruction operands # comment`. Everything after `#` is a comment for humans. (Do not use `;` for comments: in `llvm-mc` a semicolon *separates statements*, so `mov rax, 1 ; mov rdi, 1` is two instructions on one line.)
 
-- `.intel_syntax noprefix` switches the assembler to Intel syntax with plain register names (`rax`, not `%rax`). By default `llvm-mc` reads the older AT&T syntax; Appendix B §B.7 says more.
+- `.intel_syntax noprefix` switches the assembler to Intel syntax with plain register names (`rax`, not `%rax`). By default `llvm-mc` reads the older AT&T syntax; Appendix B §B.9 says more.
 
 - `.data` and `.text` split the program into data (things the program reads) and code (instructions). Directives (instructions to the assembler, not the CPU) begin with a dot.
 - `.ascii` places the bytes of the text (`\n` is the newline character, byte 10) into memory. `message` is a **label**: a name for the address where they start.
@@ -227,7 +228,7 @@ Also try `readelf -h hello` and look at `Entry point address`: it matches the ad
 
 1. Change the message to include your name. Do you have to change anything else? (Why not?)
 2. Change the exit status in `rdi` to `42`, rebuild, run, then type `echo $?`. What does the shell print? That `$?` is the exit status your program handed to the kernel.
-3. Remove the second `syscall` (the one after `mov rdi, 0`) and run. What happens, and why? Explain it using Chapter 1's description of the CPU. (Hint: run it in GDB until it crashes and use `x/i $rip`. What is the CPU trying to execute after your last instruction?)
+3. Remove the second `syscall` (the one after `mov rdi, 0`) and run. What happens, and why? Explain it using Chapter 1's description of the CPU. (Hint: run it in the debugger until it crashes and use `x/i $rip` in GDB, or `disassemble -c 1` in LLDB. What is the CPU trying to execute after your last instruction?)
 
 ## 2.6 Independent challenge
 
@@ -239,54 +240,54 @@ Make the program print two lines, "Hello" and "World", using two separate `write
 
 Build it, run it through `od -c` (which shows every byte), and write a short root-cause explanation: *which line is wrong, and why does the extra output appear?* Do not just fix it; say why it behaved that way.
 
-**A second broken program, for anyone who knows 32-bit assembly:** [`debugging/broken/02-int80-wrong-table/`](../../debugging/broken/02-int80-wrong-table/) is a 64-bit program that should print the greeting and exit with status 3. It prints nothing and exits with status 0. Find out why (hint: run it under `strace` (§2.8) and look at the first lines; then compare the system call numbers in `unistd_32.h` and `unistd_64.h`, and use GDB to see *where* the program ends).
+**A second broken program, for anyone who knows 32-bit assembly:** [`debugging/broken/02-int80-wrong-table/`](../../debugging/broken/02-int80-wrong-table/) is a 64-bit program that should print the greeting and exit with status 3. It prints nothing and exits with status 0. Find out why (hint: run it under `strace` (§2.8) and look at the first lines; then compare the system call numbers in `unistd_32.h` and `unistd_64.h`, and use the debugger to see *where* the program ends).
 
-## 2.8 GDB first steps
+## 2.8 Debugger first steps: LLDB
 
-> **Cheat sheet.** Appendix E §E.1 (GDB commands) and §E.2 (the same commands in LLDB, including two LLDB surprises for assembly programs).
+> **Cheat sheet.** Appendix E §E.2 (LLDB commands, including two surprises for assembly programs) and §E.1 (the same commands in GDB).
 
-`objdump` shows the program at rest. **GDB**, the GNU debugger, lets you run it one instruction at a time and watch the registers change. We assembled with `-g`, which lets GDB show our source lines and labels.
+`objdump` shows the program at rest. A **debugger** lets you run it one instruction at a time and watch the registers change. This book uses **LLDB**, the debugger of the LLVM project (the same family as `llvm-mc`). **GDB**, the GNU debugger, does the same job; Appendix E has every command in both, side by side, and a table at the end of this section translates the ones used here. We assembled with `-g`, which lets the debugger show our source lines and labels.
 
-> **Look it up.** [Starting](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Starting.html), [Breakpoints](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Set-Breaks.html), [Continuing and Stepping](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Continuing-and-Stepping.html) (`stepi`), [Registers](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Registers.html) (`info registers`), [Examining Memory](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Memory.html) (`x`). Inside GDB, `help break`, `help stepi`, `help x` work offline.
+> **Look it up.** [LLDB tutorial](https://lldb.llvm.org/use/tutorial.html) and the [GDB-to-LLDB command map](https://lldb.llvm.org/use/map.html). Inside LLDB, `help`, `help breakpoint`, and `help register read` work offline.
 
-Start it and stop at the first instruction:
+Start it and stop at the very first instruction:
 
 ```console
-$ gdb -q ./hello
-(gdb) break _start
-Breakpoint 1 at 0x401000: file hello.asm, line 14.
-(gdb) run
-Breakpoint 1, _start () at hello.asm:14
-14	    mov rax, 1              # system call number 1 = write
+$ lldb ./hello
+(lldb) process launch --stop-at-entry
+Process 276485 launched: '/home/.../hello' (x86_64)
+(lldb) register read rip
+     rip = 0x0000000000401000  hello`_start
 ```
 
-A **breakpoint** pauses the program at a chosen place. The line shown has *not run yet*. Look at the instruction pointer, then step with `stepi` ("step one instruction"):
+`--stop-at-entry` pauses the program before its first instruction runs. (The more familiar `breakpoint set -n _start` followed by `run` does *not* work well for assembly: LLDB tries to skip a function's "prologue" and stops one instruction late, and a breakpoint at the exact entry address is never hit. Appendix E §E.2 shows both.) Now step with `si` ("step one instruction"; the long form is `thread step-inst`). LLDB prints the source line it is *about to run*, marked with an arrow:
 
 ```console
-(gdb) info registers rip
-rip            0x401000            0x401000 <_start>
-(gdb) stepi
-15	    mov rdi, 1              # file descriptor 1 = standard output
-(gdb) stepi
-16	    mov rsi, offset message # address of the bytes to write
-(gdb) stepi
-17	    mov rdx, offset length  # how many bytes
-(gdb) info registers rax rdi rsi
-rax            0x1                 1
-rdi            0x1                 1
-rsi            0x402000            4202496
+(lldb) si
+Process 276485 stopped
+* thread #1, name = 'hello', stop reason = instruction step into
+    frame #0: 0x0000000000401007 hello`_start at hello.asm:15
+   14  	    mov rax, 1              # system call number 1 = write
+-> 15  	    mov rdi, 1              # file descriptor 1 = standard output
+   16  	    mov rsi, offset message # address of the bytes to write
+(lldb) si
+(lldb) si
+(lldb) register read rax rdi rsi
+     rax = 0x0000000000000001
+     rdi = 0x0000000000000001
+     rsi = 0x0000000000402000  message
 ```
 
-Three instructions ran, and three registers hold the values we gave them. `rip` also advanced each step: that is Chapter 1's fetch-decode-execute cycle, made visible.
+(I abbreviated the stop messages after the first; each `si` prints one.) Three instructions ran, and three registers hold the values we gave them. `rip` also advanced each step (`0x401000`, `0x401007`, `0x40100e`, ...): that is Chapter 1's fetch-decode-execute cycle, made visible.
 
-Now look at memory, using `x` ("examine"):
+Now look at memory, using `x` ("examine"; LLDB accepts the same `x/NFU` form as GDB):
 
 ```console
-(gdb) x/s &message
-0x402000:	"Hello, world!\n,"
-(gdb) x/14xb &message
-0x402000:	0x48	0x65	0x6c	0x6c	0x6f	0x2c	0x20	0x77
-0x402008:	0x6f	0x72	0x6c	0x64	0x21	0x0a
+(lldb) x/s &message
+0x00402000: "Hello, world!\n,"
+(lldb) x/14xb &message
+0x00402000: 0x48 0x65 0x6c 0x6c 0x6f 0x2c 0x20 0x77
+0x00402008: 0x6f 0x72 0x6c 0x64 0x21 0x0a
 ```
 
 `x/14xb` means "show 14 values, in hex, as bytes". There is your text as numbers: `0x48` is `H`, `0x65` is `e`, and `0x0a` is the newline.
@@ -296,29 +297,28 @@ Look closely at the `x/s` line. It printed a stray `,` after the newline. (The e
 Finally, step over the `syscall`:
 
 ```console
-(gdb) stepi
-18	    syscall                 # ask the kernel to do it
-(gdb) stepi
+(lldb) si
+(lldb) si
 Hello, world!
-20	    mov rax, 60             # system call number 60 = exit
+-> 20  	    mov rax, 60             # system call number 60 = exit
 ```
 
 The greeting appears when the kernel runs `write`. Type `quit` to leave.
 
-| Command | Meaning |
-|---|---|
-| `break LABEL` | pause at a label |
-| `run` | start the program |
-| `stepi` | execute one instruction |
-| `info registers [names]` | show registers |
-| `x/NFU ADDR` | examine memory: count N, format F (`x` hex, `s` string, `i` instruction), unit U (`b` byte) |
-| `quit` | exit GDB |
+| LLDB | GDB | Meaning |
+|---|---|---|
+| `process launch --stop-at-entry` | `break _start` then `run` | start the program, paused at its first instruction |
+| `si` (`thread step-inst`) | `stepi` | execute one instruction |
+| `register read rax rdi` | `info registers rax rdi` | show registers |
+| `x/NFU ADDR` | `x/NFU ADDR` | examine memory: count N, format F (`x` hex, `s` string, `i` instruction), unit U (`b` byte) |
+| `disassemble -c 3` | `x/3i $pc` | show the next instructions |
+| `quit` | `quit` | exit |
 
-> **Syntax note.** GDB prints disassembly in AT&T syntax by default (for example `add %al,(%rax)`). Run `set disassembly-flavor intel` to match this book. We return to the two syntaxes in Chapter 20.
+> **Syntax note.** Both debuggers print disassembly in AT&T syntax by default (for example `mov $0x1,%rax`). In LLDB run `settings set target.x86-disassembly-flavor intel`; in GDB, `set disassembly-flavor intel`. We return to the two syntaxes in Chapter 20.
 
 ### Watching the system calls with `strace`
 
-GDB shows you *instructions*. Sometimes the question is simpler: *what did my program ask the kernel to do?* The tool **`strace`** runs a program and prints every system call it makes, with the arguments and the result:
+The debugger shows you *instructions*. Sometimes the question is simpler: *what did my program ask the kernel to do?* The tool **`strace`** runs a program and prints every system call it makes, with the arguments and the result:
 
 ```console
 $ strace -o trace.txt ./hello

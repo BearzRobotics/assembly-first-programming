@@ -12,29 +12,29 @@ defstr nl, "\n"
 
 # Three characters, one after another: an array of records.
 party:
-    1:
-        .fill character.name_len - (. - 1b), 1, 0
-        .byte 3
-        .fill character.name - (. - 1b), 1, 0
-        .ascii "Ana"
-        .fill character.level - (. - 1b), 1, 0
-        .byte 1
+1:
+    .fill character.name_len - (. - 1b), 1, 0
+    .byte 3
+    .fill character.name - (. - 1b), 1, 0
+    .ascii "Ana"
+    .fill character.level - (. - 1b), 1, 0
+    .byte 1
     .fill character_size - (. - 1b), 1, 0
-    1:
-        .fill character.name_len - (. - 1b), 1, 0
-        .byte 2
-        .fill character.name - (. - 1b), 1, 0
-        .ascii "Bo"
-        .fill character.level - (. - 1b), 1, 0
-        .byte 2
+1:
+    .fill character.name_len - (. - 1b), 1, 0
+    .byte 2
+    .fill character.name - (. - 1b), 1, 0
+    .ascii "Bo"
+    .fill character.level - (. - 1b), 1, 0
+    .byte 2
     .fill character_size - (. - 1b), 1, 0
-    1:
-        .fill character.name_len - (. - 1b), 1, 0
-        .byte 2
-        .fill character.name - (. - 1b), 1, 0
-        .ascii "Cy"
-        .fill character.level - (. - 1b), 1, 0
-        .byte 3
+1:
+    .fill character.name_len - (. - 1b), 1, 0
+    .byte 2
+    .fill character.name - (. - 1b), 1, 0
+    .ascii "Cy"
+    .fill character.level - (. - 1b), 1, 0
+    .byte 3
     .fill character_size - (. - 1b), 1, 0
 
 .text
