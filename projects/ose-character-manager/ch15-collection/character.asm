@@ -91,7 +91,7 @@ defstr err_empty, "A name cannot be empty.\n"
 defstr err_long, "That name is longer than 32 characters.\n"
 defstr err_char, "Names may use only letters, digits, spaces and punctuation (plain ASCII).\n"
 
-# newchar NAME, class_id, level, hit points, six scores: one filled-in character record. %strlen computes the name's length.
+# newchar NAME, class_id, level, hit points, six scores: one filled-in character record. The assembler works out the name's length.
 .macro newchar name, class, level, hp, scores:vararg
 1:  .long 0                                    # xp
     .word \hp                                  # hp_max
