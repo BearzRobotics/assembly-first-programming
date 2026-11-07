@@ -122,10 +122,19 @@ $ llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g ex2-exit-42.asm -o ex.o && l
 | ch21 ex5 | The two lines "a full disk (/dev/full)" and "a closed standard output" of `check_cli.py` fail (status 0 instead of 1). Better than a human noticing because it fails the same way on every build, at once. |
 | ch21 ex6 | `FAIL  vec_get: callee-saved registers CHANGED, mask 1` (bit 0 = `rbx`). |
 | ch21 challenge | [`challenge-list.patch`](ch21/challenge-list.patch): `--list [FILE]` prints the party (option 8's text) and exits 0 without the menu; with no file it lists the four built-in characters; a missing file is status 1. (The patch still prints `Goodbye.` because it leaves through the quit path; `check_ch21.py` checks the list lines and the absence of the menu. Documenting the option in the manual page and `check_cli.py` is left to you.) |
+| ch22 ex1 | Changing `bl` does **not** change the color: in text modes `INT 10h AH=0Eh` ignores `BL` and the cells keep attribute `07h` (I read the cells back: `48 07 65 07 6C 07 ...`). [`ex1-color.asm`](ch22/ex1-color.asm) writes the cells itself with `stosw` (`ax` = attribute 1Eh, then the character) into `es = B800h`. |
+| ch22 ex2 | `hello_boot` code and data end at byte 61 (0x3D: the message starts at 0x21 and is 28 bytes with its NUL); `boot_modifier` at 331 of 510. (`nm -n` on the object file shows the last label; add the string length.) |
+| ch22 ex3 | [`ex3-roll.asm`](ch22/ex3-roll.asm): `read_number` returns `cx = FFFFh` for the `r` key; `main` tests for it and prints `Rolled 3d6: N`. The generator is `state = state * 25173 + 13849` seeded from `INT 1Ah`, using the high byte of each result. |
+| ch22 ex4 | [`ex4-aliases.asm`](ch22/ex4-aliases.asm): `0040:0100`, `0050:0000`, `0001:04F0` and `0000:0500` are the same byte (physical `0x500`); `0100:F500` is `0x10500`, a different byte. Output: `QQQQ.` |
+| ch22 ex5 | [`ex5-hex32.asm`](ch22/ex5-hex32.asm) prints `0xDEADBEEF`; the disassembly shows `66 b8 ef be ad de` for `mov eax, 0xDEADBEEF`. |
+| ch22 ex6 | [`ex6-stage1.asm`](ch22/ex6-stage1.asm) (`al = 2`) and [`ex6-stage2.asm`](ch22/ex6-stage2.asm): sector 2 is at `7E00h`, sector 3 at `8000h`; the second sector ends where `.org 512` is. |
+| ch22 challenge | [`challenge-compare.asm`](ch22/challenge-compare.asm): e.g. `12` and `15` give `First 12 (mod 0), second 15 (mod +1): the second is higher.`; equal scores give `equal.` |
 
 *Build note for ch12 files:* they include `io.inc` and `character.inc`: `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.
 
 *Build note for ch13 files:* the assembly ones include `io.inc` (and `character.inc` for ex3 and the challenge): `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`. `ex1-binary-trace.py` runs with `python3`.
+
+*Build note for ch22 files:* 16-bit boot code: `llvm-mc -filetype=obj -triple=i386-unknown-none -I ../../../chapters/22-bios FILE.asm -o x.o && ld -m elf_i386 -Ttext=0x7C00 --oformat=binary -o x.bin x.o`, then `qemu-system-x86_64 -drive format=raw,file=x.bin,snapshot=on`. `python3 -I check_ch22.py` builds and tests them all (QEMU is driven through its monitor).
 
 *Build note for ch21 files:* they are patches against `projects/ose-character-manager/ch21-final/` (`patch -p1 < FILE` inside a copy of that directory placed next to a copy of `lib/`). `python3 -I check_ch21.py` (in `exercises/solutions/ch21/`) applies and checks them.
 
