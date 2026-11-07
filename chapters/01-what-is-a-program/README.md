@@ -305,7 +305,7 @@ The book has five parts, 26 chapters, and appendices. This is the whole route; d
 |---|---|---|
 | 1 | What Is a Program? | the CPU, memory, and the operating system; trace a program by hand (this chapter) |
 | 2 | Set Up and Run Your First Program | install the tools, assemble, link, run, and look inside an executable; first steps in GDB |
-| 3 | Numbers and Bits | binary, hexadecimal, signed numbers, overflow, and byte order |
+| 3 | Numbers and Bits | binary, octal, hexadecimal and conversions between them, hex arithmetic, signed numbers, overflow, and byte order |
 | 4 | Registers, Memory, and Instructions | the general-purpose registers, operands, and arithmetic; **checkpoint A** |
 
 ### Part II — Learning to Program
@@ -317,7 +317,7 @@ The book has five parts, 26 chapters, and appendices. This is the whole route; d
 | 7 | Arrays and Memory Layout | indexing, bounds, and lookup tables |
 | 8 | Text and Strings | ASCII, UTF-8, strings, and printing numbers |
 | 9 | Functions and the Stack | calls, stack frames, and the calling convention |
-| 10 | Interactive Input and Validation | reading input safely; **checkpoint B** |
+| 10 | Interactive Input and Validation | reading input safely, a decimal and hex converter; **checkpoint B** |
 | 11 | Randomness and Dice | random numbers, fair dice, and a repeatable test strategy; **checkpoint C** |
 
 ### Part III — Building Abstractions
@@ -359,7 +359,7 @@ The book has five parts, 26 chapters, and appendices. This is the whole route; d
 | C | **Cheat sheet:** x86-64 registers (64/32/16/8-bit), flags, conditional jumps, the stack, and calling conventions |
 | D | **Cheat sheet:** Linux system calls, constants, errors, and manual-page navigation |
 | E | **Cheat sheet:** GDB and LLDB commands, `make`, `llvm-mc`, `ld`, `objdump`, `readelf`, and compiler output |
-| F | Binary, hex, ASCII, UTF-8, and endianness reference |
+| F | ASCII and extended ASCII tables |
 | G | Firmware and hardware references |
 | H | Solutions and hints policy; a troubleshooting checklist |
 

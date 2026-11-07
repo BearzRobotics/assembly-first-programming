@@ -1,7 +1,5 @@
 # Assembly-First Programming — Book Outline
 
-> **Toolchain update (2026-11-06):** this planning document was written for NASM and GDB. The book now uses `llvm-mc` (Intel syntax) and prefers LLDB; where this file says NASM, read `llvm-mc`. See `decisions.md`.
-
 
 > Working title. A beginner-oriented introduction to programming and computer fundamentals through x86-64 Linux assembly, culminating in short cross-environment chapters.
 
@@ -13,7 +11,7 @@ For complete beginners and programmers who know a high-level language but lack m
 
 1. **What Is a Program?** CPU, instructions, memory, the fetch/decode/execute model, and what an operating system provides. Introduce concepts briefly rather than front-loading architecture.
 2. **Set Up and Run Your First Program.** Linux as the target; Windows readers use WSL. Install llvm-mc, Make, linker/binutils, and LLDB. Assemble, link, run, and inspect a tiny executable using a simple Makefile.
-3. **Numbers and Bits.** Binary, hexadecimal, signed/unsigned integers, widths, two's complement, overflow, and endianness. Explore values in registers and memory.
+3. **Numbers and Bits.** Binary, octal, hexadecimal, and decimal with the formulas for converting between every pair; arithmetic in hex; signed/unsigned integers, widths, two's complement, overflow, and endianness. Explore values in registers and memory.
 4. **Registers, Memory, and Instructions.** x86-64 general-purpose registers, operands, addressing, loads/stores, and basic arithmetic. Begin ability-score calculations.
 
 ## Part II — Learning to Program
@@ -23,7 +21,7 @@ For complete beginners and programmers who know a high-level language but lack m
 7. **Arrays and Memory Layout.** Contiguous data, indexing, bounds, and six ability scores.
 8. **Text and Strings.** Bytes, ASCII, UTF-8 boundaries, zero termination versus length-prefixed buffers, printing a character sheet.
 9. **Functions and the Stack.** Calls, returns, stack frames, register preservation, System V AMD64 calling convention; refactor the program.
-10. **Interactive Input and Validation.** Reading input, parsing numbers, rejecting invalid choices, editing character details.
+10. **Interactive Input and Validation.** Reading input, parsing numbers, rejecting invalid choices, editing character details. Walkthrough: a decimal ↔ hexadecimal converter; challenge: binary, octal, and every other pair.
 11. **Randomness and Dice.** Linux randomness interfaces, mapping random values to dice rolls, avoiding modulo bias; generate 3d6 ability scores.
 
 ## Part III — Building Abstractions
@@ -37,14 +35,14 @@ For complete beginners and programmers who know a high-level language but lack m
 ## Part IV — Seeing and Fixing What Happens
 
 17. **Debugging Systematically.** GDB, breakpoints, stepping, inspecting registers/stack/memory, core dumps, and hypotheses; `strace` as a first-look tool for what a program asks the kernel (and GDB's `catch syscall`). Revisit deliberately broken examples from earlier chapters.
-18. **Documentation as a Programming Skill.** `man` sections, NASM manual, Intel manuals, Linux syscall references, ABI documentation, GNU Make documentation; find answers without a walkthrough.
+18. **Documentation as a Programming Skill.** `man` sections, LLVM and GNU assembler manuals, Intel manuals, Linux syscall references, ABI documentation, GNU Make documentation; find answers without a walkthrough.
 19. **Object Files, Linking, and Executables.** ELF, symbols, relocations, sections, static versus dynamic linking, `readelf` and `objdump`.
-20. **C Foreign Function Interface (FFI) and Compiler Output.** Contrast Linux syscall ABI with the System V AMD64 function-call ABI. Call libc functions from NASM; expose NASM functions to C; link mixed-language objects; handle arguments, return values, callee-saved registers, stack alignment, and variadic-call requirements. Compile small C examples with GCC or Clang using `-S`, `-O0`, and `-O2`; use `ltrace` to watch the library calls and `strace` for the system calls underneath; compare generated assembly with handwritten NASM, and introduce AT&T versus Intel syntax. Use `objdump`, `readelf`, and `nm` to inspect symbols and code. Optional bonus: generate and interpret a linker map file (`-Wl,-Map=program.map`) and an assembler listing (`nasm -l program.lst`), explaining their different purposes. **Optional end-of-chapter Windows CLI project:** use NASM `-f win64` and documented Win32 APIs imported from DLLs to build a greeting program that reads a name from standard input and writes a greeting. Compare the Microsoft x64 ABI (argument registers, shadow space, stack alignment, preserved registers) and PE/COFF linking with Linux System V AMD64 and ELF. Clarify that `System32` is a directory, not `system32.dll`; `kernel32.dll`/`KernelBase.dll` are typical Win32 API entry points, while `ntdll.dll` exposes lower-level Native APIs and syscall stubs; direct Windows syscalls are not a supported stable application interface. Cross-build with MinGW-w64 and optionally test using Wine, or build/run on Windows; no Windows installation required for core curriculum. For readers who want a C environment on Windows itself, suggest **MSYS2** (UCRT64 or CLANG64 environment) or **LLVM/Clang** from the official LLVM releases, citing their official documentation.
+20. **C Foreign Function Interface (FFI) and Compiler Output.** Contrast Linux syscall ABI with the System V AMD64 function-call ABI. Call libc functions from assembly; expose assembly functions to C; link mixed-language objects; handle arguments, return values, callee-saved registers, stack alignment, and variadic-call requirements. Compile small C examples with GCC or Clang using `-S`, `-O0`, and `-O2`; use `ltrace` to watch the library calls and `strace` for the system calls underneath; compare generated assembly with handwritten NASM, and introduce AT&T versus Intel syntax. Use `objdump`, `readelf`, and `nm` to inspect symbols and code. Optional bonus: generate and interpret a linker map file (`-Wl,-Map=program.map`) and an assembler listing (`nasm -l program.lst`), explaining their different purposes. **Optional end-of-chapter Windows CLI project:** use NASM `-f win64` and documented Win32 APIs imported from DLLs to build a greeting program that reads a name from standard input and writes a greeting. Compare the Microsoft x64 ABI (argument registers, shadow space, stack alignment, preserved registers) and PE/COFF linking with Linux System V AMD64 and ELF. Clarify that `System32` is a directory, not `system32.dll`; `kernel32.dll`/`KernelBase.dll` are typical Win32 API entry points, while `ntdll.dll` exposes lower-level Native APIs and syscall stubs; direct Windows syscalls are not a supported stable application interface. Cross-build with MinGW-w64 and optionally test using Wine, or build/run on Windows; no Windows installation required for core curriculum. For readers who want a C environment on Windows itself, suggest **MSYS2** (UCRT64 or CLANG64 environment) or **LLVM/Clang** from the official LLVM releases, citing their official documentation.
 21. **Finish and Audit the OSE CLI.** Refactor, test, document, handle invalid inputs, and explain the program's memory and control flow.
 
 ## Part V — Beyond Linux (short capstone chapters)
 
-22. **Legacy BIOS: A Bootable Interactive Program.** Real mode, segmentation, boot-sector layout/signature, BIOS text output (`INT 10h`) and keyboard input (`INT 16h`), NASM flat binary, QEMU. Optional stretch: read a disk sector or load a fixed-location second-stage program. Do not build a kernel or filesystem.
+22. **Legacy BIOS: A Bootable Interactive Program.** Real mode, segmentation, boot-sector layout/signature, BIOS text output (`INT 10h`) and keyboard input (`INT 16h`), flat binary from `llvm-mc` and `ld`, QEMU. Optional stretch: read a disk sector or load a fixed-location second-stage program. Do not build a kernel or filesystem.
 23. **UEFI: A Modern Firmware Application.** UEFI x86-64 environment, firmware services, PE/COFF, calling convention differences, OVMF/QEMU and optional real hardware. Build a firmware-information utility; optionally inspect the memory map. Explain UEFI is firmware-provided execution, not fully bare metal.
 24. **Arduino Uno R3: Physical Input and Output.** AVR/ATmega328P instruction set and assembler/toolchain, datasheet register maps, GPIO, timers, serial, firmware upload. Build a button-controlled reaction timer with serial reporting; optional interrupts. Not just an LED blink.
 25. **RISC-V in QEMU.** RV64 target and QEMU `virt`, new ISA and calling convention, linker script, memory-mapped UART. Build a simple serial command interface; optional device-register exploration.
@@ -54,9 +52,10 @@ For complete beginners and programmers who know a high-level language but lack m
 
 - A. Linux/WSL installation and troubleshooting; architecture/toolchain version notes.
 - B. Instruction and directive quick reference (llvm-mc); Intel versus AT&T notation; converting from NASM; comparing assemblers.
+- F. ASCII and extended ASCII tables.
 - C. x86-64 register, flags, stack, and calling-convention reference.
 - D. Linux system calls, errors, and manual-page navigation.
-- E. Makefile, compiler inspection (`-S`, `-O0`, `-O2`), debugger, linker map, and NASM listing reference; optional Windows x64 ABI and Win32 API quick reference.
+- E. Makefile, compiler inspection (`-S`, `-O0`, `-O2`), debugger, linker map, and assembler listing reference; optional Windows x64 ABI and Win32 API quick reference.
 - F. Binary/hex, bit operations, ASCII/UTF-8, and endianness reference.
 - G. Firmware and hardware references: BIOS, UEFI, ATmega328P datasheet, RISC-V specifications, QEMU documentation.
 - H. Solutions/hints policy and troubleshooting checklist.
@@ -80,6 +79,6 @@ For complete beginners and programmers who know a high-level language but lack m
 - **D:** Store and select multiple character records using documented layouts.
 - **E:** Save/load, handle errors, and deliver a tested CLI application.
 
-For Chapter 20, use minimal original C functions and NASM counterparts; keep C syntax explanations self-contained for first-time programmers. The linker-map/listing investigation and native Windows CLI project are optional, not prerequisites for the capstones. The Windows exercise should be self-contained, use documented APIs such as `GetStdHandle`, `ReadFile`, `WriteFile`, and `ExitProcess`, and provide links to official Microsoft x64 ABI, Win32 API, and PE/COFF documentation.
+For Chapter 20, use minimal original C functions and assembly counterparts; keep C syntax explanations self-contained for first-time programmers. The linker-map/listing investigation and native Windows CLI project are optional, not prerequisites for the capstones. The Windows exercise should be self-contained, use documented APIs such as `GetStdHandle`, `ReadFile`, `WriteFile`, and `ExitProcess`, and provide links to official Microsoft x64 ABI, Win32 API, and PE/COFF documentation.
 
 The OSE application is an educational example, not a promise of complete rules coverage. Specify the chosen OSE rules edition and verify any reproduced rules/text licensing before publication.

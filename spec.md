@@ -1,7 +1,5 @@
 # Assembly-First Programming — Project Specification
 
-> **Toolchain update (2026-11-06):** this planning document was written for NASM and GDB. The book now uses `llvm-mc` (Intel syntax) and prefers LLDB; where this file says NASM, read `llvm-mc`. See `decisions.md`.
-
 
 **Status:** Draft / discussion baseline  
 **Working title:** Assembly-First Programming  
@@ -22,16 +20,16 @@ Teach programming from first principles using x86-64 assembly as the initial lan
 
 A successful reader can:
 
-1. Build and run a small x86-64 Linux assembly program with NASM and Make.
-2. Explain machine instructions, registers, flags, memory, pointers, stack, and common data layouts.
+1. Build and run a small x86-64 Linux assembly program with `llvm-mc` and Make.
+2. Explain machine instructions, registers, flags, memory, pointers, stack, and common data layouts. Represent and convert numbers in binary, octal, decimal, and hexadecimal, by hand (formulas and regrouping) and in code, and do basic arithmetic in hex.
 3. Implement arithmetic, branches, loops, functions, input/output, and basic algorithms.
 4. Implement and compare arrays, records, stacks, queues, dynamic arrays, and linked lists.
 5. Explain Linux system calls versus ordinary function calls, and identify relevant ABIs.
-6. Debug incorrect results, crashes, and interface violations using GDB and inspection tools.
+6. Debug incorrect results, crashes, and interface violations using LLDB (or GDB) and inspection tools.
 7. Read primary technical documentation and use it to solve bounded, unfamiliar problems.
 8. Understand object files, linking, ELF, and bidirectional C FFI: call C from assembly and assembly from C using the System V AMD64 ABI.
 9. Read compiler-generated x86-64 assembly, compare optimization levels, recognize Intel versus AT&T syntax, and distinguish linker maps from assembler listings.
-10. Optionally port a small NASM CLI program to Windows using documented Win32 DLL APIs and explain Microsoft x64 ABI and PE/COFF differences.
+10. Optionally port a small assembly CLI program to Windows using documented Win32 DLL APIs and explain Microsoft x64 ABI and PE/COFF differences.
 11. Adapt known programming concepts to BIOS, UEFI, AVR Arduino, and RISC-V environments using manuals and toolchain documentation.
 
 ## 4. Scope and non-goals
@@ -39,8 +37,8 @@ A successful reader can:
 ### In scope
 
 - Linux x86-64 as the main environment; WSL as the recommended Windows route; a virtual machine for everything else: VirtualBox (Intel Macs, or any x86-64 host that prefers a VM) and UTM/QEMU x86-64 *system* emulation for Apple Silicon and other ARM computers (full emulated environment, not user-mode emulation).
-- NASM with Intel syntax; simple, self-contained GNU Makefiles.
-- Linux command-line tools, binutils, GDB (and LLDB as an alternative), `strace` and `ltrace` for observing system and library calls, GCC or Clang for C interop/compiler inspection, manual pages, and official technical references.
+- The LLVM assembler `llvm-mc` with Intel syntax (`.intel_syntax noprefix`); NASM is acknowledged, and an appendix converts its syntax and compares the assemblers; simple, self-contained GNU Makefiles.
+- Linux command-line tools, binutils and the LLVM binary tools (`llvm-objdump`, `llvm-objcopy`, `llvm-nm`), LLDB (the primary debugger) and GDB (the alternative), `strace` and `ltrace` for observing system and library calls, GCC or Clang for C interop/compiler inspection, manual pages, and official technical references.
 - C FFI in both directions, compiler output inspection, optional linker-map/assembler-listing analysis, and an optional native Windows CLI interoperability project.
 - An evolving CLI Old-School Essentials (OSE) character sheet/manager.
 - Progressive challenges, documentation-reading tasks, and deliberately introduced bugs.
@@ -64,11 +62,11 @@ A successful reader can:
 
 **R3 — Executable examples:** Every substantive code sample must have a reproducible build/run path, with expected output and assumptions.
 
-**R4 — Tool consistency:** Use NASM and simple Makefiles for the main x86-64 Linux curriculum. Introduce alternate toolchains only when a target requires them.
+**R4 — Tool consistency:** Use the LLVM tool chain (`llvm-mc`, `llvm-objdump`, `llvm-objcopy`, `clang`, LLDB) with the GNU linker `ld`, and simple Makefiles, for the main x86-64 Linux curriculum. One LLVM build with all backends serves every target in the book, which is why LLVM was chosen over per-target GNU builds. Introduce alternate toolchains only when a target requires them.
 
 **R5 — Reasoning-based exercises:** End-of-chapter tasks should challenge readers but be solvable using taught concepts plus clearly signposted documentation. Never depend on unexplained tricks.
 
-**R6 — Debugging throughout:** Introduce GDB early and revisit it. Include logic bugs, runtime failures, and interface/ABI errors. Require a root-cause explanation, not only corrected code.
+**R6 — Debugging throughout:** Introduce LLDB early (GDB commands given alongside) and revisit it. Include logic bugs, runtime failures, and interface/ABI errors. Require a root-cause explanation, not only corrected code.
 
 **R7 — Documentation literacy:** Teach manual sections, finding authoritative references, interpreting signatures/diagrams, and verifying assumptions through experiments. Include a dedicated documentation chapter.
 
@@ -76,13 +74,15 @@ A successful reader can:
 
 **R9 — Transfer:** Regularly connect assembly concepts to C, Zig, Rust, and high-level languages without assuming readers know those languages.
 
-**R10 — Interoperability and generated code:** Teach bidirectional NASM/C linking and calling, including ABI register/stack obligations. Show how to obtain and read compiler-generated assembly at more than one optimization level. Offer linker map files and NASM listings as an optional investigation; do not make them a core prerequisite. Offer an optional native Windows CLI exercise to reinforce that DLL/API calls are ABI-level interoperability and platform conventions differ.
+**R10 — Interoperability and generated code:** Teach bidirectional assembly/C linking and calling, including ABI register/stack obligations. Show how to obtain and read compiler-generated assembly at more than one optimization level. Offer linker map files and NASM listings as an optional investigation; do not make them a core prerequisite. Offer an optional native Windows CLI exercise to reinforce that DLL/API calls are ABI-level interoperability and platform conventions differ.
 
 **R11 — Safety and accuracy:** Distinguish instruction set, assembler syntax, ABI, OS services, firmware services, and direct hardware access. Explain undefined/unsafe behavior where relevant; avoid misleading simplifications.
 
 **R13 — Verified language comparisons:** Every claim in a chapter's *Transfer* section (or anywhere else) about how an idea looks in another language (C, Rust, Zig, Python, ...) must be backed by source that was **built and run**. The source lives in `reference/language-checks/` (or a chapter's own `languages/` directory), the recorded output in `results.txt`, and the tested versions are stated. A claim about a language that is not installed, or that cannot be checked, is left out. Where a language's syntax changes between editions or versions (as Rust's `#[unsafe(no_mangle)]` does), the book uses a form that works across them or says which version it needs.
 
 **R12 — Cited sources at first use:** The first time a chapter uses a system call, instruction, assembler directive, tool, or ABI rule, it points readers to an authoritative place to look it up (local `man` page and/or primary online reference), using a consistent "Look it up" callout. **Official documentation MUST be cited when it exists**; it may never be replaced by a blog, tutorial, or third-party mirror. Blogs and tutorials may be cited where no official documentation covers the point, and are labeled as such. Link targets and section numbers are verified, `make check-links` passes, and `reference/resources.md` collects the sources and states this policy.
+
+**R14 — Number bases:** Chapter 3 teaches binary, octal, decimal, and hexadecimal with the formulas and algorithms for converting between every pair (positional sum and Horner's rule, repeated division, and regrouping bits for the power-of-two bases) and with arithmetic in hex, because debugging and reading compiler output depend on it. The code is introduced **once**, for a single chosen base (hexadecimal): Chapter 10 walks through a program that converts decimal → hex and hex → decimal. Programs for the other bases and pairs are an independent challenge (with tested solutions), not a walkthrough. Appendix F holds the ASCII and extended-ASCII tables.
 
 ## 6. Primary technical baseline
 
@@ -91,15 +91,15 @@ A successful reader can:
 | Main architecture | x86-64 |
 | Main operating system | Linux |
 | Windows support | WSL running Linux userland |
-| Assembler | NASM, Intel syntax |
+| Assembler | `llvm-mc`, Intel syntax (`-filetype=obj -triple=x86_64-linux-gnu -g`) |
 | Build system | Small GNU Makefiles |
-| Link/debug/inspection | Linux linker/binutils, GDB, `readelf`, `objdump`, `nm`; optional linker maps and NASM listings |
+| Link/debug/inspection | GNU `ld`, binutils and LLVM tools, LLDB (primary) and GDB, `readelf`, `objdump`/`llvm-objdump`, `nm`; optional linker maps and `llvm-mc --show-encoding` listings |
 | C interoperability and compiler output | GCC or Clang; C source compiled to objects or assembly (`-S`), with optimization comparisons |
 | Primary userspace ABI | System V AMD64 |
 | Kernel interface | Linux x86-64 syscall ABI, taught as distinct from function calls |
 | Program format | ELF for main curriculum |
 | Main interface | Terminal/CLI |
-| Optional Windows project | NASM `-f win64`, PE/COFF, documented Win32 APIs, Microsoft x64 ABI; Windows or MinGW-w64 cross-build and optional Wine test |
+| Optional Windows project | `llvm-mc -triple=x86_64-pc-windows-msvc` (COFF output confirmed), PE/COFF, documented Win32 APIs, Microsoft x64 ABI; LLVM installed from the official release archive together with Visual Studio's Windows SDK and C/C++ headers and runtime (needed for C anyway); link command to be tested in Chapter 20 |
 
 Pin and test a supported distribution/toolchain baseline before publication. Document any architecture-specific commands, output variability, and compatibility assumptions.
 
@@ -131,23 +131,23 @@ A progressively constructed command-line character sheet/manager for Old-School 
 
 - Place after ELF, symbols, relocations, and linking, before the completed OSE CLI audit.
 - Explain the distinction between Linux system calls and the System V AMD64 userspace function ABI.
-- Demonstrate **both directions**: NASM calling a C function (including a simple libc call), and C calling a NASM function.
+- Demonstrate **both directions**: assembly calling a C function (including a simple libc call), and C calling an assembly function.
 - Cover argument registers, return values, stack alignment, caller/callee-saved registers, external/global symbols, and the relevant special considerations for variadic functions.
 - Assume no previous C knowledge: supply and explain tiny C examples rather than relying on an existing C course.
 - Generate compiler assembly using GCC or Clang (`-S`) and compare unoptimized (`-O0`) and optimized (`-O2`) results. Show Intel and AT&T notation without conflating syntax with ISA. Note that compiler output varies with versions and flags.
 - Inspect mixed-language object files and executables using `objdump`, `readelf`, and `nm`.
-- **Optional end-of-chapter bonus:** create a linker map (`-Wl,-Map=program.map` with a GCC-driven link), identify sections and symbols, and compare it to a NASM assembler listing (`nasm -l program.lst`). Explain that the map reflects link-time layout while the listing reflects assembly of source.
+- **Optional end-of-chapter bonus:** create a linker map (`-Wl,-Map=program.map` with a GCC-driven link), identify sections and symbols, and compare it to an assembler listing (`llvm-mc --show-encoding`). Explain that the map reflects link-time layout while the listing reflects assembly of source.
 - Include a deliberately broken ABI example (e.g., stack misalignment or clobbered callee-saved register) with a guided debugger investigation.
 
 ### Optional Chapter 20 capstone — Native Windows CLI
 
 - **Goal:** Build a native x86-64 Windows console greeting program that prompts for a name, reads standard input, and prints a personalized response. This is an optional end-of-chapter exercise, not a second primary platform or a new required chapter.
-- **Tools:** NASM `-f win64`, a PE/COFF-capable linker and appropriate import libraries (e.g., MinGW-w64); build/run on Windows, or cross-build on Linux and optionally test under Wine. Document commands for the selected tested toolchain.
+- **Tools:** `llvm-mc` targeting `x86_64-pc-windows-msvc`, an LLVM or Microsoft PE/COFF linker, and import libraries from the Windows SDK (installed with Visual Studio, which also supplies the C/C++ headers and runtime that Chapter 20's C work needs); build/run on Windows, or cross-build on Linux and optionally test under Wine. Document commands for the selected tested toolchain.
 - **Setting up a C environment on Windows (suggested in Chapter 20):** recommend **MSYS2** (its official docs suggest the `UCRT64` environment, GCC-based, if unsure; `CLANG64` provides LLVM/Clang) or **LLVM/Clang** installed from the official LLVM releases. Cite the MSYS2 and LLVM official documentation. Readers on WSL do not need either; they already have GCC and Clang on Linux (Chapter 2, Appendix A).
 - **APIs:** Use documented Win32 functions such as `GetStdHandle`, `ReadFile`, `WriteFile`, and `ExitProcess`; explain DLL imports and import libraries. Distinguish `kernel32.dll` and `KernelBase.dll` from the `System32` directory. Explain `ntdll.dll` as a lower-level Native API and syscall-stub layer, not the recommended interface for this exercise. Avoid direct Windows syscalls and hard-coded syscall numbers because they are not a stable supported application interface.
 - **ABI comparison:** Contrast Microsoft x64 with System V AMD64: RCX/RDX/R8/R9 versus RDI/RSI/RDX/RCX/R8/R9 for integer/pointer arguments, 32-byte caller-allocated shadow space, stack alignment, register preservation, and error-handling conventions. Compare PE/COFF to ELF.
 - **Input correctness:** Bound input to the allocated buffer, handle byte counts and errors, and address console line endings; do not assume null-terminated input from `ReadFile`.
-- **Stretch:** Compile a tiny Windows C example, inspect compiler-generated assembly, and compare calls, prologues, and stack usage with the NASM implementation.
+- **Stretch:** Compile a tiny Windows C example, inspect compiler-generated assembly, and compare calls, prologues, and stack usage with the assembly implementation.
 - **References:** Official Microsoft x64 calling convention, Win32 API reference, and PE/COFF specification. Students should research documented function signatures and linking behavior rather than receive a full solution.
 - **Scope:** Do not require a Windows installation for completing the book; keep the mainline curriculum Linux/WSL.
 
@@ -156,7 +156,7 @@ A progressively constructed command-line character sheet/manager for Old-School 
 
 ### BIOS (legacy x86)
 
-- Teach real mode, segmented addressing, boot-sector constraints, boot signature, and BIOS interrupt services.
+- Teach real mode, segmented addressing, boot-sector constraints, boot signature, and BIOS interrupt services. Toolchain confirmed: `.code16`, `llvm-mc -triple=i686-none-elf`, and `ld -m elf_i386 -Ttext=0x7c00 --oformat binary` (or `llvm-objcopy -O binary`) produce a correct 512-byte boot sector.
 - Main program: bootable interactive text interface using BIOS text and keyboard input, tested in QEMU.
 - Optional stretch: load a small fixed-location second stage or read a disk sector.
 - Stop before kernel development, filesystems, paging, or a full bootloader architecture.
@@ -173,14 +173,14 @@ A progressively constructed command-line character sheet/manager for Old-School 
 - Fix target to **Arduino Uno R3 with ATmega328P** so instructions and register addresses are unambiguous.
 - Introduce the AVR instruction set, suitable assembler/AVR toolchain, flashing workflow, and datasheet register maps.
 - Main program: button-controlled reaction timer with LED indication and serial output; optional interrupt extension.
-- Include wiring, power, and safety notes; avoid assuming NASM supports AVR.
+- Include wiring, power, and safety notes; use the LLVM AVR backend (`llvm-mc -triple=avr`) if it is tested to work, otherwise the AVR GNU or avr-gcc toolchain; do not assume x86 syntax carries over.
 
 ### RISC-V (QEMU)
 
 - Fix a specific RV64 architecture/profile and QEMU `virt` machine configuration before authoring examples.
 - Introduce RISC-V assembly, calling convention, linker scripts, and memory-mapped UART.
 - Main program: minimal bare-metal serial command interface, run in QEMU.
-- Provide primary ISA, ABI, and QEMU references; avoid assuming NASM supports RISC-V.
+- Provide primary ISA, ABI, and QEMU references; use the LLVM RISC-V backend (`llvm-mc -triple=riscv64`); do not assume x86 syntax carries over.
 
 ## 10. Chapter content contract
 
@@ -235,7 +235,7 @@ Each chapter should be independently navigable. Keep exercise solutions out of t
 - **Debugging:** Every intentional defect has a reproducible symptom, diagnostic method, explanation, and verified correction.
 - **Exercises:** Every required task has a documented path to a solution using covered material and referenced documentation.
 - **Project:** The final OSE CLI demonstrates core programming concepts, handles invalid input gracefully, and has repeatable tests.
-- **FFI and compiler inspection:** Both NASM-to-C and C-to-NASM examples build and run; students can explain ABI obligations and inspect generated code. Linker map and assembler listing exercises remain optional. The optional Windows CLI builds with the documented PE/COFF toolchain, uses supported Win32 APIs, and demonstrates the Microsoft x64 ABI without direct syscalls.
+- **FFI and compiler inspection:** Both assembly-to-C and C-to-assembly examples build and run; students can explain ABI obligations and inspect generated code. Linker map and assembler listing exercises remain optional. The optional Windows CLI builds with the documented PE/COFF toolchain, uses supported Win32 APIs, and demonstrates the Microsoft x64 ABI without direct syscalls.
 - **Portability of ideas:** Capstones identify exactly what changes between environments (ISA, syntax, ABI, executable format, I/O, tooling).
 - **Hardware optionality:** Linux and QEMU suffice for the core curriculum and firmware/RISC-V demonstrations; physical Arduino hardware is needed for the hands-on Arduino project, with optional simulation where feasible.
 - **Editorial quality:** Technical terminology is consistent, code and prose agree, diagrams are legible, and links point to primary references where possible.

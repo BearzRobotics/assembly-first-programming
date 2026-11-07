@@ -130,6 +130,65 @@ File: [`number.asm`](number.asm). I also ran `-5` and ` 7` (a leading space): bo
 
 > **Look it up.** [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2: *IMUL—Signed Multiply* (the three-operand form `imul rax, rax, 10`).
 
+### Other bases: decimal and hexadecimal
+
+Chapter 3 gave you the formulas for moving between bases on paper. You now have everything needed to make the computer do it. Both directions are the two loops you already wrote, with **16 in place of 10**:
+
+| Direction | Formula (base *B*) | Decimal code you have | Hex version |
+|---|---|---|---|
+| text → value | `value = value × B + digit`, character by character, left to right | `parse_uint`: `imul rax, rax, 10` / `add rax, rdx` | `shl rax, 4` / `or rax, digit` |
+| value → text | divide by *B*; the **remainders, last first,** are the digits | `write_num`: `div ecx` (ecx = 10) | `and edx, 0xF` / `shr eax, 4` |
+
+For hex the multiply and divide turn into shifts and masks, because 16 is a power of two: `× 16` is "shift left 4 bits", `÷ 16` is "shift right 4 bits", and `mod 16` ("the remainder") is "AND with 15", which keeps the low four bits. Each hex digit is exactly four bits (Chapter 3), so no arithmetic is really needed; the CPU just moves bits. Two details are new:
+
+- **A digit is not always `'0'` plus the value.** Values 10 to 15 are the letters `a` to `f`. When converting *to* text, look the character up in a table, `hexdigits: .ascii "0123456789abcdef"` (Chapter 7's lookup table). When converting *from* text, a character is a digit if it is `'0'`–`'9'` or `'a'`–`'f'` in either case. Setting bit 5 (`or edx, 0x20`) turns `A`–`F` into `a`–`f`, the trick from Chapter 8, so one range check covers both.
+- **How many digits fit?** Eight hex digits fill 32 bits. The check against 4294967295 that `parse_uint` did at every digit becomes a simple rule: more than eight characters is too big. (Leading zeros count in this simple version.)
+
+File: [`convert.asm`](convert.asm). It reads a line, and chooses the direction by looking at it: a number starting with `0x` is read as hex and printed in decimal; any other number is read as decimal and printed in hex.
+
+```gas
+parse_hex:
+    ...
+.Lparse_hex_next:
+    movzx edx, byte ptr [rdi + rcx]
+    lea   r8d, [rdx - '0']          # r8d = digit value if the character was '0'..'9'
+    cmp   r8d, 9
+    jbe   .Lparse_hex_have          # unsigned compare: below '0' becomes a huge number
+    or    edx, 0x20                 # fold 'A'..'F' to 'a'..'f'
+    sub   edx, 'a'
+    cmp   edx, 5
+    ja    .Lparse_hex_not_digit     # not 'a'..'f' either
+    lea   r8d, [rdx + 10]           # 'a' is the value 10
+.Lparse_hex_have:
+    shl   rax, 4                    # make room: one hex digit is four bits
+    or    rax, r8                   # put the digit in the four empty bits
+    ...
+write_hex:
+    ...
+.Lwrite_hex_digit:
+    mov   edx, eax
+    and   edx, 0xF                  # the lowest hex digit: 0..15
+    mov   dl, [rcx + rdx]           # look up its character
+    dec   rsi
+    mov   [rsi], dl
+    shr   eax, 4                    # drop that digit
+    jnz   .Lwrite_hex_digit
+```
+
+Trace `0x1ED` by hand: the value starts at 0; `1` gives `0x1`; shifting left 4 gives `0x10` and `E` (14) gives `0x1E`; shifting again gives `0x1E0` and `D` (13) gives `0x1ED` = 493. Going back, `0x1ED AND 0xF` = 13 → `d`, `>> 4` leaves `0x1E`; `AND 0xF` = 14 → `e`, `>> 4` leaves `1`; `1` → `1`. The digits come out last first, so the buffer is filled from its end, exactly as in Chapter 8's `itoa`.
+
+```console
+$ make && printf '493\n0x1ED\n255\n0xff\n4294967296\n0xg1\n' | ./convert
+Number (decimal, or hex with 0x):   = 0x1ed
+Number (decimal, or hex with 0x):   = 493
+Number (decimal, or hex with 0x):   = 0xff
+Number (decimal, or hex with 0x):   = 255
+Number (decimal, or hex with 0x):   error: does not fit in 32 bits
+Number (decimal, or hex with 0x):   error: not a digit in that base
+```
+
+I checked it against Python on 624 values (each of 312 numbers in both directions, including 0, 255, 65535, and 4294967295; upper- and lowercase input): no mismatches. `make test` repeats a short version.
+
 ## 10.5 Validate in layers
 
 "Is this a valid score?" is really three questions:
@@ -217,9 +276,18 @@ The cure is this chapter's first habit: every operation that fills a buffer rece
 3. Add a menu option **4) Edit the level** that asks for a number from 1 to 14 (an arbitrary limit for this exercise) and stores it. Reuse `ask_number`. Test 0, 15, `abc`, and 7.
 4. Reject names that begin or end with a space. Where must the check go so that the old name stays untouched?
 
-## 10.9 Independent challenge
+## 10.9 Independent challenges
 
-Write `parse_int(rdi = text, rsi = length) -> rax = signed value, edx = status` that accepts an optional leading `+` or `-` and returns a signed 32-bit result (−2147483648 to 2147483647). Reuse `parse_uint` for the digits. Think about: `-` alone; `--5`; `5-`; and why the limit for a negative number is one larger than for a positive one. (This is the Chapter 8 `-2147483648` trap, now on the way in.)
+**1. Signed input.** Write `parse_int(rdi = text, rsi = length) -> rax = signed value, edx = status` that accepts an optional leading `+` or `-` and returns a signed 32-bit result (−2147483648 to 2147483647). Reuse `parse_uint` for the digits. Think about: `-` alone; `--5`; `5-`; and why the limit for a negative number is one larger than for a positive one. (This is the Chapter 8 `-2147483648` trap, now on the way in.)
+
+**2. Every base to every base.** `convert.asm` knows decimal and hexadecimal. Write the other conversions, one at a time:
+
+1. Copy `convert.asm` and change the hex into **binary**: the input prefix is `0b` (the program's own convention), a digit is `0` or `1`, and one digit is **one bit** (`shl rax, 1`; `and edx, 1`; `shr eax, 1`). A 32-bit number now takes up to 32 digits, so make the line buffer at least 40 bytes. Check that `255` prints `0b11111111`.
+2. Do the same for **octal** (prefix `0o` in this program, so that `007` stays decimal; digits `0`–`7`, three bits per digit: `shl rax, 3`, `and edx, 7`, `shr eax, 3`).
+3. You now have decimal, binary, octal, and hex. Make programs for the remaining pairs (binary ↔ hex, binary ↔ octal, octal ↔ hex). You can go through a 32-bit value in a register (parse with one base, print in another), or use Chapter 3's shortcut of regrouping the bits (4 bits per hex digit, 3 per octal digit) without going through decimal. Which needs less code?
+4. When you have three copies of nearly the same loop, look for what differs: only the base. Write one `parse_base(text, length, base)` and one `write_base(value, base)` that use `imul`/`div` for any base from 2 to 16, and one program that reads `FROM TO NUMBER`, such as `10 16 493`.
+
+Use Python's `int(text, base)` and `format(n, 'x')`, `format(n, 'b')`, `format(n, 'o')` to check your answers on many numbers, as the walkthrough above did.
 
 ## 10.10 Broken program
 
@@ -233,7 +301,7 @@ Read `man 2 read`. (a) What does it say about the return value when the count is
 
 - Treat all input as hostile or mistaken. Know every buffer's size and pass it on every read.
 - A line reader returns a length, a truncation flag, and a distinct end-of-input result.
-- Converting text to a number: multiply by 10, add the digit, check the limit at *every* digit. Return a status that says what was wrong.
+- Converting text to a number: multiply by 10, add the digit, check the limit at *every* digit. Return a status that says what was wrong. For another base, change the 10 (for hex and the other power-of-two bases the multiply is a shift).
 - Validate in layers, give specific messages, and don't change program state until the whole input is valid.
 - End of input is a normal event; handle it by cancelling, not looping.
 - Share code with `.include` until real linking arrives; test interactive programs by scripting standard input.

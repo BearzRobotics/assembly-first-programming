@@ -79,13 +79,25 @@ Here are the first sixteen values in every base. Learn this table until you do n
 | 14 | `1110` | 16 | E |
 | 15 | `1111` | 17 | F |
 
-| To convert | Method |
-|---|---|
-| binary → hex | group the bits in fours **from the right**, replace each group with its hex digit |
-| hex → binary | replace each hex digit with its four bits |
-| binary → octal | group the bits in threes from the right |
-| any base → decimal | add *digit × place value*: for base *b*, the places are 1, *b*, *b*², *b*³, … |
-| decimal → any base | divide repeatedly by the base; the **remainders, read from last to first**, are the digits |
+Two formulas do all the work between decimal and any other base *b* (2, 8, or 16):
+
+- **Base *b* → decimal: add up *digit × place value*.** For the digits *d₂ d₁ d₀*, the value is *d₂·b² + d₁·b + d₀*. The same sum is cheaper written as **Horner's rule**: start at 0 and, for each digit from the left, *multiply by b, then add the digit*. For `0x1ED`: (1 × 16 + 14) × 16 + 13 = 493. This is what a program does while it reads digits one at a time (Chapter 10).
+- **Decimal → base *b*: divide repeatedly by *b*.** The **remainders, read from last to first,** are the digits (the example below).
+
+Binary, octal, and hex are all powers of two (2, 2³, 2⁴), so between *those* three you never need decimal: **regroup the bits**.
+
+| From → to | Method | Example, using 493 |
+|---|---|---|
+| decimal → binary, octal, hex | divide by 2, 8, or 16; remainders last-to-first | 493 ÷ 16 → `0x1ED` (below) |
+| binary, octal, hex → decimal | Horner's rule: value = value × *b* + digit | `0755` = (7 × 8 + 5) × 8 + 5 = 493 |
+| binary → hex | groups of **four** bits from the right, one hex digit each | `1 1110 1101` → `1`, `E`, `D` → `0x1ED` |
+| hex → binary | each hex digit becomes four bits | `1`, `E`, `D` → `0001 1110 1101` |
+| binary → octal | groups of **three** bits from the right | `111 101 101` → `7`, `5`, `5` → `0755` |
+| octal → binary | each octal digit becomes three bits | `7`, `5`, `5` → `111 101 101` |
+| octal → hex | octal → binary, regroup in fours | `755` → `111101101` → `0001 1110 1101` → `0x1ED` |
+| hex → octal | hex → binary, regroup in threes | `1ED` → `000111101101` → `111 101 101` → `0755` |
+
+(I checked the three spellings of 493 with `python3 -c 'print(bin(493), oct(493), hex(493))'`: `0b111101101 0o755 0x1ed`.) Chapter 10 §10.4 turns the two formulas into a program that converts decimal ↔ hexadecimal, and its challenge asks you to write the other conversions.
 
 Worked example, decimal 493 to hex by repeated division by 16:
 

@@ -1,0 +1,15 @@
+Number (decimal, or hex with 0x):   = 0x1ed
+Number (decimal, or hex with 0x):   = 493
+Number (decimal, or hex with 0x):   = 0xff
+Number (decimal, or hex with 0x):   = 255
+Number (decimal, or hex with 0x):   = 0x0
+Number (decimal, or hex with 0x):   = 0xffffffff
+Number (decimal, or hex with 0x):   = 4294967295
+Number (decimal, or hex with 0x):   error: does not fit in 32 bits
+Number (decimal, or hex with 0x):   error: does not fit in 32 bits
+Number (decimal, or hex with 0x):   error: not a digit in that base
+Number (decimal, or hex with 0x):   error: nothing to convert
+Number (decimal, or hex with 0x):   error: not a digit in that base
+Number (decimal, or hex with 0x):   error: nothing to convert
+Number (decimal, or hex with 0x):   = 171
+Number (decimal, or hex with 0x): 
