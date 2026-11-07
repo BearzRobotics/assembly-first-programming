@@ -83,6 +83,78 @@ BRANNOC THISTLEDOWN, LEVEL 1
 
 This works for ASCII letters only. `é` or `ñ` are not between `'a'` and `'z'`, and (next section) are not even single bytes.
 
+### The string instructions
+
+Everything so far moved one byte at a time in a loop you wrote. The CPU has a family of instructions that do the loop themselves. They work on two pointers that are fixed in advance: **`rsi`** is the *source* and **`rdi`** the *destination*, and the count goes in **`rcx`**. Each instruction does one small job and moves the pointer or pointers on by the size of one element, and a **repeat prefix** in front repeats it `rcx` times (or until a condition says stop):
+
+| Instruction | One step | With a prefix |
+|---|---|---|
+| `stosb` | store `al` at `[rdi]`; `rdi` moves on | `rep stosb`: **fill** `rcx` bytes with `al` |
+| `movsb` | copy the byte at `[rsi]` to `[rdi]`; both move on | `rep movsb`: **copy** a block of `rcx` bytes |
+| `lodsb` | load the byte at `[rsi]` into `al`; `rsi` moves on | (used in a loop of your own) |
+| `scasb` | compare `al` with `[rdi]`; `rdi` moves on | `repne scasb`: **search** forward until a byte equals `al` (or `rcx` runs out) |
+| `cmpsb` | compare `[rsi]` with `[rdi]`; both move on | `repe cmpsb`: **compare** two blocks until they differ (or `rcx` runs out) |
+
+`b` is for byte; `stosw`, `stosd`, and `stosq` do the same with 2, 4, and 8 bytes (and `rep stosq` with a zero in `rax` is how a large buffer is cleared fastest). `rep` means "repeat while `rcx` is not zero" (it decrements `rcx` itself). `repe` repeats while the comparison says *equal*, and `repne` while it says *not equal*; after either, the zero flag tells you which way it ended.
+
+**The direction flag.** Whether the pointers move *up* or *down* is decided by one more flag, `DF`. `cld` ("clear direction") makes them move up (the usual), `std` ("set direction") makes them move down. Leave `DF` clear: the System V ABI says it must be clear at every function call and return, so code that sets it must put it back with `cld`. Moving down is for one real purpose, copying blocks that **overlap**. File: [`blocks.asm`](blocks.asm) shows each instruction, with its output below:
+
+```gas
+    lea   rdi, [rip + buf]
+    mov   al, '-'
+    mov   ecx, 16
+    rep stosb                       # 16 dashes: a fill
+    ...
+    lea   rdi, [rip + msg]
+    xor   eax, eax                  # al = 0, the byte we look for
+    mov   rcx, -1                   # "no limit"
+    repne scasb                     # stops after comparing the 0: rdi is one past it
+    not   rcx                       # 13 bytes examined (the 0 included)
+    dec   rcx                       # drop the 0: rcx = 12, the length
+```
+
+```console
+$ make && ./blocks
+----------------
+Hello, world
+############
+       ^
+same
+different
+ababcd
+```
+
+Line by line: `rep stosb` filled sixteen dashes; `rep movsb` copied `Hello, world`; `repne scasb` against a zero byte measured the string (twelve characters, so twelve `#`; this is `strlen` in two instructions, with `rcx` starting at −1 so that it counts down without stopping); a second `repne scasb` looked for `w` and found it at index 7 (seven spaces, then `^`); `repe cmpsb` called `Hello, world` against itself `same`, and against `Hello, World` `different`, stopping at the `w`/`W` pair. The last line is the direction flag at work: with `abcdef` in a buffer, copying the first four bytes two places to the right must go *backward*. A forward copy would overwrite `c` and `d` before reading them and give `ababab`; with `std` the copy starts at the far end and gives `ababcd`.
+
+(Why not always use these? On modern CPUs `rep movsb` and `rep stosb` are fast for long blocks, but have a start-up cost, so a compiler may use a plain loop for a few bytes. They are the right tool when you want a fill, copy, or search and not an exercise in loops. `memcpy` and `memset` in the C library are built on the same idea.)
+
+> **Look it up.** [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2: *STOS/STOSB/STOSW/STOSD/STOSQ—Store String*, *MOVS/MOVSB/MOVSW/MOVSD/MOVSQ—Move Data from String to String*, *SCAS/SCASB/SCASW/SCASD—Scan String*, *CMPS/CMPSB/CMPSW/CMPSD/CMPSQ—Compare String Operands*, *LODS/LODSB/LODSW/LODSD/LODSQ—Load String*, *REP/REPE/REPZ/REPNE/REPNZ—Repeat String Operation Prefix*, *CLD*, *STD*. The direction-flag rule is in the System V psABI ([x86-64 ABI](https://gitlab.com/x86-psabi/x86-64-abi), the function calling sequence). Instruction cheat sheet: Appendix B §B.6.
+
+### Controlling the terminal: escape sequences
+
+A terminal is itself a program that reads bytes. Most bytes it shows as characters, but the byte **27** (`ESC`, written `\033` in a string, octal for 27) followed by `[` starts a **control sequence**: the bytes up to a final letter are a command, not text. That is how a program makes colour, moves the cursor, or clears the screen without any library. File: [`ansi.asm`](ansi.asm).
+
+| Bytes | Does |
+|---|---|
+| `ESC [ 1 ; 31 m` | bold, red text (`m` sets text style; `0m` resets everything) |
+| `ESC [ 32 m` | green text |
+| `ESC [ 2 D` / `ESC [ 2 C` | cursor left / right 2 places (`A` up, `B` down) |
+| `ESC [ 2 J` and `ESC [ H` | clear the screen / cursor to the top-left |
+| `ESC [ 12 ; 40 H` | cursor to row 12, column 40 |
+
+The program prints `ABC`, moves the cursor left two places, prints `X` over the `B`, moves right two, and prints `|`; on a terminal you see `AXC |`. What you see is not what was *sent*, which is why a program that writes escape sequences into a file or pipe leaves unreadable junk behind. Ask `cat -v` to make the bytes visible (`script -qc ./ansi /dev/null | cat -v` runs the program as if on a terminal):
+
+```text
+^[[1;31mRED AND BOLD^[[0m, then ^[[32mgreen^[[0m, then normal.
+ABC^[[2DX^[[2C|
+```
+
+So well-behaved programs first ask *is standard output a terminal?* `ansi.asm` does so with the system call `ioctl` (number 16) and the request `TCGETS` (`0x5401`, "get the terminal settings"): it returns 0 for a terminal and a negative error, `-ENOTTY` ("not a typewriter"), for a file or pipe. In that case the program sends plain text instead, and `./ansi | cat -A` shows no escapes. `strace` shows the call: `ioctl(1, TCGETS, ...) = -1 ENOTTY`. The C library function `isatty` does exactly this.
+
+This is also the answer to the question of how `bash` colours `ls` output and clears the screen: programs print these bytes. (The sequences are called ANSI or VT100 codes; Linux's own table is in `man 4 console_codes`.)
+
+> **Look it up.** `man 4 console_codes` ([console_codes(4)](https://man7.org/linux/man-pages/man4/console_codes.4.html)): the list of control sequences the Linux console understands. `man 2 ioctl_tty` ([ioctl_tty(2)](https://man7.org/linux/man-pages/man2/ioctl_tty.2.html)): `TCGETS` and the other terminal requests. `man 3 isatty` ([isatty(3)](https://man7.org/linux/man-pages/man3/isatty.3.html)).
+
 ## 8.4 Beyond ASCII: UTF-8
 
 ASCII has no `é`, `€`, or `日`. **Unicode** assigns a number (a *code point*) to every character in every writing system. **UTF-8** is the standard way to store those numbers as bytes, and it is what Linux terminals and most files use. UTF-8 keeps ASCII unchanged (code points 0–127 are one byte) and uses 2, 3, or 4 bytes for the rest:

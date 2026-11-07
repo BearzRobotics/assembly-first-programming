@@ -1,4 +1,4 @@
-PROGS := readline number convert
+PROGS := readline number convert args
 LIB := ../../projects/ose-character-manager/lib
 
 all: $(PROGS)
@@ -15,7 +15,8 @@ clean:
 .PHONY: all clean
 
 # Test: feed convert.in to ./convert and compare with convert.expected (checked against Python's hex() and int()).
-test: convert
+test: convert args
 	@./convert < convert.in | diff -u convert.expected - && echo "pass  convert"
+	@env -i A=1 B=2 C=3 ./args one "two words" three | diff -u args.expected - && echo "pass  args"
 
 .PHONY: test

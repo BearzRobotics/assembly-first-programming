@@ -62,7 +62,11 @@ label:  mnemonic  destination, source      # comment
 | `shl d, n` | shift left (×2 per step); `n` is a number or `cl` | `1 << 3` → `8`; `3 << cl(4)` → `48` |
 | `shr d, n` | shift right, filling with 0 (unsigned ÷2) | `0x80000000 >> 1` → `0x40000000` |
 | `sar d, n` | shift right, **keeping the sign** (signed ÷2) | `0x80000000 >> 1` → `0xC0000000` |
+| `rol d, n` / `ror d, n` | rotate left / right: bits leaving one end re-enter at the other | `0x81` rol 1 → `0x03`; ror 1 → `0xC0` (byte, tested) |
+| `rcl d, n` / `rcr d, n` | rotate **through the carry flag** (`CF` is a 9th bit) | `CF=1`, `0x40` rcl 1 → `0x81` (byte, tested) |
+| `stc` / `clc` / `cmc` | set / clear / complement `CF` | `stc` → `CF = 1` |
 | `bt d, n` | copy bit `n` of `d` into `CF` | `bt 0b100, 2` → `CF = 1` |
+| `bts d, n` / `btr d, n` / `btc d, n` | test bit `n` into `CF`, then set / reset / flip it | `bts 0, 5` → `32`; `btr 32, 5` → `0` (tested) |
 | `test a, b` | like `and`, **result discarded**, flags kept | `test eax, 1` → `ZF=1` if the low bit is 0 |
 
 ## B.5 Comparing, branching, and calling
@@ -79,6 +83,9 @@ label:  mnemonic  destination, source      # comment
 | `leave` | `mov rsp, rbp ; pop rbp` |
 | `syscall` | ask the kernel (Appendix D) |
 | `nop` | do nothing |
+| `loop L` | `rcx -= 1`, then jump to `L` if `rcx` is not 0 (no flags). Slower than `dec`/`jnz` on modern CPUs, so the book uses `dec`/`jnz`; you will meet `loop` in older code | counts three passes (tested) |
+| `jrcxz L` | jump to `L` if `rcx` is 0, without touching flags (`jecxz` for `ecx`) | skips a `rep` string instruction when the count is 0 (tested) |
+| `xlatb` | `al = [rbx + al]`: a one-byte table lookup | `rbx` = a 16-character digit table, `al = 11` → `'b'` (tested) |
 
 The two idioms for a loop:
 
@@ -105,6 +112,10 @@ With the **direction flag clear** (the normal state), they walk forward. `rep` r
 |---|---|---|
 | `rep movsb` | copy `rcx` bytes from `[rsi]` to `[rdi]` | copy a 4-byte value: `0x44332211` |
 | `rep stosb` | store `al` into `rcx` bytes at `[rdi]` | `al = 0x41`, 4 bytes → `0x41414141` |
+| `repne scasb` | scan forward from `[rdi]` until a byte equals `al` (or `rcx` runs out) | search for `'w'` in `Hello, world` → index 7 (Chapter 8) |
+| `repe cmpsb` | compare `[rsi]` with `[rdi]` while equal; `ZF` = 1 if all `rcx` matched | `Hello, world` against `Hello, World` → stops, `ZF = 0` |
+| `lodsb` | `al = [rsi]`, `rsi` moves on | |
+| `cld` / `std` | direction flag forward (normal) / backward (overlapping copies; restore with `cld`) | backward copy of `abcd` two places right → `ababcd` |
 
 (`movsw`, `movsd`, `movsq` and `stosw`, `stosd`, `stosq` move 2, 4, or 8 bytes at a time.) Intel SDM entries: *MOVS/MOVSB/MOVSW/MOVSD/MOVSQ* and *REP*.
 
@@ -119,6 +130,8 @@ Tested by making `CF` equal 1 first, then running the instruction and reading th
 | `shl`, `shr`, `sar` (`CF` = the last bit shifted out) | `push`, `pop` |
 | `inc`, `dec` (change all status flags **except `CF`**) | `set<cc>`, `cmov<cc>` |
 | `mul`, `imul`, `div`, `idiv` (see the SDM entries for which) | `jmp`, `jcc`, `call`, `ret` |
+
+**Instructions you will see in old books but cannot use.** The decimal-adjust family (`aaa`, `aas`, `aam`, `aad`, `daa`, `das`) and the 16-bit `bound`, `into`, and `pusha`/`popa` exist only in 32-bit and 16-bit code. In 64-bit mode `llvm-mc` rejects every one of them (tested); for example `aaa` gives `instruction requires: Not 64-bit mode`, and `pusha` gives `invalid instruction mnemonic 'pusha'`. Turning a number into digits is done with division (Chapter 8) or, for hex, shifts (Chapter 10).
 
 Specifics seen in the tests: `neg` sets `CF` only when the operand was non-zero; `inc` and `dec` kept `CF = 1` from an earlier `add`. **Never put a flag-changing instruction between a `cmp` and the jump that uses it** (Chapter 5's broken program).
 

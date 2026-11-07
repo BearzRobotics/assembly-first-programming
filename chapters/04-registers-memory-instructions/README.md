@@ -89,6 +89,37 @@ Its sibling `movsx` extends the *sign* bit, so that a signed `-1` byte becomes a
 
 > **Look it up.** [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2, *ADD—Add*, *SUB—Subtract*, *INC—Increment by 1*, *DEC—Decrement by 1*, *IMUL—Signed Multiply*, *DIV—Unsigned Divide*, *XOR—Logical Exclusive OR*. Each entry lists operands, an *Operation* section, and *Flags Affected*. The implicit use of `edx:eax` is in the `DIV` entry.
 
+### Results wider than a register
+
+Adding two 64-bit numbers can give a 65-bit answer, and multiplying them can give 128 bits. The CPU handles this by using **two registers** for the result, `rdx:rax` (high half in `rdx`), the same pair that `div` uses for its dividend. File: [`wide.asm`](wide.asm) tries each instruction and checks the answer itself: it exits with 0 if every value is right, or with the number of the first check that failed (`make test` runs it).
+
+| Instruction | Effect | Checked example |
+|---|---|---|
+| `mul b` | **unsigned** `rdx:rax = rax × b` | `0xFFFFFFFFFFFFFFFF × 2` = `rdx = 1`, `rax = 0xFFFFFFFFFFFFFFFE` |
+| `imul b` (one operand) | the **signed** version: `rdx:rax = rax × b` | `-3 × 5` = `rax = -15`, `rdx = -1` (all ones: the sign, extended) |
+| `neg a` | a = −a (two's complement, Chapter 3: invert and add 1) | `5` → `-5` |
+| `cqo` | copy the sign bit of `rax` through all of `rdx` (`cdq` for `eax` → `edx`) | `rax = -17` → `rdx = -1` |
+| `idiv b` | **signed** divide `rdx:rax` by `b`: quotient → `rax`, remainder → `rdx` | `-17 ÷ 5` = `-3` remainder `-2` (rounded toward zero) |
+| `adc a, b` / `sbb a, b` | add / subtract **plus the carry flag** | the 128-bit example below |
+| `movsx a, b` | copy a smaller register into a larger one, **extending the sign** | byte `0xFF` → `ecx = 0xFFFFFFFF` |
+
+(Compare `imul a, b` above, the two-operand form, which keeps only the low half of the product and is what you use when the answer fits.)
+
+Signed division needs `cqo` first for the same reason unsigned division needs `edx` cleared: `idiv` divides the *whole* `rdx:rax`, so `rdx` must hold the sign of `rax`, not leftover bits. `movsx` against `movzx` is the signed/unsigned choice of Chapter 3 again: the byte `0xFF` becomes −1 or 255 depending on which you pick.
+
+**Numbers bigger than a register: `adc` and `sbb`.** To add two 128-bit numbers, add the low halves with `add`; if that overflowed, the carry flag is set. Then add the high halves with `adc`, "add with carry", which adds the carry flag as well. The program does `1:FFFFFFFFFFFFFFFF + 1`:
+
+```gas
+    mov   rdx, 1                # the 128-bit number 1:FFFFFFFFFFFFFFFF  (high:low)
+    mov   rax, -1
+    add   rax, 1                # low half: FFFFFFFFFFFFFFFF + 1 = 0 and a CARRY
+    adc   rdx, 0                # high half: 1 + 0 + carry = 2
+```
+
+The result is `2:0000000000000000`. Subtraction works the same way with `sub` and `sbb` ("subtract with borrow"). This is how a computer adds numbers of any length: one register-sized piece at a time, passing the carry up the chain, exactly like carrying in a column sum on paper (Chapter 3). It is also why `inc` and `dec` leave the carry flag alone: a counter must not disturb a carry that is waiting for an `adc`.
+
+> **Look it up.** [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2: *MUL—Unsigned Multiply*, *IMUL—Signed Multiply* (it has the one-, two-, and three-operand forms), *IDIV—Signed Divide*, *CWD/CDQ/CQO—Convert Word to Doubleword/Convert Doubleword to Quadword*, *ADC—Add with Carry*, *SBB—Integer Subtraction with Borrow*, *NEG—Two's Complement Negation*, *MOVSX/MOVSXD—Move With Sign-Extension*.
+
 ## 4.4 The program: sum and average
 
 File: [`scores.asm`](scores.asm). It stores six ability scores (original example values) as bytes, adds them, and divides by 6:
@@ -184,7 +215,7 @@ The authoritative reference for every instruction is the *Intel® 64 and IA-32 A
 - Sixteen 64-bit registers, each with 32-, 16-, and 8-bit parts; 32-bit writes clear the upper half.
 - Instructions are `op destination, source`; operands are registers, immediates, or memory in brackets.
 - Operand size comes from the register or a keyword (`byte`, `word`, `dword`, `qword`).
-- `add`, `sub`, `inc`, `dec`, `imul`, `div` do arithmetic; `div` uses `edx:eax` implicitly.
+- `add`, `sub`, `inc`, `dec`, `imul`, `div` do arithmetic; `div` uses `edx:eax` implicitly. `mul`/`idiv` use `rdx:rax`, and `adc`/`sbb` carry the carry flag into the next piece of a number wider than a register.
 
 ## 4.12 Transfer
 

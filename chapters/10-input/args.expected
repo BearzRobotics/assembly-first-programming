@@ -1,0 +1,6 @@
+argc = 4
+argv[0] = ./args
+argv[1] = one
+argv[2] = two words
+argv[3] = three
+environment variables: 3

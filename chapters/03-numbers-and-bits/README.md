@@ -231,6 +231,26 @@ LLDB prints a register as unsigned unless you ask otherwise. After `mov rcx, -1`
 
 Read byte by byte, memory shows `78 56 34 12`, but when the CPU loads all four bytes into a register it reassembles them as `0x12345678`. You will see reversed bytes whenever you dump memory; do not be alarmed. (*Big-endian* machines, and network protocols, use the opposite order.)
 
+### A file is just bytes
+
+Everything in this chapter applies to files on disk too: a file is a row of bytes, and "text file" and "binary file" are names for how a program chooses to *read* them, not different kinds of storage. `xxd` shows a file as hexadecimal bytes beside their ASCII characters (`od -An -tx1` shows only the bytes):
+
+```console
+$ printf 'Hi!\n' > t.txt ; xxd t.txt
+00000000: 4869 210a                                Hi!.
+$ printf '\x01\x02\x03\x04' > b.bin ; xxd b.bin
+00000000: 0102 0304                                ....
+$ file t.txt b.bin
+t.txt: ASCII text
+b.bin: data
+$ xxd -l 16 hello
+00000000: 7f45 4c46 0201 0100 0000 0000 0000 0000  .ELF............
+```
+
+`Hi!` and a newline are the four bytes `48 69 21 0a` (Chapter 8's ASCII table); the second file's bytes are not letters, so the right-hand column shows dots and `file` can only call it `data`. Your own executable from Chapter 2 begins with the four bytes `7f 45 4c 46`, the "magic number" `0x7f` followed by the letters `E`, `L`, `F`, which is how the kernel and tools recognize an ELF file (Chapter 19). A program that reads a file must know which of these it has: nothing in the bytes says whether `78 56 34 12` is the number `0x12345678` (little-endian, as written by an x86 program) or `0x78563412` (big-endian, as many network formats are); the file's format description says so. I checked both readings of those four bytes in Python (`struct.unpack('<I', ...)` and `'>I'`). Chapter 16 designs a file format with exactly this in mind.
+
+> **Look it up.** `man xxd`, `man od`, `man file`. Hex dumpers are the standard way to look at any file; Appendix E §E.7 lists them with the other inspection tools.
+
 ## 3.7 Guided exercises
 
 1. Convert by hand, then check with `p/t` and `p/x` in the debugger (use `p/t 77`): 77 to binary, `0b10110110` to decimal, `0xFA` to decimal.

@@ -84,6 +84,8 @@ A successful reader can:
 
 **R14 — Number bases:** Chapter 3 teaches binary, octal, decimal, and hexadecimal with the formulas and algorithms for converting between every pair (positional sum and Horner's rule, repeated division, and regrouping bits for the power-of-two bases) and with arithmetic in hex, because debugging and reading compiler output depend on it. The code is introduced **once**, for a single chosen base (hexadecimal): Chapter 10 walks through a program that converts decimal → hex and hex → decimal. Programs for the other bases and pairs are an independent challenge (with tested solutions), not a walkthrough. Appendix F holds the ASCII and extended-ASCII tables.
 
+**R15 — Coverage review:** Compare the chapter list against at least one established introductory assembly book (topics only; never copy text, examples, or programs) and record what is covered, added, deliberately omitted, or deferred in `reference/coverage-gaps.md`. Every added topic comes with a program that was built and run, preferably one that checks itself (exit status 0 when every value is right) or has a recorded expected output.
+
 ## 6. Primary technical baseline
 
 | Area | Decision |

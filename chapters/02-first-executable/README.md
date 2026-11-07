@@ -105,6 +105,18 @@ $ rmdir asm           # remove a directory, but only if it is empty
 $ man ls              # read the manual page for any command (q quits)
 ```
 
+**Streams and redirection.** Every program starts with three open **file descriptors**: 0 is **standard input** (the keyboard), 1 is **standard output** (the screen), and 2 is **standard error** (also the screen, but a separate channel for error messages). Your `hello` writes to descriptor 1, which is why the `1` in `mov rdi, 1` means "the screen". The shell can reconnect these channels without the program knowing:
+
+```text
+$ ./hello > out.txt        # standard output goes to a file (replacing it); out.txt now holds the 14 bytes
+$ ./hello >> out.txt       # ... or appends to the file
+$ ./hello | wc -c          # a pipe: this program's output becomes the next program's input; prints 14
+$ ls /nonexistent 2> err.txt   # only standard error goes to the file
+$ ./prog < input.txt       # standard input comes from a file instead of the keyboard
+```
+
+You will use `<` and `|` constantly from Chapter 6 on, to feed a program its input in tests. (Each line above was run; `wc -c` counts bytes.)
+
 Three habits save time. **Tab completes** names: type `cd ass` and press Tab. **The up arrow** recalls the previous command. And a path that starts with `/` is **absolute** (from the root of the file system, for example `/home/you/assembly_book`); anything else is **relative** to where you are now. In WSL, your Windows files are under `/mnt/c/`, but work in your Linux home directory (`~`); it is much faster. Appendix E §E.7 has more commands (`grep`, `find`, and friends) for searching.
 
 ## 2.2 The program
@@ -194,6 +206,35 @@ Many books and tutorials teach **32-bit** Linux assembly, where a program calls 
 The system call **numbers differ** (`write` is 1 in the 64-bit table and 4 in the 32-bit table; `exit` is 60 and 1), and so do the **argument registers** (`rdi, rsi, rdx, r10, r8, r9` against `ebx, ecx, edx, esi, edi, ebp`). The optional file [`hello32.asm`](hello32.asm) is the complete 32-bit version of this chapter's program; build it with `make hello32` and run `./hello32`. It needs a Linux kernel with 32-bit support, which most have (the one this book was written on does).
 
 Do not mix the two. `int 0x80` still works inside a 64-bit program, but it uses the **32-bit** table and registers, which is the classic mistake in §2.7. Appendix C §C.8 compares 32-bit and 64-bit in full, including the 32-bit function-call convention and a checklist for porting 32-bit code.
+
+### When the assembler complains (and when it does not)
+
+Everyone mistypes. The assembler reports errors with the file, line, and column, then quotes the line and points at the problem. These are the ones you are most likely to meet; I made each mistake on purpose:
+
+| You wrote | `llvm-mc` says | What it means |
+|---|---|---|
+| `mvo rax, 1` | `invalid instruction mnemonic 'mvo'` | a misspelled instruction name |
+| `mov eax, rbx` | `invalid operand for instruction` | the operands do not fit the instruction: here the sizes differ (32 against 64 bits) |
+| `mov [rip + x], 1` | `ambiguous operand size for instruction 'mov'` | nothing says how many bytes to store; write `mov dword ptr [rip + x], 1` |
+| `mov byte [rip + x], 1` | `Expected 'PTR' or 'ptr' token!` | in this assembler the size keyword needs `ptr` (NASM does not) |
+| `mov rax, 1 ; a comment` | `invalid instruction mnemonic 'a'` | `;` separates statements, so `a comment` was read as a second instruction. Use `#` |
+| `push eax` | `instruction requires: Not 64-bit mode` | `push` cannot push 32 bits in 64-bit mode; use `push rax` |
+| `mov rax, 1` with no `.intel_syntax noprefix` | `unknown use of instruction mnemonic without a size suffix` | the file was read as AT&T syntax (Appendix B §B.9) |
+| two labels called `foo` | `symbol 'foo' is already defined` | each label may be defined once |
+
+Read the **first** error first: later ones are often a consequence of it. An error stops the object file from being written, so there is nothing to link.
+
+**A missing name is not an assembler error.** `jmp nowhere` assembles without complaint: the assembler assumes `nowhere` is defined in some other file and leaves a note for the linker (Chapter 19). The mistake appears one step later, as `ld`'s `undefined reference to 'nowhere'`.
+
+**Some mistakes are not reported at all.** `llvm-mc` is more lenient than NASM, and I found three silent ones:
+
+- `mov al, 300` assembles to `mov al, 0x2c`: 300 does not fit in a byte, and the assembler **truncates it to 44** without a word (Chapter 3's overflow, at assembly time). NASM warns about this.
+- A missing closing bracket, `mov rax, [rip + x`, is accepted and means the same as `mov rax, [rip + x]`.
+- A three-operand `add rax, [rip + x], 3` assembles (to an instruction from Intel's newest extension, APX, that most CPUs cannot run yet), although the book's `add` has two operands.
+
+So an assembler that says nothing is not proof that the line means what you meant. When a result looks wrong, look at what was produced: `llvm-objdump -d -M intel x.o` (Appendix E §E.4) or `llvm-mc --show-encoding`.
+
+**Errors versus bugs.** An *error* is something the assembler or linker refuses. A *bug* is a program that assembles and links and still does the wrong thing, like the broken programs at the end of each chapter. Errors are cheap; they stop you at once. Bugs are what the debugger is for (§2.8).
 
 ## 2.4 Observe: look inside the executable
 

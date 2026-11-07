@@ -25,7 +25,7 @@ You will not write all your future software in assembly. Almost nobody does. We 
 **The method.** Three habits run through the whole book:
 
 1. **Run everything.** Every example is a real program you can build and run, with the output shown. You learn assembly by running it, stepping through it, and breaking it.
-2. **Look at it, don't guess.** When something is unclear we open a debugger and *look*: registers, memory, the stack. You will use GDB from Chapter 2 on.
+2. **Look at it, don't guess.** When something is unclear we open a debugger and *look*: registers, memory, the stack. You will use a debugger (LLDB, with GDB commands alongside) from Chapter 2 on.
 3. **Read the manual.** Every time a new instruction, system call, or tool appears, the book tells you where the official documentation is. The last chapters are about reading documentation you have never seen before, so we practice from the start.
 
 ## 1.2 A program is a list of instructions
@@ -70,6 +70,18 @@ Three things cooperate every time a program runs.
 ```
 
 Notice the direction of the arrows. The CPU reads and writes memory directly, whenever it likes. It does *not* reach the screen or the disk directly: for those it goes through the kernel.
+
+### A little closer: what the arrows are
+
+**Wires between the CPU and memory.** The arrows in the picture are real wires, called **buses**. To read a byte, the CPU puts the byte's address on the **address bus** and a "read" signal on a control line, and memory answers on the **data bus** with the value. Writing is the same with the value going the other way. The *width* of the buses and of the registers is what people mean by "64-bit": this CPU's registers hold 64 bits. A 64-bit register could name 2⁶⁴ different mailboxes, far more than any machine has, so real x86-64 processors use only part of the range. On the machine I wrote this on, `grep -m1 'address sizes' /proc/cpuinfo` says `48 bits physical, 48 bits virtual`: 2⁴⁸ bytes, about 256 terabytes, of address space per program.
+
+**What a byte of memory physically is.** Memory chips hold each bit in a tiny circuit that is either charged or not; the CPU does not care how. What matters to you is that every mailbox takes about the same time to reach (that is what *random access* means), and that the CPU's registers are far faster than memory. A great deal of modern CPU design hides that gap; you will not need it for the programs in this book, but it explains why compilers try to keep values in registers.
+
+**Architecture and implementation.** The list of instructions, registers, and rules that a program can rely on is the **architecture** (here: x86-64). How a particular chip carries them out, with how many stages, how many instructions at once, and in what order, is its **microarchitecture**, and it changes with every chip generation while the architecture stays the same. That is why a program written for a 2005 processor still runs on today's, and why this book can teach "the" instruction set from the Intel manual without knowing which chip you own. (Intel and AMD both implement x86-64; the manuals call the part both vendors agree on the architecture.)
+
+**Why the kernel is in charge.** Dozens of programs run at the same time (the machine I am typing on is running 129 processes on 12 hardware threads). The kernel gives each program a turn on the CPU, switching so quickly that they appear to run together; this is **multitasking**. It also gives each program the illusion of having the whole address space to itself, and keeps programs out of each other's memory and away from the hardware. The CPU helps: it has a **privileged mode** for the kernel and a restricted one for programs, and the instructions that talk to hardware directly fault if a program tries them. So a program cannot write to the screen's memory or to a device's ports; it must ask. A **system call** is the sanctioned way in: the `syscall` instruction switches the CPU into the kernel's mode at an address only the kernel chose, and returns afterwards. (Older DOS-era programs, and the firmware programs of Part V, *could* touch hardware directly, because no operating system stood in the way.) Two related words: a **hardware interrupt** is a signal from a device ("a key was pressed") that makes the CPU stop what it is doing and run a kernel routine; a **software interrupt** (such as the old `int 0x80` of Chapter 2) is an instruction a program executes to do the same thing on purpose. `syscall` is a faster successor to the software-interrupt route.
+
+> **Look it up.** [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 1, Chapter 2 *Intel® 64 and IA-32 Architectures* (the architecture and its history) and Vol. 3A *System Programming Guide* (privilege levels, interrupts, and memory management: the part the kernel uses). Linux: `man 2 syscalls` lists every system call, and `man 2 syscall` explains the calling interface ([syscalls(2)](https://man7.org/linux/man-pages/man2/syscalls.2.html)).
 
 ## 1.4 Fetch, decode, execute: a program traced by hand
 

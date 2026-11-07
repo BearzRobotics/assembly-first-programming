@@ -1,0 +1,29 @@
+# Coverage review: what an established introductory book teaches that this one did not
+
+*Method.* The author learned from Jeff Duntemann's *Assembly Language Step by Step: Programming with Linux* (3rd edition, Wiley, 2009), a 645-page 32-bit NASM book. I compared its **table of contents** with this book's chapters, using `grep` to check whether each topic appears here (Nov 2026). Only topics and chapter structure were compared: no text, examples, or programs were copied, and every addition below was written, built, and run for this book with its own toolchain (`llvm-mc`, `ld`, LLDB). The comparison is a prompt for coverage, not a template.
+
+## Already covered (no change needed)
+Number bases and hex arithmetic (Ch. 3); registers, operands, memory addressing, `lea` (Ch. 4, 7); flags, jumps, signed vs unsigned compares (Ch. 5); loops and `make` (Ch. 6, Ch. 19, App. E); the stack, procedures, calling conventions, local labels, macros, include files and libraries (Ch. 9, 10, 19); strings and tables (Ch. 7, 8); linking and `global`/`extern` (Ch. 19); an instruction reference and an ASCII chart (App. B, F); debugger use (Ch. 2 on).
+
+## Gaps found, and where they are now filled
+| Topic in the other book | Status here |
+|---|---|
+| What is inside the box: buses, memory, architecture vs microarchitecture, kernel, multitasking, privilege, hardware vs software interrupts | **Added** to Ch. 1 ("A little closer: what the arrows are") |
+| Reading assembler errors and warnings; errors vs bugs | **Added** to Ch. 2 ("When the assembler complains"), with the `llvm-mc` leniency traps found while testing |
+| Standard input/output/error, I/O redirection, pipes | **Added** to Ch. 2 (shell basics) |
+| Files are bytes; binary vs text; looking at a file with a hex dumper; endianness of file contents | **Added** to Ch. 3 ("A file is just bytes") |
+| `mul`, one-operand `imul`, `neg`, `cqo`/`idiv`, `adc`/`sbb`, `movsx` (wide results, multi-register arithmetic) | **Added** to Ch. 4, program `wide.asm` (self-checking) |
+| Shifts, rotates (`rol`/`ror`/`rcl`/`rcr`), `bt`/`bts`/`btr`, carry-flag instructions, nibble splitting, multiply by shift-and-add | **Added** to Ch. 5, program `shifts.asm` (self-checking); rows added to App. B |
+| Designing with pseudocode and successive refinement | **Added** to Ch. 6 ("Plan before you code") |
+| The string instructions (`stos`, `movs`, `lods`, `scas`, `cmps`, `rep`/`repe`/`repne`), the direction flag, overlapping copies | **Added** to Ch. 8, program `blocks.asm`; rows added to App. B |
+| Console control with escape sequences (colour, cursor movement); testing whether output is a terminal | **Added** to Ch. 8, program `ansi.asm` (`ioctl` `TCGETS`) |
+| Command-line arguments, environment, the initial process stack | **Added** to Ch. 10, program `args.asm` |
+| `loop`, `jrcxz`, `xlat` | **Added** to App. B (tested); `loop` is shown with the reason `dec`/`jnz` is preferred |
+| BCD/ASCII-adjust instructions (`aaa` ...) | **Deliberately not taught**: they do not exist in 64-bit mode; App. B says so and shows the error |
+| Separate chapters on the text editor (Kate), the Insight GUI debugger | **Not applicable**: this book uses a terminal editor of the reader's choice and LLDB/GDB |
+| Real-mode segmented memory models; 16-bit registers; what protected mode forbids | **Planned** for Ch. 22 (outline updated) |
+| The C library from assembly: `puts`, `printf`, `scanf`, `fgets`, `time`/`localtime`/`strftime`, `rand`/`srand`, `fopen`/`fprintf`, `main(argc, argv)`, calling through a register, reading AT&T output | **Planned** for Ch. 20 (outline updated) |
+| Reading and writing files | **Planned** for Ch. 16 (system calls `open`, `read`, `write`, `close`, partial reads and writes; already in the outline) |
+
+## Not changed: where this book deliberately differs
+64-bit only (no 16-bit segment arithmetic until Ch. 22); `syscall` rather than `int 0x80`; LLVM tools and LLDB rather than NASM, GCC's `gas`, and Insight; a running project (the OSE character manager) rather than stand-alone utilities.

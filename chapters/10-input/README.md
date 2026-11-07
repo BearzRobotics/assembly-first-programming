@@ -213,6 +213,47 @@ There is a fourth outcome that is not an error: **end of input** (Ctrl-D, or a s
 
 The calling convention shows up everywhere here. `ask_number` keeps its five working values in `rbx`, `r12`, `r13`, `r14`, and a stack buffer, because it calls other functions (which may change every caller-saved register), and saves/restores the callee-saved ones it uses. The comments in the source show how many pushes and how large a `sub rsp` keep the stack 16-byte aligned.
 
+### Command-line arguments
+
+Typing `./args one "two words" three` starts a program with arguments, and until now our programs have ignored them. The kernel puts them on the **stack** before the first instruction runs, in a fixed layout that the System V ABI defines for every process:
+
+```text
+[rsp]        argc    the number of arguments, counting the program's own name
+[rsp + 8]    argv[0] a pointer to a zero-terminated string: the name as you typed it
+[rsp + 16]   argv[1] ...
+...          0       a null pointer ends the list
+...          envp[0] ... pointers to "NAME=value" strings: the environment variables
+...          0       a null pointer ends the list
+```
+
+So at `_start`, `[rsp]` is `argc` (this is the number `1` that Chapter 9's `x/2gd $rsp` showed when no arguments were given: just the program name), and `[rsp + 8 + 8*i]` is a pointer to argument *i*. Each string is zero-terminated, so `write_z` can print it. File: [`args.asm`](args.asm):
+
+```gas
+    mov   r12, [rsp]                # r12 = argc
+    lea   r13, [rsp + 8]            # r13 = address of argv[0]
+    ...
+    mov   rdi, [r13 + rbx*8]        # argv[ebx]: a pointer to the string
+    call  write_z
+```
+
+```console
+$ env -i A=1 B=2 C=3 ./args one "two words" three
+argc = 4
+argv[0] = ./args
+argv[1] = one
+argv[2] = two words
+argv[3] = three
+environment variables: 3
+```
+
+Notice that the shell handled the quotes: `"two words"` arrived as **one** argument. Splitting the line, expanding `*`, and removing quotes are the shell's work; the program just gets the finished list. `env -i A=1 B=2 C=3` gives the program a controlled environment of exactly three variables, which the last line counts: the environment starts right after argv's closing null pointer, so the program finds it with `argv + 8 × argc + 8`. (Run `./args` on its own to count your own shell's variables.) `make test` checks this output.
+
+Two consequences. First, arguments are *text*: `./prog 42` gives the program the two characters `4` and `2`, which `parse_uint` (§10.4) turns into the number, with the same validation. Second, the size of the environment and arguments decides where the stack starts, which is one reason stack addresses differ from machine to machine and run to run (Chapter 9 said "your addresses will differ"; now you can see why).
+
+In C this is `int main(int argc, char **argv)`: the C runtime's `_start` finds `argc` and `argv` exactly as above and calls `main` with them (Chapter 20).
+
+> **Look it up.** `man 2 execve` ([execve(2)](https://man7.org/linux/man-pages/man2/execve.2.html)): how a program is started, and how `argv` and `envp` are passed. The initial process stack is specified in the System V psABI ([x86-64 ABI](https://gitlab.com/x86-psabi/x86-64-abi), "Process Initialization").
+
 ## 10.6 OSE Checkpoint B
 
 File: [`projects/ose-character-manager/checkpoint-b/character.asm`](../../projects/ose-character-manager/checkpoint-b/character.asm)

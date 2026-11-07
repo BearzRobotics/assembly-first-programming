@@ -44,6 +44,7 @@ Often cleaner: count *down* to zero, because `dec` already sets `ZF` when it rea
 ```gas
     mov   ecx, 6
 .L_next:
+# MANUAL: ...
     ...                              # use ecx as "how many are left"
     dec   ecx
     jnz   .L_next                   # repeat until ecx is 0
@@ -71,6 +72,23 @@ It is true at the start (`ecx = 0`, empty sum is 0). If it holds at the top and 
 (lldb) register read rax rcx
      rax = 0x0000000000000016
      rcx = 0x0000000000000002
+```
+
+0 = sum of no scores; 10 = sum of one score; 22 = 10 + 12. Writing invariants for your loops, even informally, is the best bug-prevention habit in this book.
+
+## 6.3 Boundaries and off-by-one errors
+
+The most common loop bug is running one time too many or too few. Be precise about the test:
+
+- `cmp ecx, 6` / `jb .next` runs for `ecx` = 0…5 → 6 passes. ✔
+- `cmp ecx, 6` / `jbe .next` runs for `ecx` = 0…6 → 7 passes. ✘
+
+Always check the **first** and **last** iteration by hand. See §6.9.
+
+## 6.4 The main loop
+
+Almost every interactive program has the same shape:
+
 ```text
         +--------------------+
         |   initialize       |
@@ -89,6 +107,36 @@ It is true at the start (`ecx = 0`, empty sum is 0). If it holds at the top and 
 ```
 
 This is the **main loop** (also called the *event loop* or *REPL* for text interfaces). A game redraws and reads the controller; a web server accepts a request and replies; a text editor waits for a key. Everything the program does between starting and exiting happens inside this loop (or before and after it). Our character manager gets one now.
+
+### Plan before you code
+
+A program with a loop and several choices is easier to write if you first describe what it does in plain words, then refine the description until each line is one or two instructions. This is called **pseudocode** and **successive refinement**; it is not a language, just notes to yourself. The menu's first draft:
+
+```text
+repeat:
+    show the menu
+    get the user's choice
+    do what the choice says
+until the user quits
+```
+
+That is the picture above in words. Now refine each line, asking "what exactly does that mean?" and "what could go wrong?":
+
+```text
+repeat:
+    show the menu
+    read a line                       <- what if there is no more input?  quit.
+    the choice is its first character
+    throw away the rest of the line   <- or the next read sees leftovers
+    compare the choice with '1', '2', ... 'q'
+        '1' : show the sheet
+        '2' : show the modifier
+        'q' : leave the loop
+        anything else : say so, and go around again
+until the loop is left
+```
+
+Each added line answered a question that would otherwise have been a bug: the end-of-input case, and the leftover characters that the inner `.discard` loop removes. Refinement stops when every line is something you already know how to write in assembly (a `read` call, a compare and a jump, a call). Then you translate, a few lines at a time, and test each piece before adding the next, the way the loop invariant above was checked on the first and last iteration. The surprises you meet ("whoops, I forgot the newline") go back into the plan so the notes and the program agree. The same habit works for every program in this book, and in any language.
 
 ## 6.5 New pieces for the menu
 
@@ -198,6 +246,7 @@ Run `man 2 read` and find: (a) what the return value means, (b) what `EAGAIN` an
 ```gas
         jmp   .L_L2                     # go to the test first
 .L_L3:  mov   eax, DWORD PTR [rbp-4]    # the body: total += a[i]
+# MANUAL: ...
         ...
         add   DWORD PTR [rbp-4], 1      # i += 1
 .L_L2:  mov   eax, DWORD PTR [rbp-4]

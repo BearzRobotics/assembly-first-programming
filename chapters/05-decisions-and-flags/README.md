@@ -122,6 +122,33 @@ xor ecx, 0xFF   →  0b00110011  (51)
 
 `test esi, 1` checks the lowest bit: for 7 (odd) the result is non-zero, `ZF` is clear, and `jz` is not taken; for 8 (even) `ZF` is set. The program exits 1 for odd, 0 for even. (This is also how `xor eax, eax` clears a register: every bit is the same as itself, so every bit becomes 0.)
 
+### Shifts, rotates, and single bits
+
+`and`, `or`, `xor`, and `not` work on every bit at once. Sometimes you need to *move* bits or pick out one. File: [`shifts.asm`](shifts.asm) tries each instruction below and checks the answer itself, like `wide.asm` in Chapter 4 (exit status 0 means every check passed; `make test` runs it).
+
+| Instruction | Effect | Checked example |
+|---|---|---|
+| `shl a, n` | shift left *n* places: ×2ⁿ. Zeros enter on the right; the last bit out goes into `CF` | `5 << 3` = 40; byte `0x81` `shl` 1 = `0x02` with `CF = 1` |
+| `shr a, n` | shift right, **zeros** enter on the left: unsigned ÷2ⁿ | `40 >> 2` = 10; `-16 >> 2` = `0x3FFFFFFC` |
+| `sar a, n` | shift right, **copies the sign bit**: signed ÷2ⁿ | `-16 >> 2` = −4 |
+| `rol a, n` / `ror a, n` | rotate: bits that leave one end re-enter at the other, nothing is lost | byte `0x81` `rol` 1 = `0x03`; `ror` 1 = `0xC0` |
+| `rcl a, n` / `rcr a, n` | rotate through the carry flag, which acts as a ninth bit | `CF = 1`, `0x40` `rcl` 1 = `0x81` |
+| `bt a, n` | copy bit *n* into `CF` | `bt 0b1000, 3` gives `CF = 1` |
+| `bts` / `btr` / `btc a, n` | test bit *n* into `CF`, then **set** / **reset** / flip it | `bts` on 0, bit 5 = 32 |
+| `stc` / `clc` / `cmc` | set / clear / flip `CF` directly | |
+
+A shift count is a number, or the register `cl` (and only `cl`): `shl eax, cl`. The two right shifts exist for the signed/unsigned reason you know from Chapter 3: `sar` for values that can be negative, `shr` for the rest, just as `jg` and `ja` differ in §5.4.
+
+Three things shifts are good for:
+
+- **Splitting a byte in two** (the way a hex digit is half a byte): `shr cl, 4` leaves the high nibble, `and al, 0x0F` leaves the low one. The program splits `0xB7` into `0xB` and `0x7`.
+- **Cheap multiplication.** A shift by *n* multiplies by 2ⁿ, and a multiply by a constant can be built from shifts and adds: ×10 is ×8 plus ×2. The program computes 7 × 10 with `lea ecx, [rax*8]`, `lea edx, [rax*2]`, `add ecx, edx` and gets 70. (`lea` with a scale of 1, 2, 4, or 8 is a shift in disguise; Chapter 7.)
+- **Flags that are bits in a word.** A set of yes/no options packs into one register, one bit each; `bts` turns an option on, `btr` off, and `bt` asks. Chapter 5's `eflags` is exactly this.
+
+Why rotate? Shifting throws bits away; rotating keeps them, which matters when the bits are data you must not lose (a checksum, a random-number generator, a bit pattern that is being reversed). `rcl` and `rcr` put the carry flag in the chain, so you can pass a bit from one register to the next: that is how `adc` does its job, and how a number wider than a register is shifted.
+
+> **Look it up.** [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2: *SAL/SAR/SHL/SHR—Shift*, *RCL/RCR/ROL/ROR—Rotate*, *BT—Bit Test*, *BTS—Bit Test and Set*, *BTR—Bit Test and Reset*, *STC—Set Carry Flag*. A shift count larger than the register is masked (a 32-bit shift uses only the low 5 bits of the count); the SDM entry says so under *IA-32 Architecture Compatibility* and *Operation*.
+
 ## 5.6 OSE milestone: ability-score modifiers
 
 File: [`projects/ose-character-manager/ch05-modifier/modifier.asm`](../../projects/ose-character-manager/ch05-modifier/modifier.asm)
@@ -166,7 +193,7 @@ In the Intel manual, Volume 2, find the `Jcc` entry (the table of conditional ju
 
 ## 5.11 Summary
 
-- Flags record facts about the last arithmetic or logic result; conditional jumps read them.
+- Flags record facts about the last arithmetic or logic result; conditional jumps read them. Shifts and rotates move bits (`shl`/`shr`/`sar`, `rol`/`ror`/`rcl`/`rcr`), and `bt`/`bts`/`btr` test, set, and clear one.
 - `cmp a, b` is a `sub` that keeps only the flags.
 - Signed and unsigned comparisons need different jumps because they read different flags.
 - Nothing that changes flags may sit between a `cmp` and the jump that depends on it.

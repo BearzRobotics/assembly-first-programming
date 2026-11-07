@@ -1,4 +1,4 @@
-PROGS := cmpdemo logic
+PROGS := cmpdemo logic shifts
 
 all: $(PROGS)
 
@@ -12,3 +12,9 @@ clean:
 	rm -f $(PROGS) $(PROGS:%=%.o)
 
 .PHONY: all clean
+
+# Test: shifts checks itself and exits 0 when every value is right.
+test: shifts
+	@./shifts && echo "pass  shifts (all 17 checks)"
+
+.PHONY: test
