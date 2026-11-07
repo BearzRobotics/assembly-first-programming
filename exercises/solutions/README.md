@@ -93,10 +93,26 @@ $ llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g ex2-exit-42.asm -o ex.o && l
 | ch17 ex3 | [`ex3-brackets-bug.asm`](ch17/ex3-brackets-bug.asm): 500 random lines shrink with `shrink.py --chars` to the two characters `[]`, which the program calls "not balanced: `]` at position 2 does not match `{`" while the model says balanced. Hypothesis: the check for `]` compares with the wrong opener. The planted line makes `]` require `{`. |
 | ch17 ex4 | the log is your own. A complete model is in §17.1 (the six-slot ring), with its rejected first hypothesis and the prediction that confirmed the second. |
 | ch17 challenge | [`challenge-trace.lldb`](ch17/challenge-trace.lldb): `timeout 8 lldb -b -s challenge-trace.lldb ./broken \| grep '^lo = '` prints `lo = 0 hi = 10`, `0 5`, `2 5` for the search for 6, then for 7: `0 10`, `0 5`, `2 5`, `3 5`, `3 4`, and `3 4` over and over, which exposes the stuck pair. |
+| ch18 Q1 | **`r10`** (`man 2 syscall`, the x86-64 row: `rdi rsi rdx r10 r8 r9`). Not `rcx` because the `syscall` instruction itself overwrites `rcx` with the return address: the Intel manual's `SYSCALL` entry, *Operation*, begins `RCX := RIP; R11 := RFLAGS`. |
+| ch18 Q2 | `O_NONBLOCK` is `00004000` in `/usr/include/asm-generic/fcntl.h`: octal 4000 = **2048**. |
+| ch18 Q3 | `0x7f 'E' 'L' 'F'` (`man 5 elf`, `EI_MAG0` to `EI_MAG3`); `head -c 4 /bin/ls \| xxd -p` prints `7f454c46`. |
+| ch18 Q4 | **4096** bytes: "On Linux, PIPE_BUF is 4096 bytes" (`man 7 pipe`); `#define PIPE_BUF 4096` in `linux/limits.h`. |
+| ch18 Q5 | a **null pointer**: "in the new program, `argv[argc]` will be a null pointer" and "the `envp` array must be terminated by a null pointer" (`man 2 execve`). |
+| ch18 Q6 | `--triple=<string>`: "Target triple to assemble for" (`llvm-mc --help`). |
+| ch18 Q7 | `$@` the target, `$<` the first prerequisite, `$^` all prerequisites. The four-line Makefile printed `target=out.txt first=a.txt all=a.txt b.txt`. |
+| ch18 Q8 | 4096 bytes: `getconf PAGESIZE`. |
+| ch18 Q9 | **`EINTR`**: "The call was interrupted by a signal before any data was written" (`man 2 write`). The right response is to try again, as `write_all` does. |
+| ch18 Q10 | From the Intel manual, entries `DIV—Unsigned Divide`, `INT n/INTO/INT3/INT1—Call to Interrupt Procedure`, `UD—Undefined Instruction`, `SYSCALL—Fast System Call`. `DIV`: *Flags Affected*: "The CF, OF, SF, ZF, AF, and PF flags are undefined"; a zero divisor raises `#DE` (the divide error, SIGFPE), and so does a quotient that does not fit. `INT3` is the one-byte opcode **`CC`**; `UD2` is **`0F 0B`**, and the `UD` description says "The opcodes for this instruction are reserved for this purpose." `SYSCALL` changes **`rcx`** (`RCX := RIP`) and **`r11`** (`R11 := RFLAGS`), and `rax` receives the result. (The copy I read was order number 253665-093US; entries are cited by title because page numbers change between editions.) Checked against `bytes.sh`: `int3` gives `cc`, `ud2` gives `0f 0b`, `div rcx` gives `48 f7 f1`. |
+| ch18 Q11 | `man -k 'copy files'` (or `apropos 'copy files'`) lists `cp (1) - copy files and directories`. |
+| ch18 Q12 | `getrandom`: number **318**, `flags` in **`rdx`** (the third argument) (`python3 -I syscallinfo.py getrandom`). |
+| ch18 Q13 | Three lies in `lying-manual.1`: (1) names may contain "any character, including accented letters": **false**, the program refuses non-ASCII names ("Names may use only letters, digits, spaces and punctuation (plain ASCII)."); (2) `level` "1 to 20": **false**, a file with `level=15` is rejected at that line; the range is **1 to 14**; (3) exit status 3 "End of input before the quit command": **false**, end of input exits with **0**. `check_lies.py` proves each by experiment. |
+| ch18 challenge | [`challenge-copyfile.1`](ch18/challenge-copyfile.1): `check_challenge.py` confirms it is valid roff (`groff -man -ww` silent), has the standard sections, covers all four failure messages (`cannot open`, `create`, `read`, `write`) and the exact usage line, that its `/dev/full` example is the program's real output, and that exit statuses 1 and 2 are the real ones. |
 
 *Build note for ch12 files:* they include `io.inc` and `character.inc`: `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`.
 
 *Build note for ch13 files:* the assembly ones include `io.inc` (and `character.inc` for ex3 and the challenge): `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`. `ex1-binary-trace.py` runs with `python3`.
+
+*Build note for ch18 files:* nothing to build. `python3 -I check_answers.py`, `check_lies.py`, and `check_challenge.py` (run from `exercises/solutions/ch18/`) re-derive the answers above from the documentation on the machine; they need the chapter 16 and project programs built.
 
 *Build note for ch17 files:* the assembly ones are stand-alone (`ex2-crash-fixed.asm`) or need `io.inc` (`ex3-brackets-bug.asm`): `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../../../projects/ose-character-manager/lib/ FILE.asm -o x.o && ld -o x x.o`. The `.lldb` files are command files: `lldb -b -s FILE ./program`.
 

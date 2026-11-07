@@ -347,7 +347,7 @@ The book has five parts, 26 chapters, and appendices. This is the whole route; d
 | Ch. | Title | What you do |
 |---|---|---|
 | 17 | Debugging Systematically | the debugging method, LLDB in depth (conditional breakpoints, watchpoints, command files), crashes and core files, shrinking failing inputs, assertions and invariant checks, and revisiting earlier bugs |
-| 18 | Documentation as a Programming Skill | manual pages, the LLVM and Intel manuals, and ABI documents: finding answers yourself |
+| 18 | Documentation as a Programming Skill | manual pages, headers, the Intel manual, ABI documents, and the tools' own help: finding answers yourself, testing a doubtful manual by experiment, and writing documentation that stays true (a manual page for the OSE manager) |
 | 19 | Object Files, Linking, and Executables | ELF, symbols, relocations, and static versus dynamic linking |
 | 20 | C Foreign Function Interface and Compiler Output | calling C from assembly and assembly from C; reading what compilers produce; optional project on Windows |
 | 21 | Finish and Audit the OSE CLI | refactor, test, document, and ship; **checkpoint E** |

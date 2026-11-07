@@ -11,7 +11,7 @@ RUSTC := rustc --edition 2024
 ASM := -S -masm=intel -fno-asynchronous-unwind-tables
 
 .PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch16
-all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17
+all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17 ch18
 
 # ---- Chapter 1: an interpreter is itself a machine-code program
 ch01:
@@ -174,3 +174,12 @@ ch17: | out
 > @$(RUSTC) -C debuginfo=1 -o out/ch17_rs ch17_bugs.rs 2>&1 | grep -E '^error' | head -2; echo "--- Rust (debug build), index out of bounds / overflow / backtrace / debug_assert:"; out/ch17_rs 0 2>&1 | sed -n 2,3p; out/ch17_rs 1 2>&1 | sed -n 2,3p; RUST_BACKTRACE=1 out/ch17_rs 0 2>&1 | grep -E 'stack backtrace|ch17_bugs::main' | head -2; out/ch17_rs 2 2>&1 | sed -n 2,3p
 > @echo "--- Python, IndexError traceback, then faulthandler on a real SIGSEGV:"; python3 -I ch17_bugs.py 2>&1 | tail -4; python3 -X faulthandler ch17_bugs.py 1 2>&1 | head -4
 > @zig build-exe ch17_bugs.zig -femit-bin=out/ch17_zig 2>&1 | head -3; echo "--- Zig (Debug build):"; out/ch17_zig 2>&1 | head -3 | cut -c1-120
+
+# ---- Chapter 18: documentation that lives next to the code, and is tested
+ch18: | out
+> @echo "######## ch18: how do other languages attach documentation to code?"
+> @python3 -I ch18_docs.py | sed 's/^/   /' | head -8; echo "--- Python doctest (the example inside the docstring is run):"; python3 -m doctest -v ch18_docs.py 2>&1 | tail -3 | sed 's/^/   /'
+> @rm -rf out/rdoc && mkdir -p out/rdoc && rustdoc --edition 2024 --crate-name ch18_docs -o out/rdoc ch18_docs.rs 2>&1 | head -2; echo "--- Rust: rustdoc wrote HTML with the doc comment in it:"; ls out/rdoc/ch18_docs | head -3 | sed 's/^/   /'; grep -o 'Return <code>balance + amount</code>' out/rdoc/ch18_docs/fn.deposit.html | head -1 | sed 's/^/   found: /'
+> @$(RUSTC) --crate-type lib --crate-name ch18_docs -o out/libch18_docs.rlib ch18_docs.rs && rustdoc --edition 2024 --test --crate-name ch18_docs --extern ch18_docs=out/libch18_docs.rlib -L out ch18_docs.rs 2>&1 | grep -E '^test ' | sed 's/^/   /'
+> @(cd out && zig build-lib ../ch18_docs.zig -femit-docs -femit-bin=ch18_zig.a 2>&1 | head -2); echo "--- Zig: -femit-docs wrote:"; ls out/docs | tr '\n' ' '; echo; zig test ch18_docs.zig 2>&1 | tail -1 | sed 's/^/   /'
+> @echo "--- C: the documentation is a manual page plus the header:"; man -w 3 fopen; grep -n 'extern FILE \*fopen' /usr/include/stdio.h | cut -c1-80

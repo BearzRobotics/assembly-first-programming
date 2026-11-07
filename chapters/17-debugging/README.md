@@ -346,7 +346,7 @@ Two patterns stand out. First, **half of these were solved without stepping at a
 1. `man 7 signal`: the table of standard signals. What are the numbers of SIGSEGV, SIGFPE, SIGILL, and SIGTRAP on x86-64, and what is each one's default action (including whether it dumps core)? How does that give 139 for a segmentation fault?
 2. `man 5 core`: what do `ulimit -c` and `/proc/sys/kernel/core_pattern` control? What does the manual say about a `core_pattern` that begins with `|`?
 3. In LLDB, `help watchpoint set expression` and `help breakpoint set`: find the options for the watched size, for read versus write, and for the "auto-continue" (`-G`) and "command" (`-C`) options used in this chapter.
-4. The Intel manual, Vol. 2: find the entries for `INT3` (`INT3—Call to Interrupt Procedure`) and `UD—Undefined Instruction`. What opcode does each have, and what does the entry for `UD2` promise about future processors?
+4. The Intel manual, Vol. 2: find the entries `INT n/INTO/INT3/INT1—Call to Interrupt Procedure` and `UD—Undefined Instruction`. What opcode byte(s) do `INT3` and `UD2` have, and what does the `UD` description say about its opcodes? (Chapter 18 shows how to read an entry.)
 
 ## 17.13 Summary
 

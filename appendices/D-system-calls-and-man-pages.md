@@ -101,6 +101,8 @@ The values come from `asm-generic/errno-base.h` and `asm-generic/errno.h`; the m
 1. **Which call?** `man 2 syscalls` lists every call with the kernel version that added it. Or search by topic: `man -k 'file offset'`.
 2. **Its number:** `grep -w __NR_openat /usr/include/x86_64-linux-gnu/asm/unistd_64.h`.
 3. **Its arguments:** `man 2 openat`. The *SYNOPSIS* gives the C declaration: each parameter, in order, goes into `rdi`, `rsi`, `rdx`, `r10`, `r8`, `r9`. A pointer is an address; an `int` or `size_t` is a number.
+
+(Chapter 18 turns these three lookups into a tool: `python3 -I chapters/18-documentation/syscallinfo.py write` prints the number, the C declaration from the manual page, and which register receives which parameter.)
 4. **What it returns and why it fails:** *RETURN VALUE* and *ERRORS*.
 5. **Test it** in GDB with a tiny program before building on it (Chapter 17).
 

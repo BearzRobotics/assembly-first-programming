@@ -294,3 +294,32 @@ Current thread 0x000073ca12df31c0 [python3] (most recent call first):
 thread 447268 panic: index out of bounds: index 3, len 3
 /home/dakota/assembly_book/reference/language-checks/ch17_bugs.zig:7:10: 0x11e95ec in main (ch17_bugs.zig)
     table[i] = 99;                           // index out of bounds: panics in a Debug build
+
+######## ch18: how do other languages attach documentation to code?
+   Python Library Documentation: function deposit in module __main__
+   
+   deposit(balance, amount)
+       Return balance + amount.
+   
+       Raises ValueError if amount is negative: a deposit never takes money out.
+   
+       >>> deposit(100, 10)
+--- Python doctest (the example inside the docstring is run):
+   1 test in 2 items.
+   1 passed.
+   Test passed.
+--- Rust: rustdoc wrote HTML with the doc comment in it:
+   all.html
+   fn.deposit.html
+   index.html
+   found: Return <code>balance + amount</code>
+   test ch18_docs.rs - deposit (line 11) ... ok
+   test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+--- Zig: -femit-docs wrote:
+index.html main.js main.wasm sources.tar 
+   All 1 tests passed.
+--- C: the documentation is a manual page plus the header:
+/usr/share/man/man3/fopen.3.gz
+271:extern FILE *fopen (const char *__restrict __filename,
+296:extern FILE *fopen64 (const char *__restrict __filename,
+313:extern FILE *fopencookie (void *__restrict __magic_cookie,
