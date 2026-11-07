@@ -346,7 +346,7 @@ The book has five parts, 26 chapters, and appendices. This is the whole route; d
 
 | Ch. | Title | What you do |
 |---|---|---|
-| 17 | Debugging Systematically | GDB in depth, hypotheses, core dumps, and revisiting earlier bugs |
+| 17 | Debugging Systematically | the debugging method, LLDB in depth (conditional breakpoints, watchpoints, command files), crashes and core files, shrinking failing inputs, assertions and invariant checks, and revisiting earlier bugs |
 | 18 | Documentation as a Programming Skill | manual pages, the LLVM and Intel manuals, and ABI documents: finding answers yourself |
 | 19 | Object Files, Linking, and Executables | ELF, symbols, relocations, and static versus dynamic linking |
 | 20 | C Foreign Function Interface and Compiler Output | calling C from assembly and assembly from C; reading what compilers produce; optional project on Windows |

@@ -285,7 +285,7 @@ Build it, run it through `od -c` (which shows every byte), and write a short roo
 
 ## 2.8 Debugger first steps: LLDB
 
-> **Cheat sheet.** Appendix E §E.2 (LLDB commands, including two surprises for assembly programs) and §E.1 (the same commands in GDB).
+> **Cheat sheet.** Appendix E §E.2 (LLDB commands, including several surprises for assembly programs) and §E.1 (the same commands in GDB).
 
 `objdump` shows the program at rest. A **debugger** lets you run it one instruction at a time and watch the registers change. This book uses **LLDB**, the debugger of the LLVM project (the same family as `llvm-mc`). **GDB**, the GNU debugger, does the same job; Appendix E has every command in both, side by side, and a table at the end of this section translates the ones used here. We assembled with `-g`, which lets the debugger show our source lines and labels.
 

@@ -11,7 +11,7 @@ RUSTC := rustc --edition 2024
 ASM := -S -masm=intel -fno-asynchronous-unwind-tables
 
 .PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch16
-all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16
+all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17
 
 # ---- Chapter 1: an interpreter is itself a machine-code program
 ch01:
@@ -166,3 +166,11 @@ ch16: | out
 > @$(RUSTC) -O -o out/ch16_rs ch16_files.rs 2>&1 | grep -E '^error' | head -2; strace -e trace=openat,read,write,rename -o out/ch16_rs.st out/ch16_rs; echo "--- Rust, system calls on the file:"; grep -E 'ch16_rs|^(read|write)\(3, "[a-z]' out/ch16_rs.st | cut -c1-100 | sed 's/^/   /'
 > @strace -e trace=openat,fsync,rename -o out/ch16_py.st python3 -I ch16_files.py; echo "--- Python, system calls:"; grep -E 'ch16_py|fsync|rename' out/ch16_py.st | cut -c1-100 | sed 's/^/   /'
 > @zig build-exe ch16_files.zig -femit-bin=out/ch16_zig 2>&1 | head -3; out/ch16_zig 2>&1
+
+# ---- Chapter 17: what each language's tools say about the same bugs
+ch17: | out
+> @echo "######## ch17: how do other languages report an assertion failure, an out-of-bounds index, and a crash?"
+> @gcc -g -fsanitize=address,undefined -o out/ch17_c ch17_bugs.c && echo "--- C, assert:" && (out/ch17_c 2>&1 | head -1 | cut -c1-110); echo "--- C, AddressSanitizer on table[3] = 99:"; out/ch17_c 1 2>&1 | grep -E 'ERROR|WRITE of|located in|SUMMARY' | cut -c1-110 | sed 's/^/   /'
+> @$(RUSTC) -C debuginfo=1 -o out/ch17_rs ch17_bugs.rs 2>&1 | grep -E '^error' | head -2; echo "--- Rust (debug build), index out of bounds / overflow / backtrace / debug_assert:"; out/ch17_rs 0 2>&1 | sed -n 2,3p; out/ch17_rs 1 2>&1 | sed -n 2,3p; RUST_BACKTRACE=1 out/ch17_rs 0 2>&1 | grep -E 'stack backtrace|ch17_bugs::main' | head -2; out/ch17_rs 2 2>&1 | sed -n 2,3p
+> @echo "--- Python, IndexError traceback, then faulthandler on a real SIGSEGV:"; python3 -I ch17_bugs.py 2>&1 | tail -4; python3 -X faulthandler ch17_bugs.py 1 2>&1 | head -4
+> @zig build-exe ch17_bugs.zig -femit-bin=out/ch17_zig 2>&1 | head -3; echo "--- Zig (Debug build):"; out/ch17_zig 2>&1 | head -3 | cut -c1-120

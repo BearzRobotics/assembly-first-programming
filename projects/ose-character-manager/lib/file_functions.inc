@@ -315,3 +315,27 @@ write_err_z:
     mov   eax, 1
     syscall
     ret
+
+# write_err_num(edi = unsigned number): write its decimal digits to standard ERROR (like write_num, but descriptor 2)
+write_err_num:
+    push  rbp
+    mov   rbp, rsp
+    sub   rsp, 16
+    lea   rsi, [rsp + 16]
+    mov   eax, edi
+    mov   ecx, 10
+.Lwrite_err_num_digit:
+    xor   edx, edx
+    div   ecx
+    add   dl, '0'
+    dec   rsi
+    mov   [rsi], dl
+    test  eax, eax
+    jnz   .Lwrite_err_num_digit
+    lea   rdx, [rsp + 16]
+    sub   rdx, rsi                  # length
+    mov   edi, 2
+    mov   eax, 1
+    syscall
+    leave
+    ret

@@ -263,3 +263,34 @@ Python: open('/no/such/file') -> FileNotFoundError errno 2 ENOENT - No such file
    rename("/tmp/ch16_py.tmp", "/tmp/ch16_py2.txt") = 0
 Zig: read back 10000 bytes with readFileAlloc
 Zig: openFile("/no/such/file") -> error.FileNotFound
+
+######## ch17: how do other languages report an assertion failure, an out-of-bounds index, and a crash?
+--- C, assert:
+ch17_c: ch17_bugs.c:9: main: Assertion `which != 0 && "an invariant that does not hold"' failed.
+--- C, AddressSanitizer on table[3] = 99:
+   ==447211==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x78b479bf004c at pc 0x5feabd2846a0 bp 0x7
+   WRITE of size 4 at 0x78b479bf004c thread T0
+   Address 0x78b479bf004c is located in stack of thread T0 at offset 76 in frame
+   SUMMARY: AddressSanitizer: stack-buffer-overflow /home/dakota/assembly_book/reference/language-checks/ch17_bug
+--- Rust (debug build), index out of bounds / overflow / backtrace / debug_assert:
+thread 'main' (447240) panicked at ch17_bugs.rs:7:24:
+index out of bounds: the len is 3 but the index is 3
+thread 'main' (447242) panicked at ch17_bugs.rs:8:66:
+attempt to add with overflow
+stack backtrace:
+   3: ch17_bugs::main
+thread 'main' (447247) panicked at ch17_bugs.rs:9:16:
+an invariant that does not hold
+--- Python, IndexError traceback, then faulthandler on a real SIGSEGV:
+  File "/home/dakota/assembly_book/reference/language-checks/ch17_bugs.py", line 6, in <module>
+    print(table[3])                          # IndexError: the traceback names the line
+          ~~~~~^^^
+IndexError: list index out of range
+Fatal Python error: Segmentation fault
+
+Current thread 0x000073ca12df31c0 [python3] (most recent call first):
+  File "/usr/lib/python3.14/ctypes/__init__.py", line 621 in string_at
+--- Zig (Debug build):
+thread 447268 panic: index out of bounds: index 3, len 3
+/home/dakota/assembly_book/reference/language-checks/ch17_bugs.zig:7:10: 0x11e95ec in main (ch17_bugs.zig)
+    table[i] = 99;                           // index out of bounds: panics in a Debug build

@@ -14,3 +14,7 @@ a.out
 out/
 target/
 .zig-cache/
+
+# core files (Chapter 17): core.PID has an "extension", so it would otherwise be tracked
+core.[0-9]*
+**/core.[0-9]*

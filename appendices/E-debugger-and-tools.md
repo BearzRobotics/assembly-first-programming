@@ -133,6 +133,8 @@ LLDB is the debugger of the LLVM project (it is the default on macOS). Its comma
 
 > **A third surprise: `.include` and line numbers (tested).** `llvm-mc -g` writes one file name into the debug information. Code that arrives through `.include` (Chapters 10 to 15) is therefore reported under the *including* file's name with the included file's own line numbers, so `breakpoint set -f number.asm -l 35` stops inside the included `write_z`. Break on a label instead (`breakpoint set -n after_parse`, GDB: `break after_parse`), or on an address (`breakpoint set -a 0x401021`). Programs linked from separate files (Chapter 19) are not affected.
 
+> **Two more LLDB surprises (both tested).** (4) In batch mode, `lldb -b -o run -o bt ...` **skips every command after a signal stop** (SIGSEGV, SIGFPE, SIGTRAP): nothing after the stop is run or printed. Put the commands in a file and use `lldb -b -s FILE ./prog`, which does run them (breakpoint and watchpoint stops are not affected). (5) For an address in a gap between mappings, `memory region` is usually right (`---`: the case in Chapter 14's `after_free`), but in one test (`debugging/broken/14-stale-pointer`) it reported `rwx` for a page that GDB's `info proc mappings` and the kernel's SIGSEGV message both show as unmapped. Cross-check with the fault message or `/proc/PID/maps`.
+
 ## E.3 Building: `make`, `llvm-mc`, `ld`
 
 ### A Makefile in one page
