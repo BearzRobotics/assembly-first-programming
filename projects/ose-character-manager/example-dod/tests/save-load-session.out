@@ -1,0 +1,157 @@
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+s) Save the party to a file
+l) Load a party from a file
+q) Quit
+> Name to remove: Removed Pip Underbough. The party now has 3 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+s) Save the party to a file
+l) Load a party from a file
+q) Quit
+> Character number: Now working on Isolde Verrane.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+s) Save the party to a file
+l) Load a party from a file
+q) Quit
+> File name to save to: Saved 3 characters to /tmp/ose-test-roundtrip.ini.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+s) Save the party to a file
+l) Load a party from a file
+q) Quit
+> Restored Pip Underbough. The party now has 4 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+s) Save the party to a file
+l) Load a party from a file
+q) Quit
+> 1. Brannoc Thistledown (level 1)
+2. Isolde Verrane (level 2)
+3. Pip Underbough (level 1)  <- current
+4. Zenobar the Grey (level 3)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+s) Save the party to a file
+l) Load a party from a file
+q) Quit
+> File name to load from: Loaded 3 characters from /tmp/ose-test-roundtrip.ini.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+s) Save the party to a file
+l) Load a party from a file
+q) Quit
+> 1. Brannoc Thistledown (level 1)
+2. Isolde Verrane (level 2)  <- current
+3. Zenobar the Grey (level 3)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+s) Save the party to a file
+l) Load a party from a file
+q) Quit
+> Goodbye.

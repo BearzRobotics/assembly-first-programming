@@ -1,6 +1,6 @@
 # Chapter 22 — Finish and Audit the OSE CLI
 
-**Prerequisites:** the whole of Part I to IV that the OSE project used: Chapters 12–21 especially (records, the heap, the vec, files, debugging, documentation, linking, the C interface). This is the last chapter of the main text.
+**Prerequisites:** the whole of Part I to IV that the OSE project used: Chapters 12–21 especially (records, the heap, the vec, data-oriented layout, files, debugging, documentation, linking, the C interface). This is the last chapter of the main text.
 
 **By the end of this chapter you can:**
 - Say what "finished" means for a program, as a checklist you can test.
@@ -43,7 +43,7 @@ Two rules.
 
 Controls are not a luxury. §22.5 shows an audit that passed while a leak was present, and what I did about it.
 
-The project directory is `projects/ose-character-manager/ch22-final/`. `make test` there runs everything, including the 27 session tests and the save/load tests of earlier chapters, in about half a minute on this machine.
+The project directory is `projects/ose-character-manager/ch22-final/`. `make test` there runs everything, including the 29 session tests and the save/load tests of earlier chapters, in about half a minute on this machine.
 
 ## 22.3 Hostile input
 
@@ -141,7 +141,7 @@ The control is reported, so the check *can* fail. That is where I stopped at fir
 
 ```console
 $ python3 -I tests/check_leaks.py ./character 40        # on the program with that leak
-pass  27 session tests and the random sessions: every mapping unmapped, every file closed
+pass  29 session tests and the random sessions: every mapping unmapped, every file closed
 ```
 
 **It passed.** The sessions only ever loaded good files and missing files; a file rejected half way through, the one case where `parse_save` has built part of a party, was never loaded. Run by hand, the leak is plain:
@@ -212,7 +212,7 @@ Loading a file from the command line needs the part of `load_party` that loads, 
 # load_path(rdi = file name, zero-terminated) -> eax = 1 if the party was replaced, 0 if not (the reason has been printed)
 ```
 
-`load_party` asks and calls `load_path`; `_start` calls `load_path` with `argv`'s file. The messages ("Loaded 4 characters from ...", the reasons for a rejected file) are unchanged, so the 27 session tests and the save/load tests pass untouched, which is what a refactor is supposed to look like from outside. The audit's `callgraph.py` shows the result: `load_path` is called from `load_party` and from `_start`.
+`load_party` asks and calls `load_path`; `_start` calls `load_path` with `argv`'s file. The messages ("Loaded 4 characters from ...", the reasons for a rejected file) are unchanged, so the session tests and the save/load tests pass untouched, which is what a refactor is supposed to look like from outside. The audit's `callgraph.py` shows the result: `load_path` is called from `load_party` and from `_start`.
 
 The other cleanup was documentation of the source. The head of `character.asm` had grown, chapter by chapter, into nine stacked change notes ("Chapter 18: ..., earlier header (Chapter 17) follows..."). It is now one header that describes the file as it is (structure, data, rules, builds); the history lives in the stage directories and in git, where it belongs.
 
@@ -224,45 +224,60 @@ A program's memory is no mystery once you look. [`tour/memmap.py`](../../project
 $ python3 -I tour/memmap.py ./character
 region                                size  perms  contents
 0x000000400000-0x000000401000     4096  r--p  character
-0x000000401000-0x000000404000    12288  r-xp  character   <- `_start` is at 0x402da0
-0x000000404000-0x000000405000     4096  rw-p  character
-0x000000405000-0x000000406000     4096  rw-p  (anonymous)   <- `party` is at 0x405010   <- `undo` is at 0x405028   <- `choice` is at 0x405000
-0x751fab942000-0x751fab943000     4096  rw-p  the storage of `party` (a vec block)
-0x751fab943000-0x751fab947000    16384  r--p  [vvar]
-0x751fab947000-0x751fab949000     8192  r--p  [vvar_vclock]
-0x751fab949000-0x751fab94b000     8192  r-xp  [vdso]
-0x7ffdbcd72000-0x7ffdbcd94000   139264  rw-p  [stack]
+0x000000401000-0x000000404000    12288  r-xp  character   <- `_start` is at 0x4032b1
+0x000000404000-0x000000405000     4096  r--p  character
+0x000000405000-0x000000407000     8192  rw-p  character   <- `party` is at 0x406138   <- `undo` is at 0x406218   <- `choice` is at 0x406128
+0x7dc0ccb11000-0x7dc0ccb18000    28672  rw-p  the storage of `party.xp`, `party.hp_max`, `party.hp_cur`, `party.name`, `party.class`, `party.level`, `party.scores` (one vec block each)
+0x7dc0ccb18000-0x7dc0ccb1c000    16384  r--p  [vvar]
+0x7dc0ccb1c000-0x7dc0ccb1e000     8192  r--p  [vvar_vclock]
+0x7dc0ccb1e000-0x7dc0ccb20000     8192  r-xp  [vdso]
+0x7fffc55eb000-0x7fffc560d000   139264  rw-p  [stack]
+0xffffffffff600000-0xffffffffff601000     4096  --xp  [vsyscall]
 
-vec            at   storage pointer  length capacity element size
-party    0x405010    0x751fab942010       4        4           52
-undo     0x405028               0x0       0        0           56
+vec                    at   storage pointer  length capacity element size
+party.xp         0x406138    0x7dc0ccb17010       4        4            4
+party.hp_max     0x406150    0x7dc0ccb16010       4        4            2
+party.hp_cur     0x406168    0x7dc0ccb15010       4        4            2
+party.name       0x406180    0x7dc0ccb14010       4        4           33
+party.class      0x406198    0x7dc0ccb13010       4        4            1
+party.level      0x4061b0    0x7dc0ccb12010       4        4            1
+party.scores     0x4061c8    0x7dc0ccb11010       4        4            6
+undo             0x406218               0x0       0        0           56
 ```
 
-(The addresses of the high regions change on every run: the kernel randomizes them.) Reading it from the top:
+(The addresses of the high regions change on every run: the kernel randomizes them.) The party is not one vec any more: since Chapter 16 it is seven, one per field, which is why the list has seven `party.` rows. Reading the map from the top:
 
 - **`0x400000`, read-only** (4 KiB): the ELF headers, from Chapter 20.
-- **`0x401000`, read and execute** (12 KiB): the program's code. This is the `.text` section: 8,276 bytes of instructions and read-only data, rounded up to whole pages. Not writable: a program cannot change its own code by accident, which is why a wild store into it faults.
-- **`0x404000`, read and write**: the initialized data (`.data`: the menu strings, the party template).
-- **`0x405000`, read and write, anonymous**: the `.bss`, 200 bytes of variables that start as zero (`choice`, `party`, `undo`, `current`, ...). `party` and `undo` are *vec descriptors* here: 20 bytes each, with the layout from Chapter 15: a pointer to the storage, a length, a capacity, an element size.
-- **The block at `0x751f...`**: the party's storage. It is an anonymous mapping of exactly one page from `mem_alloc`. The `party` descriptor points to its address plus `0x10`: the allocator's 16-byte header (Chapter 14), as the test confirms (the pointer ends in `0x010`). Four characters of 52 bytes use 208 of its 4,080 usable bytes.
+- **`0x401000`, read and execute** (12 KiB): the program's code. This is the `.text` section: 9,647 bytes of instructions, rounded up to whole pages. Not writable: a program cannot change its own code by accident, which is why a wild store into it faults.
+- **`0x404000`, read-only again**: the `.rodata` section, 46 bytes. It exists because the party library keeps its table of column layouts and two constant vectors (for the SSE2 loops of Chapter 16) in `.rodata`, and the linker puts read-only data on pages that are not writable.
+- **`0x405000`, read and write** (8 KiB): the initialized data (`.data`, 4,332 bytes: the menu strings, the party template) and the `.bss`, 616 bytes of variables that start as zero (`choice`, `party`, `undo`, `current`, the working record, ...). `party` is seven *vec descriptors* in a row (24 bytes each, the layout from Chapter 15: a pointer to the storage, a length, a capacity, an element size); `undo` is one.
+- **The block at `0x7dc0...`**: the party's storage, **seven one-page mappings** from `mem_alloc`, one per column, which the kernel shows as a single 28 KiB region because they are neighbours. Each descriptor points to its page plus `0x10`: the allocator's 16-byte header (Chapter 14), as the test confirms (every pointer ends in `0x010`). Four characters take 196 bytes in total across the seven columns (4 + 2 + 2 + 33 + 1 + 1 + 6 = 49 bytes each) and those 196 bytes occupy 28,672 bytes of pages. A page per column is the price of building the party out of seven separate vecs; Chapter 16's exercises and the challenge below ask what you would do about it.
 - **`[stack]`**: where the rest of the program's calls and local variables live. `[vvar]`, `[vvar_vclock]`, and `[vdso]` belong to the kernel, which maps them into every process so that things like reading the clock need no system call.
 - **The undo stack starts empty and has no storage at all** (`pointer 0x0`, capacity 0): a vec allocates on its first push. Remove one character and a second block appears.
 
 Watch it change:
 
 ```console
-$ python3 -I tour/memmap.py ./character 7 Pip | tail -3        # add a fifth character
-vec            at   storage pointer  length capacity element size
-party    0x405010    0x7516fe240010       5        8           52
-undo     0x405028               0x0       0        0           56
-$ python3 -I tour/memmap.py ./character r "Pip Underbough" | tail -3   # remove one
-party    0x405010    0x7bc8c3141010       3        4           52
-undo     0x405028    0x7bc8c3140010       1        4           56
+$ python3 -I tour/memmap.py ./character 7 Pip | tail -9        # add a fifth character
+vec                    at   storage pointer  length capacity element size
+party.xp         0x406138    0x7fdaf9f6e010       5        8            4
+party.hp_max     0x406150    0x7fdaf9f75010       5        8            2
+party.hp_cur     0x406168    0x7fdaf9f74010       5        8            2
+party.name       0x406180    0x7fdaf9f73010       5        8           33
+party.class      0x406198    0x7fdaf9f72010       5        8            1
+party.level      0x4061b0    0x7fdaf9f71010       5        8            1
+party.scores     0x4061c8    0x7fdaf9f70010       5        8            6
+undo             0x406218               0x0       0        0           56
+$ python3 -I tour/memmap.py ./character r "Pip Underbough" | tail -9   # remove one
+...
+party.xp         0x406138    0x784a6165b010       3        4            4
+...
+undo             0x406218    0x784a61654010       1        4           56
 ```
 
-The fifth character did not fit in a capacity of 4. The vec asked the allocator for a bigger block (capacity doubles to 8), copied the four records, and gave the old block back: the storage pointer after the add is a *different address*. This is exactly why Chapter 14 and the header of `character.asm` insist that no code keeps the address of a character across a call that can add one: that address now belongs to a block that has been unmapped. And it is why `current` is an **index** and not a pointer.
+(Rows marked `...` are the other five columns, which show 3 characters and capacity 4 as well.) The fifth character did not fit in a capacity of 4. **Every one of the seven vecs** asked the allocator for a bigger block (capacity doubles to 8), copied its four elements, and gave the old block back: all seven storage pointers after the add are *different addresses*. (The columns grow together because every change to the party goes through `party_push` and `party_remove`, Chapter 16's rule, and the debug build checks that all seven lengths agree.) This is exactly why Chapter 14 and the header of `character.asm` insist that no code keeps the address of a character across a call that can add one: that address now belongs to a block that has been unmapped. And it is why `current` is an **index** and not a pointer.
 
-`tests/check_tour.py` checks each of these statements against the running program (page-sized anonymous block, pointer ends in `0x010`, 4 → 8 on the fifth add, empty undo stack with no storage, 56-byte undo entries, code read-only and executable). If a later change breaks one, the chapter text becomes false and the test says so.
+`tests/check_tour.py` checks each of these statements against the running program (seven columns with element sizes 4, 2, 2, 33, 1, 1, and 6, each a page-sized block whose pointer ends in `0x010`, every capacity going from 4 to 8 on the fifth add, empty undo stack with no storage, 56-byte undo entries, code read-only and executable). If a later change breaks one, the chapter text becomes false and the test says so.
 
 ## 22.9 How control flows
 
@@ -272,8 +287,9 @@ The main loop is a straight line: print the menu, read a line, dispatch on its f
 $ python3 -I tour/callgraph.py --depth 1
 _start
 - parse_args
+- party_init
 - vec_init
-- vec_push
+- party_push
 - write_buf
 - rng_seed_system
 - rng_seed
@@ -282,9 +298,11 @@ _start
 - die
 - check_party
 - read_line
-- get_current
+- load_current
 - show_sheet
 - edit_score
+- store_current
+- vec_pop
 - edit_name
 - roll_scores
 - set_seed
@@ -294,12 +312,16 @@ _start
 - choose_character
 - remove_character
 - undo_remove
+- rest_party
+- hurt_party
+- print_totals
 - save_party
 - load_party
+- party_free
 - vec_free
 ```
 
-(`check_party` is called only in the debug build.) One command at depth 2 shows what a menu action is made of:
+(`check_party` is called only in the debug build, and `vec_pop` only in the test-only build with a planted column bug, `character_columnbug`; the graph is built from the source text and does not know about `.ifdef`.) One command at depth 2 shows what a menu action is made of:
 
 ```console
 $ python3 -I tour/callgraph.py remove_character --depth 2
@@ -307,19 +329,20 @@ remove_character
 - write_buf
     - write_all
 - read_line
-- find_by_name
-    - name_equal
-- vec_get
+- party_find_name
+- party_get
+    - vec_get
 - vec_push
     - vec_reserve
 - write_p
     - write_buf
-- vec_remove
+- party_remove
+    - vec_remove
 - write_num
     - write_buf
 ```
 
-Reading it: `remove_character` asks (`write_buf`), reads the name (`read_line`), finds it (`find_by_name`), copies the record plus its old index onto the undo stack (`vec_get`, `vec_push`), and removes it (`vec_remove`). The tree is a layered design made visible: menu actions at the top; the party, the sheet, and the file functions below; the vec and the heap below those; and at the bottom `write_all`, the one function that makes the `write` system call. The same tool answers "who depends on this?":
+Reading it: `remove_character` asks (`write_buf`), reads the name (`read_line`), finds it by scanning the name column (`party_find_name`), gathers the character into an undo entry with its old index (`party_get`) and pushes that on the undo stack (`vec_push`), and removes it from every column (`party_remove`). The tree is a layered design made visible: menu actions at the top; the party, the sheet, and the file functions below; the vec and the heap below those; and at the bottom `write_all`, the one function that makes the `write` system call. The same tool answers "who depends on this?":
 
 ```console
 $ python3 -I tour/callgraph.py --callers mem_free
@@ -357,9 +380,11 @@ Solutions are in `exercises/solutions/ch22/` (`python3 -I check_ch22.py` re-chec
 5. **Break an exit status.** Make `output_failed` exit with status 0 instead of 1. Which line of `check_cli.py` fails, and why is that a better failure than a human noticing?
 6. **Break the convention.** In `lib/vec_functions.inc`, make `vec_get` start with `mov rbx, 7` (it uses `rbx` without saving it). Run `tests/check_abi.py`. Which call is reported, and with which mask? (Undo the change afterwards: `git checkout lib/vec_functions.inc`.)
 
-## 22.12 Independent challenge
+## 22.12 Independent challenges
 
-Add an option **`--list FILE`**: load `FILE`, print the party (the same text as option 8), and exit with status 0 without showing the menu. The loading must be the same `load_path` the menu uses; a missing or bad file is status 1 as for `FILE`. Change the manual page and `check_docs.py` as well: the test must fail until the page documents the new option. Then write the `check_cli.py` lines for it, including the case `--list` with no file (what should it print?).
+**1. `--list`.** Add an option **`--list FILE`**: load `FILE`, print the party (the same text as option 8), and exit with status 0 without showing the menu. The loading must be the same `load_path` the menu uses; a missing or bad file is status 1 as for `FILE`. Change the manual page and `check_docs.py` as well: the test must fail until the page documents the new option. Then write the `check_cli.py` lines for it, including the case `--list` with no file (what should it print?).
+
+**2. All the way to columns.** The finished program is a **hybrid** (Chapter 16): the party is stored as columns, but a character is still *gathered* into a 52-byte record whenever a function needs all of it: the sheet, the edit and roll functions, the save file, the undo entries, the invariant checks, and the loader's staging record. Make it fully data-oriented: **no 52-byte record anywhere, and no function that takes a record pointer.** Functions take the party and an index and read or write the columns they need. The undo stack becomes columns too. Saving reads the columns directly and loading parses straight into a new party's columns. Every test of this chapter must pass unchanged (that is the definition of the refactor being right), and the audit must pass. A worked solution is in [`projects/ose-character-manager/example-dod/`](../../projects/ose-character-manager/example-dod/); try the exercise before you read it. When you have finished, write down what got simpler, what got harder, and what you would still keep as a record (the save file's format, for instance, is a record-at-a-time text format whatever the memory layout).
 
 ## 22.13 Broken programs
 
@@ -384,7 +409,8 @@ Two, in `debugging/broken/`.
 - Output must be checked like any other system call. `/dev/full`, `>&-`, and `| head -c 1` are the three tests. The program makes one place give up and says so in its exit status and on standard error.
 - A command line is `argc` and `argv` from the initial stack, a few conventions (`--help`, `--version`, `--`, exit status 2), and tests for each.
 - A function that does two jobs (`load_party`: ask, then load) is split when a second caller needs one of them.
-- The party's data lives in anonymous one-page blocks from the allocator, with descriptors in `.bss`; capacity doubles by allocating a new block and freeing the old, which is why `current` is an index.
+- The party's data lives in anonymous one-page blocks from the allocator (one per column since Chapter 16), with descriptors in `.bss`; capacity doubles by allocating a new block and freeing the old, which is why `current` is an index.
+- A change of data layout is a refactor like any other: the 27 session tests that existed passed unchanged (apart from three new menu lines in their expected output), and the audit, the tour, and the debug build were updated for the facts that really changed (seven blocks instead of one).
 - The call graph, read from the source, shows the layers; `--callers` shows the cost of changing a function.
 - State the limits you did not fix.
 

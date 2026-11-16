@@ -238,17 +238,47 @@ None of this is an argument for rewriting everything as columns. A short list of
 4. **Keep the cold part out of the way, not out of the program.** The name and scores are still needed: the sheet, the save file, the search. A sensible design for the character manager is hot columns for bulk jobs and the full record kept for whole-character work, with one index linking them.
 5. **Rebuilding is cheap; the order of the work is not.** Converting between layouts is a loop (the `build` routine of `dod.asm` is one), so you may keep records for the file format and columns in memory.
 
-The OSE project of this book (§16.8 explains) keeps its record array: its operations are whole-character ones (show, edit, roll, save), the party is a handful of characters, and the book's rule is to change what you can measure.
+The OSE project takes the middle road of rule 4: **columns for the party in memory, whole records at the edges** (the sheet, the save file, the undo entries). §16.8 builds it. The program is still small enough that you will not feel the difference, which is itself the first rule; but the layout is the right one for the operations the program does in bulk. The full rewrite, with no record anywhere, is the challenge at the end of Chapter 22.
 
 ## 16.8 OSE milestone: the party as columns
 
-The project directory is untouched this chapter. The character manager's operations are *per character*, on parties of a few characters, so this is exactly the case rule 2 of §16.7 says to leave alone. What the chapter adds is a worked example of the other design, built to the same standard as the project:
+Directory: [`projects/ose-character-manager/ch16-columns/`](../../projects/ose-character-manager/ch16-columns/), built on a new library file, [`lib/party.inc`](../../projects/ose-character-manager/lib/party.inc).
 
-- [`columns.asm`](columns.asm): the party as columns, with `a` (add), `x` (swap-remove), `h` (heal all), `t` (total xp), and `p` (print). Argument checks are strict: a bad number, a fifth number, a value out of range (`xp` over 16,777,215, `hp_cur` over `hp_max`, level 0), a full party (64), or a missing character each give a message, never a crash.
-- `columns.in` and `columns.expected`: one hand-checked session. Sessions of random commands (`fuzz_columns.py`), run through `columns` and through `model_columns.py` (a list of dictionaries), must give identical output: 8 sessions of 1,500 commands. The party-full message appears in 7 of the 8, so that path is tested too.
-- `check_dod.py`: builds `dod.asm` at four sizes and checks all seven modes against a model (28 checks), and four sizes of `stride.asm` (4 checks). With `--bench` it prints the timing tables of this chapter.
+**The library.** A `party` is seven vecs in a row, one per field: `xp` (4 bytes per element), `hp_max` (2), `hp_cur` (2), `name` (33: the length byte and the 32 characters of Chapter 12, kept together so a pointer to an entry *is* a length-prefixed string), `class` (1), `level` (1), and `scores` (6). The 3 bytes of padding of the 52-byte record are simply not stored. One table (`party_layout`: for each column, where its field sits inside a record and how many bytes it is) drives every function, so the code is one loop over seven columns, not seven copies:
 
-`make test` runs all of it: 1 + 1 + 32 = 34 checks pass. (`make test` rebuilds the programs at small sizes and removes them afterwards; run `make` again before `make bench`.)
+| Function | What it does |
+|---|---|
+| `party_get(party, i, record)` | **gather**: copy character *i*'s fields out of the columns into a record |
+| `party_set(party, i, record)` | **scatter**: copy a record's fields into the columns, over character *i* |
+| `party_push`, `party_insert`, `party_remove` | add at the end, add at *i*, remove *i* (sliding the rest down, so the order is kept): all seven columns, and if memory runs out half way the columns already changed are put back |
+| `party_find_name(party, text, length)` | linear search reading **only** the name column (33 bytes per character instead of 52) |
+| `party_total_xp`, `party_total_hp`, `party_total_max_hp` | one column each; the XP sum is the SSE2 loop of §16.5 with its scalar leftover loop |
+| `party_heal_all`, `party_hurt_all` | the SSE2 kernels of §16.5: eight characters per instruction, no branch per character (heal), and `psubusw`, the *saturating* subtract that stops at zero (damage) |
+
+Two details are worth reading in the source. The heal kernel flips the top bit of both columns (`pxor` with `0x8000`) before `pcmpgtw`, because `pcmpgtw` compares **signed** 16-bit numbers and hit points are unsigned up to 65535: the condition that §16.5 listed as a hidden assumption is removed here instead of documented. And `party_push` knows the rule of §16.6 in the form "all or nothing": a half-added character would leave the columns out of step.
+
+**The program.** `character.asm` changes in seven places, and everything else is untouched: `party` is now `party_size` bytes (seven descriptors) and column 0 comes first, so `[party + vec.len]`, the number of characters, still means what it did. The search and the removal call `party_find_name` and `party_remove`; the add calls `party_push`; undo calls `party_insert`; the party list reads the **name and level columns directly** (it never needs the other fifty bytes); and the five actions that work on *one whole character* (show the sheet, edit a score, edit the name, roll, find by name) **gather** the current character into a working record, use the functions of Chapters 12 to 15 on it exactly as before, and, if they changed it, **scatter** it back (`load_current` and `store_current`). That is the hybrid: columns in memory for the work that spans the party, records at the edges for the work on one character.
+
+**Behavior did not change.** This is checked, not assumed. The 25 session tests of Chapter 15 give the same output as before, except for the three new menu lines (I removed those lines from the new output and compared byte for byte), and the 8 random sessions against the Python model still pass. Then the stage adds three whole-party commands that use the columns:
+
+```console
+$ printf 't\nd\nd\nt\nh\nt\nq\n' | ./character | sed -n 's/^> //p'
+Party totals - characters: 4, XP: 0, HP: 27/27
+Everyone takes 1 damage (no one goes below 0).
+Everyone takes 1 damage (no one goes below 0).
+Party totals - characters: 4, XP: 0, HP: 19/27
+The party rests: everyone with hit points below their maximum heals 1.
+Party totals - characters: 4, XP: 0, HP: 23/27
+Goodbye.
+```
+
+(`t` shows the totals, `d` hurts everyone by 1, `h` heals everyone by 1; the four characters have 8, 9, 4, and 6 hit points.)
+
+**Tests.** `make test` runs 27 input/expected-output tests (the 25 of Chapter 15 and two new ones, `hurt-rest-totals` and `bulk-large-party`, whose totals I checked by hand), 8 random sessions, and `party_test`, which builds 19 characters with hit points up to 65535 (so the signed-compare trap and the leftover loops are both exercised) and checks the library against a Python model: 36 checks. The random sessions come from `fuzz_party.py`, extended with `h`, `d`, and `t`, and they grow the party past 8 characters, which is when the eight-at-a-time loops run; the model keeps a plain list of `[name, level, hp_cur, hp_max]`. As in §16.5's exercise and the Chapter 22 audit, I showed that the tests can fail: changing the heal's `psubw` to `paddw` makes the random sessions fail, and deleting the `pxor` that flips the sign bit makes `party_test` fail.
+
+**The finished program.** Chapters 17 to 20 keep building on the record-based party of Chapter 15, so each of them changes one thing. In Chapter 22 the finished program takes the Chapter 16 layout: the loader parses a file into records (a file *is* a sequence of records) and `party_from_records` turns them into columns once the whole file is accepted; the saver gathers one character at a time; the debug build gains an invariant that all seven columns have the same length, with a test-only build that breaks it. Every one of its tests still passes. The question "should the whole program drop records entirely?" is the independent challenge of Chapter 22, with a worked solution.
+
+**What it costs.** The party list is cheaper than before (two columns). Showing one sheet is a little dearer: seven `vec_get` calls and seven short copies instead of one address. And memory: each column is its own vec, and the book's allocator hands out a page per block, so four characters (196 bytes) occupy seven 4 KiB pages. The program is too small for either to be visible, but you can see the second with `tour/memmap.py` in Chapter 22 (a design that packs the columns into one block is one of that chapter's questions).
 
 ## 16.9 Guided exercises
 
@@ -256,6 +286,7 @@ The project directory is untouched this chapter. The character manager's operati
 2. **One more column.** Add a command `m` to `columns.asm` that prints the total current hit points. It is one pass over one column, like `t`, but `hp_cur` is 2 bytes wide: what does that change in the loop?
 3. **The leftover.** In `dod.asm`, change `N` to 1000003 and delete the `.error` lines. Run `MODE 3`: is the checksum right? Why? Then write the loop properly: the SSE2 loop for the first `N` rounded down to a multiple of 4, and a scalar loop for the remaining one to three characters. Test with `N` = 1000001, 1000002, and 1000003 against `check_dod.py`'s model.
 4. **Slide instead of swap.** In `columns.asm`, make `x` keep the order: move every later character down one place, in every column. How many loads and stores does removing index 0 cost with 64 characters in the party, against swap-remove? Which of §16.7's rules says when you would pay it?
+5. **Seven pages.** `party_init` gives each of the party's seven columns its own vec, and the allocator hands each a whole page: four characters (196 bytes) use 28 KiB (Chapter 22 shows it with `tour/memmap.py`). Without writing code, describe a design in which the seven columns of a party share **one** allocation. What must happen when it grows, and what does each column's address become? What does `party_get` look like, and which functions of the library would change?
 
 ## 16.10 Independent challenge
 
@@ -281,7 +312,7 @@ The project directory is untouched this chapter. The character manager's operati
 - **SSE2** works on 128-bit `xmm` registers: `movdqu`, `paddd`, `pcmpgtw`, `psubw`, and `pshufd` handled four or eight numbers at a time. A comparison can produce a **mask** (all ones or all zeros) that you then use as arithmetic, instead of a branch.
 - In a structure of arrays a character is an **index**. Add and remove must touch **every** column, from one function. **Swap-remove** (move the last into the hole) is O(1), but it changes the last element's index and does not keep the order.
 - A trick has conditions (N a multiple of 8, signed compare, 32-bit wrap-around): write them down, or test them.
-- Do not use any of this until you have measured, and not for operations that handle one whole character.
+- Do not use any of this until you have measured, and not for operations that handle one whole character. The OSE party is the compromise: **columns in memory, records at the edges** (gather before, scatter after).
 
 ## 16.14 Transfer
 
@@ -297,4 +328,4 @@ The project directory is untouched this chapter. The character manager's operati
 
 The pattern across languages: **the same data, laid out for the pass that runs most, is faster**, and compilers can go further (vectorize) when the layout allows. Languages differ in whether they give you the layout (Zig's `MultiArrayList`), the tools (C and Rust: you write the columns), or neither (Python: the interpreter, and a library if you want one). In assembly you choose the layout by writing it, which is the reason a book about assembly is a good place to understand why those other designs exist.
 
-**OSE milestone:** the project keeps its record array (§16.7 explains why); `columns.asm` is the party as columns with a swap-remove, heal-all, and total, passing a hand-checked session and 8 random sessions of 1,500 commands against an independent model, and the broken pair `16-column-out-of-step` shows what happens when one column is left out.
+**OSE milestone:** the party is stored as columns (`lib/party.inc`, stage `ch16-columns`): the same 25 tests pass, three whole-party commands use SSE2 over the columns, and 36 checks pass. `columns.asm` is the small stand-alone model of the same idea with a swap-remove, and the broken pair `16-column-out-of-step` shows what happens when one column is left out.
