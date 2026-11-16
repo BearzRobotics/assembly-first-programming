@@ -1,27 +1,25 @@
 #!/usr/bin/env python3
-"""Build the book as a PDF.
+"""Build the book as a PDF, one plain-text file, one Markdown file, and one HTML file.
 
-Markdown (chapters/*/README.md, the appendix, the resources page)
-  -> HTML (markdown-it-py, pygments for syntax highlighting)
-  -> PDF (headless Google Chrome, "print to PDF").
-
-Two passes: the first renders with placeholder page numbers in the table of contents; the page
-each chapter starts on is then read back from the PDF (pdftotext) and the second pass fills them in.
+Markdown (chapters/*/README.md, the appendices, the resources page)
+  -> PDF   (ReportLab, pure Python; no browser. Syntax colors from pygments. The table of contents
+            page numbers come from ReportLab's own multi-pass build; the PDF gets bookmarks.)
+  -> TXT   (pdftotext -layout on that PDF, with the running page footer removed)
+  -> MD    (every source file concatenated in book order, headings pushed down under Part headings)
+  -> HTML  (markdown-it-py + pygments; one self-contained page for reading and copying on screen)
 
 Usage (from the repository root):   make pdf        or        python3 -I tools/build_pdf.py
-Output: build/assembly-first-programming.pdf   (the build/ directory is not tracked by git)
+Output: build/assembly-first-programming.{pdf,txt,md,html}   (build/ is not tracked by git)
 
-Needs: python3 with markdown-it-py and pygments, google-chrome, pdftotext (poppler-utils).
+Needs: python3 with reportlab, markdown-it-py and pygments; pdftotext and pdfinfo (poppler-utils).
 """
 import datetime
 import glob
 import html
 import os
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 
 from markdown_it import MarkdownIt
 from pygments import highlight
@@ -33,6 +31,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "build")
 OUT_PDF = os.path.join(OUT_DIR, "assembly-first-programming.pdf")
 OUT_HTML = os.path.join(OUT_DIR, "assembly-first-programming.html")
+OUT_TXT = os.path.join(OUT_DIR, "assembly-first-programming.txt")
+OUT_MD = os.path.join(OUT_DIR, "assembly-first-programming.md")
 
 TITLE = "Assembly-First Programming"
 SUBTITLE = "A beginner's introduction to programming through x86-64 Linux assembly"
@@ -190,7 +190,7 @@ def collect_documents(md):
         h = classify_blockquotes(md.render(text))
         m = re.search(r"<h1>(.*?)</h1>", h)
         title = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))) if m else f"Chapter {n}"
-        docs.append(("chapter", n, f"ch{n:02d}", title, h))
+        docs.append(("chapter", n, f"ch{n:02d}", title, h, path))
     appendix_files = [(os.path.join("appendices", os.path.basename(f)), "app" + os.path.basename(f)[0])
                       for f in sorted(glob.glob(os.path.join(ROOT, "appendices", "*.md")))]
     for rel, did in appendix_files + [("reference/resources.md", "resources")]:
@@ -200,7 +200,7 @@ def collect_documents(md):
             h = classify_blockquotes(md.render(text))
             m = re.search(r"<h1>(.*?)</h1>", h)
             title = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))) if m else rel
-            docs.append(("appendix", 0, did, title, h))
+            docs.append(("appendix", 0, did, title, h, path))
     return docs
 
 
@@ -234,7 +234,7 @@ Source, examples, and solutions: the project repository</div>
     # table of contents
     toc = ['<section class="toc"><h1>Contents</h1><ul>']
     in_appendices = False
-    for kind, n, did, title, _ in docs:
+    for kind, n, did, title, _, _p in docs:
         if kind == "chapter" and n in PARTS:
             toc.append(f'<li class="part-entry">{html.escape(PARTS[n])}</li>')
         if kind == "appendix" and not in_appendices:
@@ -245,7 +245,7 @@ Source, examples, and solutions: the project repository</div>
     toc.append("</ul></section>")
     parts.append("\n".join(toc))
 
-    for kind, n, did, title, h in docs:
+    for kind, n, did, title, h, _p in docs:
         if kind == "chapter" and n in PARTS:
             parts.append(f'<section class="part"><h1>{html.escape(PARTS[n])}</h1></section>')
         h = h.replace("<h1>", f'<h1 id="{did}">', 1)
@@ -259,61 +259,456 @@ Source, examples, and solutions: the project repository</div>
 </body></html>"""
 
 
-def chrome_to_pdf(html_path, pdf_path):
-    chrome = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
-    if not chrome:
-        sys.exit("error: google-chrome (or chromium) not found")
-    profile = tempfile.mkdtemp(prefix="chrome-profile-")
+# ---------------------------------------------------------------------------------------------------------------
+# PDF (ReportLab)
+# ---------------------------------------------------------------------------------------------------------------
+from markdown_it.tree import SyntaxTreeNode
+from pygments.token import Comment, Keyword, Name, Number, Operator, String, Generic
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import inch
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Frame, KeepTogether, ListFlowable, ListItem, PageBreak,
+                                PageTemplate, Paragraph, Spacer, Table, TableStyle, XPreformatted)
+from reportlab.platypus.flowables import HRFlowable
+from reportlab.platypus.tableofcontents import TableOfContents
+
+BLUE = "#2b4c7e"
+LINK = "#1d4f9c"
+FONT_DIRS = ["/usr/share/fonts/truetype/liberation", "/usr/share/fonts/truetype/dejavu"]
+
+
+def _find_font(name):
+    for d in FONT_DIRS:
+        p = os.path.join(d, name)
+        if os.path.exists(p):
+            return p
+    sys.exit(f"error: font {name} not found (install fonts-liberation and fonts-dejavu-core)")
+
+
+def _family(name, regular, bold, italic, bolditalic):
+    files = dict(zip(("r", "b", "i", "bi"), (regular, bold, italic, bolditalic)))
+    for key, f in files.items():
+        pdfmetrics.registerFont(TTFont(f"{name}-{key}", _find_font(f)))
+    pdfmetrics.registerFontFamily(name, normal=f"{name}-r", bold=f"{name}-b", italic=f"{name}-i", boldItalic=f"{name}-bi")
+    return pdfmetrics.getFont(f"{name}-r").face.charToGlyph
+
+
+def register_fonts():
+    cm = {}
+    cm["Serif"] = _family("Serif", "LiberationSerif-Regular.ttf", "LiberationSerif-Bold.ttf", "LiberationSerif-Italic.ttf", "LiberationSerif-BoldItalic.ttf")
+    cm["Sans"] = _family("Sans", "LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationSans-Italic.ttf", "LiberationSans-BoldItalic.ttf")
+    cm["Mono"] = _family("Mono", "DejaVuSansMono.ttf", "DejaVuSansMono-Bold.ttf", "DejaVuSansMono-Oblique.ttf", "DejaVuSansMono-BoldOblique.ttf")
+    # fallback for characters the main fonts lack (arrows, box drawing, math symbols, ...)
+    cm["FB"] = _family("FB", "DejaVuSans.ttf", "DejaVuSans-Bold.ttf", "DejaVuSans-Oblique.ttf", "DejaVuSans-BoldOblique.ttf")
+    return cm
+
+
+CMAPS = register_fonts()
+
+
+def esc(text, font="Serif"):
+    """XML-escape text for ReportLab markup, switching to a fallback font for glyphs `font` lacks."""
+    cmap = CMAPS[font]
+    out, in_fb = [], False
+    for ch in text:
+        missing = ord(ch) > 0x7F and ord(ch) not in cmap and ch not in " "
+        if missing != in_fb:
+            out.append('<font name="FB-r">' if missing else "</font>")
+            in_fb = missing
+        out.append({"&": "&amp;", "<": "&lt;", ">": "&gt;"}.get(ch, ch))
+    if in_fb:
+        out.append("</font>")
+    return "".join(out)
+
+
+def ps(name, **kw):
+    base = dict(fontName="Serif-r", fontSize=10.4, leading=14.6, textColor=colors.HexColor("#1a1a1a"))
+    base.update(kw)
+    return ParagraphStyle(name, **base)
+
+
+ST = {
+    "p": ps("p", spaceBefore=3, spaceAfter=4),
+    "li": ps("li", spaceBefore=1.5, spaceAfter=1.5),
+    "bq": ps("bq", fontSize=9.9, leading=13.6, spaceBefore=1, spaceAfter=3),
+    "cell": ps("cell", fontSize=9.6, leading=12.4),
+    "th": ps("th", fontName="Sans-b", fontSize=9.1, leading=12),
+    "h1": ps("h1", fontName="Sans-b", fontSize=21, leading=25, textColor=colors.HexColor("#111111"), spaceAfter=10),
+    "h2": ps("h2", fontName="Sans-b", fontSize=13.5, leading=16.5, textColor=colors.HexColor(BLUE), spaceBefore=17, spaceAfter=5),
+    "h3": ps("h3", fontName="Sans-b", fontSize=11.5, leading=14.5, textColor=colors.HexColor("#111111"), spaceBefore=13, spaceAfter=4),
+    "h4": ps("h4", fontName="Sans-b", fontSize=10.5, leading=13, textColor=colors.HexColor("#111111"), spaceBefore=10, spaceAfter=3),
+    "part": ps("part", fontName="Sans-b", fontSize=30, leading=36, textColor=colors.HexColor(BLUE)),
+    "title": ps("title", fontName="Sans-b", fontSize=36, leading=42, alignment=TA_CENTER, textColor=colors.HexColor("#111111")),
+    "sub": ps("sub", fontName="Sans-r", fontSize=14, leading=19, alignment=TA_CENTER, textColor=colors.HexColor("#444444")),
+    "meta": ps("meta", fontName="Sans-r", fontSize=10, leading=16, alignment=TA_CENTER, textColor=colors.HexColor("#666666")),
+    "draft": ps("draft", fontName="Sans-b", fontSize=11, leading=14, alignment=TA_CENTER, textColor=colors.HexColor("#aa3333")),
+    "tocpart": ps("tocpart", fontName="Sans-b", fontSize=10.5, leading=14, textColor=colors.HexColor(BLUE), spaceBefore=9, spaceAfter=1),
+    "tocch": ps("tocch", fontSize=10.4, leading=14, leftIndent=12, spaceBefore=1.5),
+}
+
+
+def inline(node, fs=10.4, font="Serif"):
+    """Inline markdown nodes -> ReportLab mini-HTML."""
+    out = []
+    for c in node.children:
+        t = c.type
+        if t == "text":
+            out.append(esc(c.content, font))
+        elif t == "code_inline":
+            txt = re.sub(r" {2,}", lambda m: " " * len(m.group()), c.content)
+            out.append(f'<font name="Mono-r" size="{fs * 0.87:.2f}" backColor="#f1f3f6">{esc(txt, "Mono")}</font>')
+        elif t == "strong":
+            out.append("<b>" + inline(c, fs, font) + "</b>")
+        elif t == "em":
+            out.append("<i>" + inline(c, fs, font) + "</i>")
+        elif t == "link":
+            href = c.attrs.get("href", "")
+            inner = inline(c, fs, font)
+            if href.startswith(("http://", "https://")):
+                out.append(f'<a href="{html.escape(href)}" color="{LINK}">{inner}</a>')
+            else:
+                out.append(inner)
+        elif t in ("softbreak",):
+            out.append(" ")
+        elif t == "hardbreak":
+            out.append("<br/>")
+        elif t == "image":
+            out.append(esc(c.content, font))
+        elif c.children:
+            out.append(inline(c, fs, font))
+        else:
+            out.append(esc(c.content, font))
+    return "".join(out)
+
+
+def plain(node):
+    if node.type in ("text", "code_inline"):
+        return node.content
+    if node.type in ("softbreak", "hardbreak"):
+        return " "
+    return "".join(plain(c) for c in node.children)
+
+
+# Pygments token colors (same calm palette as the HTML build)
+def token_style(ttype):
+    if ttype in Comment:
+        return "#5f7a5f", False, True
+    if ttype in Keyword:
+        return LINK, True, False
+    if ttype in (Name.Function, Name.Label, Name.Variable) or ttype in Name.Variable:
+        return "#7a2a8a", False, False
+    if ttype in (Name.Class, Name.Decorator, Name.Tag):
+        return LINK, False, False
+    if ttype in Number:
+        return "#b0451a", False, False
+    if ttype in String:
+        return "#2a7a4b", False, False
+    if ttype in Operator:
+        return "#444444", False, False
+    if ttype in Generic.Prompt:
+        return "#888888", False, False
+    return None, False, False
+
+
+def code_markup(code, lang):
     try:
-        cmd = [chrome, "--headless=new", "--disable-gpu", "--no-sandbox", "--no-pdf-header-footer",
-               "--generate-pdf-document-outline", f"--user-data-dir={profile}",
-               f"--print-to-pdf={pdf_path}", "file://" + html_path]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
-        if not os.path.exists(pdf_path) or os.path.getsize(pdf_path) < 1000:
-            sys.exit("Chrome did not produce a PDF:\n" + r.stderr[-2000:])
-    finally:
-        shutil.rmtree(profile, ignore_errors=True)
+        lexer = get_lexer_by_name(lang) if lang else TextLexer()
+    except ClassNotFound:
+        lexer = TextLexer()
+    out = []
+    for ttype, val in lexer.get_tokens(code):
+        if not val:
+            continue
+        piece = esc(val, "Mono")
+        if val.strip() == "":
+            out.append(piece)
+            continue
+        col, bold, ital = token_style(ttype)
+        if bold:
+            piece = f"<b>{piece}</b>"
+        if ital:
+            piece = f"<i>{piece}</i>"
+        if col:
+            piece = f'<font color="{col}">{piece}</font>'
+        out.append(piece)
+    return "".join(out).rstrip("\n")
 
 
-def find_start_pages(pdf_path, docs):
-    """Return {doc id: first page} by reading the PDF's text."""
-    out = subprocess.run(["pdftotext", "-layout", pdf_path, "-"], capture_output=True, text=True).stdout
-    pages = out.split("\f")
-    found = {}
-    for kind, n, did, title, _ in docs:
-        key = re.sub(r"\s+", " ", title).strip()
-        for i, ptxt in enumerate(pages, start=1):
-            # skip the table of contents pages: the heading must be near the top of a page, not in a list
-            head = re.sub(r"\s+", " ", ptxt[:300])
-            if key[:40] in head and "Contents" not in head[:60]:
-                found[did] = i
-                break
-    return found
+class Heading(Paragraph):
+    """A heading that tells the document template where it is (for bookmarks and the contents page)."""
+    def __init__(self, text, style, level, key, title, toc=False, parent_title=None):
+        super().__init__(text, style)
+        self.level, self.key, self.title, self.toc, self.parent_title = level, key, title, toc, parent_title
+
+
+_counter = [0]
+
+
+def _key():
+    _counter[0] += 1
+    return f"h{_counter[0]}"
+
+
+CODE_W = letter[0] - 1.5 * inch
+
+
+def code_block(node):
+    code = node.content.rstrip("\n").expandtabs(8)
+    lines = code.split("\n")
+    longest = max((len(l) for l in lines), default=1)
+    size = 7.7
+    avail = CODE_W - 2 * 6 - 4
+    if longest * 0.602 * size > avail:
+        size = max(5.6, avail / (longest * 0.602))
+    style = ps("code", fontName="Mono-r", fontSize=size, leading=size * 1.34, backColor=colors.HexColor("#f6f7f9"),
+               borderColor=colors.HexColor("#d9dde3"), borderWidth=0.6, borderPadding=(5, 6, 5, 6),
+               leftIndent=6, rightIndent=6, spaceBefore=9, spaceAfter=9)
+    info = (node.info or "").strip().split()
+    flow = XPreformatted(code_markup(code, info[0] if info else ""), style)
+    return flow if len(lines) > 38 else KeepTogether([flow])
+
+
+def table_flow(node):
+    rows = []   # list of (is_header, [cell nodes])
+    for part in node.children:
+        for tr in part.children:
+            rows.append((part.type == "thead", [c for c in tr.children]))
+    ncol = max(len(r) for _, r in rows)
+    data, maxlen, longest = [], [4] * ncol, [4] * ncol
+    for head, cells in rows:
+        row = []
+        for j in range(ncol):
+            if j < len(cells):
+                inl = cells[j].children[0] if cells[j].children else None
+                txt = plain(inl) if inl is not None else ""
+                markup = inline(inl, 9.6) if inl is not None else ""
+                maxlen[j] = max(maxlen[j], len(txt))
+                longest[j] = max([longest[j]] + [len(w) for w in txt.split()])
+                row.append(Paragraph(markup, ST["th"] if head else ST["cell"]))
+            else:
+                row.append("")
+        data.append(row)
+    cw = 5.0
+    pad = 11.0
+    want = [min(m, 70) * cw + pad for m in maxlen]
+    low = [min(l, 28) * cw + pad for l in longest]
+    low = [min(a, b) for a, b in zip(low, want)]
+    W = CODE_W
+    if sum(want) <= W:
+        widths = want
+    elif sum(low) >= W:
+        widths = [x * W / sum(low) for x in low]
+    else:
+        k = (W - sum(low)) / (sum(want) - sum(low))
+        widths = [l + (w - l) * k for l, w in zip(low, want)]
+    t = Table(data, colWidths=widths, repeatRows=1 if rows[0][0] else 0, hAlign="LEFT")
+    sty = [("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#c8ced6")), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+           ("LEFTPADDING", (0, 0), (-1, -1), 5), ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+           ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]
+    if rows[0][0]:
+        sty.append(("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e8edf3")))
+    t.setStyle(TableStyle(sty))
+    return [Spacer(1, 4), t, Spacer(1, 6)]
+
+
+def callout_colors(node):
+    first = node.children[0] if node.children else None
+    lead = plain(first)[:20] if first is not None else ""
+    if lead.startswith("Look it up"):
+        return "#eef4fb", BLUE
+    if lead.startswith("Cheat sheet"):
+        return "#eef7ee", "#3b8a4a"
+    return "#fbf8ee", "#c9a227"
+
+
+def blocks(node, ctx="p"):
+    """Block-level children of `node` -> list of flowables."""
+    flows = []
+    kids = node.children
+    for i, c in enumerate(kids):
+        nxt = kids[i + 1].type if i + 1 < len(kids) else ""
+        t = c.type
+        if t == "paragraph":
+            st = ST[ctx]
+            if nxt in ("fence", "code_block", "table", "blockquote"):
+                st = ParagraphStyle("kn", parent=st)
+            flows.append(Paragraph(inline(c.children[0], st.fontSize), st))
+        elif t == "heading":
+            level = int(c.tag[1])
+            text = plain(c.children[0])
+            flows.append(CondPageBreak(1.4 * inch))   # never leave a heading alone at the bottom of a page
+            flows.append(Heading(inline(c.children[0], ST[f"h{min(level, 4)}"].fontSize), ST[f"h{min(level, 4)}"],
+                                 level, _key(), text))
+        elif t in ("bullet_list", "ordered_list"):
+            items = [ListItem(blocks(li, "li") or [Spacer(1, 1)], leftIndent=16) for li in c.children]
+            if t == "bullet_list":
+                flows.append(ListFlowable(items, bulletType="bullet", start="•", bulletFontName="Serif-r",
+                                          bulletFontSize=9, leftIndent=16, bulletOffsetY=-0.5))
+            else:
+                start = int(c.attrs.get("start", 1)) if c.attrs else 1
+                flows.append(ListFlowable(items, bulletType="1", start=start, bulletFormat="%s.", bulletFontName="Serif-r",
+                                          bulletFontSize=9.6, leftIndent=18))
+        elif t == "blockquote":
+            inner = blocks(c, "bq")
+            bg, bar = callout_colors(c)
+            tbl = Table([[f] for f in inner] or [[""]], colWidths=[CODE_W - 4])
+            tbl.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor(bg)),
+                                     ("LINEBEFORE", (0, 0), (0, -1), 2.6, colors.HexColor(bar)),
+                                     ("LEFTPADDING", (0, 0), (-1, -1), 9), ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                                     ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                                     ("TOPPADDING", (0, 0), (-1, 0), 5), ("BOTTOMPADDING", (0, -1), (-1, -1), 5)]))
+            flows += [Spacer(1, 4), tbl, Spacer(1, 5)]
+        elif t in ("fence", "code_block"):
+            flows.append(code_block(c))
+        elif t == "table":
+            flows += table_flow(c)
+        elif t == "hr":
+            flows.append(HRFlowable(width="100%", thickness=0.6, color=colors.HexColor("#cccccc"), spaceBefore=8, spaceAfter=8))
+        else:
+            txt = c.content or plain(c)
+            if txt.strip():
+                flows.append(Paragraph(esc(txt), ST[ctx]))
+    return flows
+
+
+class BookDoc(BaseDocTemplate):
+    def __init__(self, path):
+        super().__init__(path, pagesize=letter, leftMargin=0.75 * inch, rightMargin=0.75 * inch,
+                         topMargin=0.8 * inch, bottomMargin=0.85 * inch, title=TITLE, author="", subject=SUBTITLE)
+        frame = Frame(self.leftMargin, self.bottomMargin, self.width, self.height, id="f", leftPadding=0, rightPadding=0,
+                      topPadding=0, bottomPadding=0)
+        self.addPageTemplates([PageTemplate(id="p", frames=[frame], onPage=self.footer)])
+
+    @staticmethod
+    def footer(canv, doc):
+        if doc.page == 1:
+            return
+        canv.saveState()
+        canv.setFillColor(colors.HexColor("#555555"))
+        canv.setFont("Sans-r", 9)
+        canv.drawCentredString(letter[0] / 2, 0.5 * inch, str(doc.page))
+        canv.setFillColor(colors.HexColor("#888888"))
+        canv.setFont("Sans-r", 8)
+        canv.drawString(0.75 * inch, 0.5 * inch, TITLE)
+        canv.restoreState()
+
+    def afterFlowable(self, fl):
+        if not isinstance(fl, Heading):
+            return
+        self.canv.bookmarkPage(fl.key)
+        if fl.parent_title:
+            pk = fl.key + "p"
+            self.canv.bookmarkPage(pk)
+            self.canv.addOutlineEntry(fl.parent_title, pk, 0, closed=False)
+            self.notify("TOCEntry", (0, fl.parent_title, self.page, pk))
+        self.canv.addOutlineEntry(fl.title, fl.key, fl.level, closed=fl.level >= 2)
+        if fl.toc:
+            self.notify("TOCEntry", (fl.level, fl.title, self.page, fl.key))
+
+
+def story_for(docs):
+    today = datetime.date.today().isoformat()
+    chapters = [d for d in docs if d[0] == "chapter"]
+    v = versions()
+    s = [Spacer(1, 2.3 * inch), Paragraph(esc(TITLE, "Sans"), ST["title"]), Spacer(1, 8),
+         Paragraph(esc(SUBTITLE, "Sans"), ST["sub"]), Spacer(1, 22), Paragraph("DRAFT", ST["draft"]), Spacer(1, 22),
+         Paragraph(f"Chapters {chapters[0][1]}–{chapters[-1][1]} of 26 · built {today}<br/>"
+                   f"All examples tested with LLVM {esc(v['llvm'])} and GDB {esc(v['gdb'])} on Ubuntu 26.04 (x86-64)<br/>"
+                   "Source, examples, and solutions: the project repository", ST["meta"]), PageBreak()]
+    toc = TableOfContents(dotsMinLevel=0)
+    toc.levelStyles = [ST["tocpart"], ST["tocch"]]
+    s += [Paragraph("Contents", ST["h1"]), toc]
+    in_app = False
+    for kind, n, did, title, _, path in docs:
+        parent = None
+        if kind == "chapter" and n in PARTS:
+            s += [PageBreak(), Spacer(1, 3.2 * inch), Heading(esc(PARTS[n], "Sans"), ST["part"], 0, _key(), PARTS[n], toc=True)]
+        if kind == "appendix" and not in_app:
+            in_app, parent = True, "Appendices and references"
+        node = SyntaxTreeNode(MarkdownIt("commonmark", {"html": False}).enable("table").parse(open(path, encoding="utf-8").read()))
+        fl = blocks(node)
+        first = True
+        for f in fl:
+            if first and isinstance(f, Heading) and f.level == 1:
+                f.level, f.toc, f.parent_title = 1, True, parent
+                f.key = did
+                first = False
+            elif isinstance(f, Heading):
+                f.level = min(f.level, 5)
+        s += [PageBreak()] + fl
+    return s
+
+
+def build_pdf(docs):
+    story = story_for(docs)
+    doc = BookDoc(OUT_PDF)
+    doc.multiBuild(story)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Plain text and Markdown
+# ---------------------------------------------------------------------------------------------------------------
+def build_txt():
+    out = subprocess.run(["pdftotext", "-layout", OUT_PDF, "-"], capture_output=True, text=True, check=True).stdout
+    lines = [l.rstrip() for l in out.replace("\f", "\n").split("\n")]
+    lines = [l for l in lines if not re.fullmatch(rf"{re.escape(TITLE)}\s+\d+", l.strip()) and not re.fullmatch(r"\d+", l.strip())]
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip() + "\n"
+    with open(OUT_TXT, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def demote(text, by):
+    """Push ATX headings down `by` levels (only real headings, not '#' lines inside code fences)."""
+    md = MarkdownIt("commonmark", {"html": False}).enable("table")
+    lines = text.split("\n")
+    for tok in md.parse(text):
+        if tok.type == "heading_open" and tok.map and lines[tok.map[0]].lstrip().startswith("#"):
+            lines[tok.map[0]] = "#" * by + lines[tok.map[0]].lstrip()
+    return "\n".join(lines)
+
+
+def build_md(docs):
+    today = datetime.date.today().isoformat()
+    out = [f"# {TITLE}\n\n*{SUBTITLE}*\n\nDRAFT · built {today}\n", "## Contents\n"]
+    in_app = False
+    for kind, n, did, title, _, _p in docs:
+        if kind == "chapter" and n in PARTS:
+            out.append(f"\n**{PARTS[n]}**\n")
+        if kind == "appendix" and not in_app:
+            in_app = True
+            out.append("\n**Appendices and references**\n")
+        out.append(f"- {title}")
+    out.append("")
+    in_app = False
+    for kind, n, did, title, _, path in docs:
+        if kind == "chapter" and n in PARTS:
+            out.append(f"\n---\n\n# {PARTS[n]}\n")
+        if kind == "appendix" and not in_app:
+            in_app = True
+            out.append("\n---\n\n# Appendices and references\n")
+        out.append("\n" + demote(open(path, encoding="utf-8").read().strip(), 1) + "\n")
+    with open(OUT_MD, "w", encoding="utf-8") as f:
+        f.write("\n".join(out).rstrip() + "\n")
 
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     md = make_markdown()
     docs = collect_documents(md)
-    html_path = os.path.join(OUT_DIR, "book.html")
-    # pass 1: placeholder page numbers
-    with open(html_path, "w", encoding="utf-8") as f:
-        f.write(build_html(docs, {}))
-    chrome_to_pdf(html_path, OUT_PDF)
-    pages = find_start_pages(OUT_PDF, docs)
-    # pass 2: real page numbers
-    with open(html_path, "w", encoding="utf-8") as f:
-        f.write(build_html(docs, pages))
-    chrome_to_pdf(html_path, OUT_PDF)
+    build_pdf(docs)
     with open(OUT_HTML, "w", encoding="utf-8") as f:
-        f.write(build_html(docs, pages, screen=True))
-    missing = [d[2] for d in docs if d[2] not in pages]
-    n_pages = subprocess.run(["pdfinfo", OUT_PDF], capture_output=True, text=True).stdout
-    m = re.search(r"Pages:\s+(\d+)", n_pages)
-    print(f"wrote {os.path.relpath(OUT_PDF, ROOT)}  ({m.group(1) if m else '?'} pages, {os.path.getsize(OUT_PDF)//1024} KiB)")
-    print(f"wrote {os.path.relpath(OUT_HTML, ROOT)}  ({os.path.getsize(OUT_HTML)//1024} KiB): same book for reading and copying on screen")
-    if missing:
-        print("warning: could not find the start page of:", ", ".join(missing))
+        f.write(build_html(docs, {}, screen=True))
+    build_txt()
+    build_md(docs)
+    info = subprocess.run(["pdfinfo", OUT_PDF], capture_output=True, text=True).stdout
+    m = re.search(r"Pages:\s+(\d+)", info)
+    for path, what in ((OUT_PDF, f"{m.group(1) if m else '?'} pages"), (OUT_HTML, "for reading and copying on screen"),
+                       (OUT_TXT, "plain text"), (OUT_MD, "whole book as one Markdown file")):
+        print(f"wrote {os.path.relpath(path, ROOT)}  ({os.path.getsize(path) // 1024} KiB): {what}")
 
 
 if __name__ == "__main__":

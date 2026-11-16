@@ -1,6 +1,6 @@
 CORE  := llvm-mc make ld lldb gdb gcc strace git objdump readelf nm llvm-objdump
 LATER := clang ltrace llvm-dlltool lld-link wine qemu-system-x86_64
-PDF   := google-chrome pdftotext
+PDF   := pdftotext pdfinfo
 LANGS := python3 rustc cargo zig
 
 # Which tools are installed? "core" is needed from Chapter 2; "later" is optional or needed in later chapters;
@@ -20,7 +20,7 @@ check-tools:
 check-links:
 	@python3 -I tools/check_links.py
 
-# Build the book as a PDF (needs google-chrome, pdftotext, and the Python packages markdown-it-py and pygments).
+# Build the book: PDF, plain text, one Markdown file, HTML (needs pdftotext and the Python packages reportlab, markdown-it-py, pygments).
 .PHONY: pdf
 pdf:
 	@python3 -I tools/build_pdf.py

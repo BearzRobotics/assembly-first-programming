@@ -28,7 +28,7 @@ $ cd assembly-first-programming
 
 ## Toolchain
 
-Linux x86-64 (WSL is fine): `llvm-mc` (package `llvm`), `make`, `ld`, `lldb`, `gdb`, `gcc`, `strace`, `git`, `objdump`, `readelf`, `nm`; later also `clang`, `ltrace`, `qemu-system-x86_64`. To build the PDF (`make pdf`): `google-chrome` (or Chromium), `pdftotext` (`poppler-utils`), and the Python packages `markdown-it-py` and `pygments`.
+Linux x86-64 (WSL is fine): `llvm-mc` (package `llvm`), `make`, `ld`, `lldb`, `gdb`, `gcc`, `strace`, `git`, `objdump`, `readelf`, `nm`; later also `clang`, `ltrace`, `qemu-system-x86_64`. To build the book as PDF, plain text, Markdown and HTML (`make pdf`): `pdftotext` and `pdfinfo` (`poppler-utils`) and the Python packages `reportlab`, `markdown-it-py` and `pygments` (no browser needed).
 
 Setting up Linux: Windows users use WSL; macOS and everyone else use a virtual machine (VirtualBox, or UTM on Apple Silicon). See [appendices/A-linux-wsl-setup.md](appendices/A-linux-wsl-setup.md) and Chapter 2 §2.1.
 

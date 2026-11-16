@@ -129,7 +129,7 @@ $ sudo apt install llvm make binutils lldb gdb gcc strace git
 | `lld` | LLVM's linker, including `lld-link` for Windows programs (the optional Windows project) | Chapter 20, optional |
 | `wine` | runs the Windows program built in Chapter 20 | Chapter 20, optional |
 | `qemu-system-x86` | runs the BIOS and UEFI programs and the RISC-V programs | Part V |
-| `poppler-utils`, `python3-markdown-it`, `python3-pygments`, and Google Chrome or Chromium | build the book as a PDF (`make pdf`) | only if you build the PDF |
+| `poppler-utils`, `python3-reportlab`, `python3-markdown-it`, `python3-pygments` | build the book as PDF, text, Markdown and HTML (`make pdf`) | only if you build the book |
 
 **For the "other languages" examples** (optional; the Transfer sections and Chapter 19 compare the assembly with C, Rust, Zig, and Python, and every one of those examples can be rerun):
 
@@ -141,10 +141,10 @@ $ sudo apt install llvm make binutils lldb gdb gcc strace git
 
 Rust and Zig change quickly; the book was tested with rustc 1.99.1 and Zig 0.17.0, and `reference/language-checks/README.md` says what to do if a check fails on a newer version.
 
-**Everything at once** (Google Chrome or Chromium is a separate download):
+**Everything at once:**
 
 ```console
-$ sudo apt install llvm make binutils gdb lldb gcc clang strace ltrace git qemu-system-x86 poppler-utils python3-markdown-it python3-pygments
+$ sudo apt install llvm make binutils gdb lldb gcc clang strace ltrace git qemu-system-x86 poppler-utils python3-reportlab python3-markdown-it python3-pygments
 ```
 
 I checked that every package name in these commands exists on Ubuntu 26.04 (with a simulated install, `apt-get -s install ...`). On a different distribution the names, and the versions you get, may differ. From the repository root, `make check-tools` reports what is present.
