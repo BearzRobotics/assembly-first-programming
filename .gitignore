@@ -24,3 +24,4 @@ core.[0-9]*
 *.exe
 *.lib
 chapters/21-c-ffi/compiler/*.s
+__pycache__/

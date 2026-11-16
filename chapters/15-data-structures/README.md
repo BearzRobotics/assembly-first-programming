@@ -228,7 +228,7 @@ Each prints the length and a checksum, so you can see that the work was really d
 
 Two things to notice. First, the two slow cases are slow in the *same way*: doubling *N* made each about **four times** slower (0.26 → 1.08 and 0.20 → 0.81), which is what O(*n*²) predicts (Chapter 13). Second, the pattern is a mirror image. The array is hopeless at inserting at the front and instant at reaching item *i*; the list is the reverse. Neither is "better". They answer different questions, so the question to ask first is *what will my program do most often?*
 
-Two honest caveats. The list's cost is not only the links: following *i* links means reading *i* different places in memory, and modern CPUs are much faster at reading memory that is side by side (they fetch it in advance), so lists are often slower in practice than their step counts suggest. And an array of *n* items needs only the items; a list also stores one 8-byte pointer per item, so my 4-byte numbers take 16 bytes each in a node, four times as much. Which is why, when you can, you choose the dynamic array first.
+Two honest caveats. The list's cost is not only the links: following *i* links means reading *i* different places in memory, and modern CPUs are much faster at reading memory that is side by side (they fetch it in advance), so lists are often slower in practice than their step counts suggest. And an array of *n* items needs only the items; a list also stores one 8-byte pointer per item, so my 4-byte numbers take 16 bytes each in a node, four times as much. Which is why, when you can, you choose the dynamic array first. Chapter 16 measures this effect directly (memory is fetched in 64-byte lines) and shows how to lay data out for it.
 
 ## 15.7 OSE milestone: Checkpoint D
 

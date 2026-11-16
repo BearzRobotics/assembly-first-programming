@@ -10,8 +10,8 @@ OUT := out
 RUSTC := rustc --edition 2024
 ASM := -S -masm=intel -fno-asynchronous-unwind-tables
 
-.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch17 ch18 ch19 ch21 ch22
-all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch17 ch18 ch19 ch21 ch22
+.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17 ch18 ch19 ch21 ch22
+all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17 ch18 ch19 ch21 ch22
 
 # ---- Chapter 1: an interpreter is itself a machine-code program
 ch01:
@@ -158,6 +158,15 @@ ch15: | out
 > @$(RUSTC) -O -o out/ch15_rs ch15_structures.rs 2>&1 | grep -E '^error' | head -2; out/ch15_rs
 > @zig build-exe ch15_structures.zig -femit-bin=out/ch15_zig 2>&1 | head -3; out/ch15_zig 2>&1
 > @python3 -I ch15_structures.py
+
+# ---- Chapter 16: an array of structures against a structure of arrays, in C, Rust, Zig, and Python
+ch16: | out
+> @echo "######## ch16: the same total over a list of structs and over one column"
+> @gcc -O2 -o out/ch16_c ch16_soa.c && out/ch16_c
+> @gcc -O0 -o out/ch16_c0 ch16_soa.c && echo "(the same C program built with -O0, no optimization:)" && out/ch16_c0 | tail -2
+> @$(RUSTC) -O -o out/ch16_rs ch16_soa.rs 2>&1 | grep -E '^error' | head -2; out/ch16_rs
+> @zig build-exe ch16_soa.zig -O ReleaseFast -femit-bin=out/ch16_zig 2>&1 | head -3; out/ch16_zig 2>&1
+> @python3 -I ch16_soa.py
 
 # ---- Chapter 17: files in four languages, and the system calls underneath
 ch17: | out

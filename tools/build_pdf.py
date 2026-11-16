@@ -495,8 +495,8 @@ def table_flow(node):
     cw = 5.0
     pad = 11.0
     want = [min(m, 70) * cw + pad for m in maxlen]
-    low = [min(l, 28) * cw + pad for l in longest]
-    low = [min(a, b) for a, b in zip(low, want)]
+    low = [min(l, 28) * 5.9 + pad + 2 for l in longest]
+    want = [max(a, b) for a, b in zip(low, want)]    # a column is never narrower than its longest word
     W = CODE_W
     if sum(want) <= W:
         widths = want
