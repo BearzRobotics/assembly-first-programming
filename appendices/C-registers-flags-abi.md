@@ -160,7 +160,7 @@ my_function:                    # entry: (rsp + 8) % 16 == 0
 
 ## C.6 Calling conventions
 
-[Chapters 9 and 20] Two different conventions are in play. Do not mix them up.
+[Chapters 9 and 21] Two different conventions are in play. Do not mix them up.
 
 | | **Function call** (System V AMD64) | **System call** (Linux, `syscall`) |
 |---|---|---|
@@ -179,7 +179,7 @@ Remember the one difference that trips people: the **4th argument** is `rcx` for
 
 ### C.6.1 Calling the C library from assembly: a checklist
 
-[Chapter 20] Before every `call` into C code:
+[Chapter 21] Before every `call` into C code:
 
 1. **Arguments:** integers and pointers in `rdi rsi rdx rcx r8 r9`; `double`s in `xmm0`–`xmm7`; anything beyond that on the stack, pushed last-to-first. A 32-bit `int` argument: use the 32-bit register name (`edi`, `esi`, ...).
 2. **Alignment:** `rsp` is a multiple of 16 at the `call`. At function entry `rsp ≡ 8 (mod 16)`; each `push` or `sub rsp, 8` flips it. An odd number of pushes (counting `push rbp`) is aligned.

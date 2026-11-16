@@ -30,7 +30,7 @@ GCC 15.2.0, rustc 1.99.1 (edition 2024) and cargo 1.99.1, Zig 0.17.0, Python 3.1
 | 12 | struct layout in Rust, Zig, and Python | `ch12_*` |
 | 13 | library `sort`/`binary search` in C, Rust, Python, Zig, with comparisons counted | `ch13_sortsearch.*` |
 | 14 | which system call each allocator makes; use after free; how `Vec`, lists, `ArrayList` grow | `ch14_*` |
-| 19 | object files, linking, and calling across languages | `chapters/19-linking/languages/` (its own Makefile) |
+| 20 | object files, linking, and calling across languages | `chapters/20-linking/languages/` (its own Makefile) |
 
 ## Adding a check
 

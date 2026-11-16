@@ -226,7 +226,7 @@ That prints the sheet (1), the strength modifier (2), "Unknown choice." for `x` 
 
 ## 6.10 Documentation exercise
 
-Run `man 2 read` and find: (a) what the return value means, (b) what `EAGAIN` and `EINTR` are, and (c) why it is allowed to return *fewer* bytes than requested. Note that `man 2 read` describes the C library's wrapper, whose behavior matches the raw system call except that errors come back as `-1` plus a code instead of a negative `rax`. (You will use manual pages seriously in Chapter 18.)
+Run `man 2 read` and find: (a) what the return value means, (b) what `EAGAIN` and `EINTR` are, and (c) why it is allowed to return *fewer* bytes than requested. Note that `man 2 read` describes the C library's wrapper, whose behavior matches the raw system call except that errors come back as `-1` plus a code instead of a negative `rax`. (You will use manual pages seriously in Chapter 19.)
 
 ## 6.11 Summary
 

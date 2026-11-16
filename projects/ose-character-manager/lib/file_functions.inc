@@ -1,4 +1,4 @@
-# file_functions.inc - Chapter 16: working with files through system calls.
+# file_functions.inc - Chapter 17: working with files through system calls.
 #
 # A FILE DESCRIPTOR is a small number the kernel gives you when you open a file; read, write, and close take it.
 # 0, 1, and 2 are already open when the program starts (standard input, output, and error).

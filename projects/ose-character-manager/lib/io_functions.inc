@@ -1,7 +1,7 @@
 # io_functions.inc - the code of the input/output helpers for the OSE character manager.
 # This ONE file is used in two ways:
 #   * pasted into a program with .include "io.inc" (Chapters 10-12), or
-#   * assembled on its own as io.asm, an object file that is linked in (Chapter 19).
+#   * assembled on its own as io.asm, an object file that is linked in (Chapter 20).
 #
 # Everything follows the System V AMD64 calling convention (Chapter 9):
 #   arguments rdi, rsi, rdx, rcx, r8, r9; results rax (and rdx); callee-saved rbx rbp r12-r15.
@@ -13,7 +13,7 @@
 # write_buf(rdi = address, rsi = length) -> rax = bytes written, or -errno
 write_buf:
 .ifdef CHECKED_OUTPUT
-    # The finished program (Chapter 21) must not lose output silently. This version writes EVERYTHING (write_all loops over
+    # The finished program (Chapter 22) must not lose output silently. This version writes EVERYTHING (write_all loops over
     # partial writes) and, if the write fails, calls output_failed, which the including program defines and which never
     # returns. It needs file.inc (for write_all). Assemble with  --defsym CHECKED_OUTPUT=1.
     push  rbx

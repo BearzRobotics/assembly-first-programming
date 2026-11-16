@@ -1,7 +1,7 @@
 # bits.asm - look at numbers in registers and memory using GDB.
 # Build: make    Debug: gdb ./bits
 
-# boilerplate: use position-relative addressing (explained in Ch. 19)
+# boilerplate: use position-relative addressing (explained in Ch. 20)
 .intel_syntax noprefix
 
 .globl _start

@@ -1,6 +1,6 @@
 # random_functions.inc - the code of the random-number and dice functions for the OSE character manager.
 # Used two ways: pasted in with .include "random.inc" (Chapters 11-12), or assembled on its own as random.asm
-# and linked (Chapter 19).
+# and linked (Chapter 20).
 #
 # Design:
 #   * The operating system supplies a few truly unpredictable bytes (getrandom, system call 318).
@@ -23,7 +23,7 @@ rng_state: .skip 8                  # the generator's 64-bit state; never 0
 # Reads of up to 256 bytes return in full once the kernel's pool is initialized (man 2 getrandom).
 rng_seed_system:
     mov   eax, 318                  # getrandom
-    lea   rdi, [rip + rng_state]    # lea with [rip + ...], not "offset": position-independent (Chapter 20 found this)
+    lea   rdi, [rip + rng_state]    # lea with [rip + ...], not "offset": position-independent (Chapter 21 found this)
     mov   esi, 8
     xor   edx, edx                  # flags = 0
     syscall

@@ -2,7 +2,7 @@
 # Included with:  .include "macros.inc"
 # Macros are TEXT SUBSTITUTION done by the assembler, so they live in a file that every program includes.
 # (The functions they call must be visible to the including file: either defined in it, or declared with
-# `extern`, as in the linked program of Chapter 19.)
+# `extern`, as in the linked program of Chapter 20.)
 #
 # ---- text macros --------------------------------------------------------------------------
 # defstr NAME, "text", 10   defines NAME (the bytes) and NAME_len (their count)

@@ -1,6 +1,6 @@
 # Appendix E — Debugger and Tools Cheat Sheet
 
-Commands for **GDB** and **LLDB**, and for the build and inspection tools used in this book. [Chapters 2, 6, 9, 10, 11, 17, 19, and 20]
+Commands for **GDB** and **LLDB**, and for the build and inspection tools used in this book. [Chapters 2, 6, 9, 10, 11, 18, 20, and 20]
 
 **How it was checked.** I ran every command in these tables, in batch mode, against a small assembly program (a few instructions, a call, a data label, and a system call), with GDB 17.1, LLDB 21.1.8, LLVM 21.1.8 (`llvm-mc`, `llvm-objdump`), GNU binutils 2.46, GCC 15.2, and Clang 21.1.8. Where a command misbehaves for assembly programs, the table says so.
 
@@ -131,7 +131,7 @@ LLDB is the debugger of the LLVM project (it is the default on macOS). Its comma
 > 1. `breakpoint set -n _start` stops at `_start + 5`, **after** the first instruction, because LLDB tries to skip a function's "prologue". Here that hides the instruction you wanted to see.
 > 2. A breakpoint placed *exactly at the program's entry address* (`breakpoint set -K false -n _start`, or `--address 0x401000`) is **not hit** by `run`: the program printed its output and exited. To stop on the first instruction use **`process launch --stop-at-entry`**. (In GDB, `break _start` followed by `run` does stop at `_start + 0`.)
 
-> **A third surprise: `.include` and line numbers (tested).** `llvm-mc -g` writes one file name into the debug information. Code that arrives through `.include` (Chapters 10 to 15) is therefore reported under the *including* file's name with the included file's own line numbers, so `breakpoint set -f number.asm -l 35` stops inside the included `write_z`. Break on a label instead (`breakpoint set -n after_parse`, GDB: `break after_parse`), or on an address (`breakpoint set -a 0x401021`). Programs linked from separate files (Chapter 19) are not affected.
+> **A third surprise: `.include` and line numbers (tested).** `llvm-mc -g` writes one file name into the debug information. Code that arrives through `.include` (Chapters 10 to 15) is therefore reported under the *including* file's name with the included file's own line numbers, so `breakpoint set -f number.asm -l 35` stops inside the included `write_z`. Break on a label instead (`breakpoint set -n after_parse`, GDB: `break after_parse`), or on an address (`breakpoint set -a 0x401021`). Programs linked from separate files (Chapter 20) are not affected.
 
 > **Two more LLDB surprises (both tested).** (4) In batch mode, `lldb -b -o run -o bt ...` **skips every command after a signal stop** (SIGSEGV, SIGFPE, SIGTRAP): nothing after the stop is run or printed. Put the commands in a file and use `lldb -b -s FILE ./prog`, which does run them (breakpoint and watchpoint stops are not affected). (5) For an address in a gap between mappings, `memory region` is usually right (`---`: the case in Chapter 14's `after_free`), but in one test (`debugging/broken/14-stale-pointer`) it reported `rwx` for a page that GDB's `info proc mappings` and the kernel's SIGSEGV message both show as unmapped. Cross-check with the fault message or `/proc/PID/maps`.
 
@@ -174,11 +174,11 @@ The book's Makefiles use exactly these features (see `chapters/04-registers-memo
 | `llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o x.o x.asm` | assemble to a 64-bit Linux object file, with debug information |
 | `llvm-mc -I dir/ ...` | where `.include` looks for files |
 | `llvm-mc --defsym N=5 ...` | define the assembler constant `N` from the command line (for `.if` / `.ifndef`) |
-| `llvm-mc -triple=x86_64-linux-gnu --show-encoding --output-asm-variant=1 x.asm` | print each instruction with its machine-code bytes in a comment (a **listing**, Chapter 20) |
+| `llvm-mc -triple=x86_64-linux-gnu --show-encoding --output-asm-variant=1 x.asm` | print each instruction with its machine-code bytes in a comment (a **listing**, Chapter 21) |
 | `llvm-objdump -d -l --x86-asm-syntax=intel x.o` | disassemble with the source line above each instruction (needs `-g`) |
 | `ld -o x x.o` | link an object file into an executable |
-| `ld -e begin -o x x.o` | link with an entry point other than `_start` (here `begin`; Chapter 19) |
-| `ld -o x x.o -Map=x.map` | also write a **linker map**: where every section and symbol was placed (Chapter 20) |
+| `ld -e begin -o x x.o` | link with an entry point other than `_start` (here `begin`; Chapter 20) |
+| `ld -o x x.o -Map=x.map` | also write a **linker map**: where every section and symbol was placed (Chapter 21) |
 
 A `--show-encoding` line looks like `add rax, rbx   # encoding: [0x48,0x01,0xd8]`: the instruction, then its bytes. The map shows, for example, `.text 0x0000000000401000 0x44` and `_start` at `0x401000`.
 
@@ -196,7 +196,7 @@ Tested on the practice program:
 | `readelf -S -W prog` | the section headers |
 | `readelf -s prog` | symbols |
 | `nm -n prog` | symbols sorted by address (`T` = code, `D`/`d` = data, lowercase = local) |
-| `objdump -dr -M intel file.o` | disassembly **with relocations**: each blank the linker must fill, such as `R_X86_64_PC32 print_greeting-0x4` (Chapter 19) |
+| `objdump -dr -M intel file.o` | disassembly **with relocations**: each blank the linker must fill, such as `R_X86_64_PC32 print_greeting-0x4` (Chapter 20) |
 | `readelf -r file.o` | the relocation table (`.rela.text` for the code) |
 | `readelf -l -W prog` | the program headers (**segments**): what the kernel loads, and with which permissions |
 | `readelf -d prog` | the dynamic section: the `NEEDED` shared libraries of a dynamic program |
@@ -239,11 +239,11 @@ Read it with Appendix C: the arguments arrive in `edi` and `esi` (the 1st and 2n
 | `clang -S -masm=intel -O2 file.c` | the same with Clang (both accept `-masm=intel`) |
 | `gcc -c -O2 file.c` then `objdump -d -M intel file.o` | the machine code the compiler actually made: `8d 04 37  lea eax,[rdi+rsi*1]` |
 
-Compiler output depends on the compiler version and flags (Chapter 20). Chapter 20 §20.10 compares the listings of a loop at `-O0` and `-O2` in gcc and clang, and shows AT&T syntax next to Intel. For a *listing* (bytes per source line) use `llvm-mc --show-encoding -output-asm-variant=1`; for a linker *map* use `-Wl,-Map=file.map` (§20.11).
+Compiler output depends on the compiler version and flags (Chapter 21). Chapter 21 §21.10 compares the listings of a loop at `-O0` and `-O2` in gcc and clang, and shows AT&T syntax next to Intel. For a *listing* (bytes per source line) use `llvm-mc --show-encoding -output-asm-variant=1`; for a linker *map* use `-Wl,-Map=file.map` (§21.11).
 
 ## E.6 Tracing: `strace`, `ltrace`, and GDB's `catch syscall`
 
-Three tools answer three different questions about a running program. [Chapters 2, 10, 11, 16, 17, and 20]
+Three tools answer three different questions about a running program. [Chapters 2, 10, 11, 17, 18, and 20]
 
 | Question | Tool |
 |---|---|
@@ -283,7 +283,7 @@ Things to know:
 - **Errors are decoded.** The raw kernel result is `-errno` in `rax` (`-2` for `ENOENT`; Appendix D §D.4); `strace` shows the C-style `-1 ENOENT (message)`.
 - **Your own programs make only the calls you wrote**; the `hello` program above makes three (`execve`, `write`, `exit`). A six-line C program that calls `printf` made 35 calls (memory setup, loading libraries, and so on) before and around its one `write`.
 - **A summary of a whole session:** `printf '1\n2\n3\nabc\nq\n' | strace -c ./character` printed, for example, 52 `write` calls, 14 `read` calls, and 1 each of `execve` and `getrandom`.
-- **Files:** `strace -e trace=openat,read,write,close,rename,fsync ./prog` is the view for Chapter 16's programs. Each file the program opens appears once as `openat(AT_FDCWD, "path", flags, mode) = FD`, and every later call on that `FD` is that file: you can count the reads, see how many bytes each returned (the number after the `=`; compare with the count it asked for, the last argument), and see the `fsync` and `rename` of a safe save. On a pipe the same program shows reads that return fewer bytes than were asked for.
+- **Files:** `strace -e trace=openat,read,write,close,rename,fsync ./prog` is the view for Chapter 17's programs. Each file the program opens appears once as `openat(AT_FDCWD, "path", flags, mode) = FD`, and every later call on that `FD` is that file: you can count the reads, see how many bytes each returned (the number after the `=`; compare with the count it asked for, the last argument), and see the `fsync` and `rename` of a safe save. On a pipe the same program shows reads that return fewer bytes than were asked for.
 - **Mode message:** `[ Process PID=... runs in 32 bit mode. ]` means the program is a 32-bit program, or (a classic bug) a 64-bit program that is calling the kernel with `int 0x80` (Appendix C §C.8).
 
 ### ltrace
@@ -295,7 +295,7 @@ $ ltrace ./hello
 Couldn't find .dynsym or .dynstr in "/proc/.../exe"
 ```
 
-It is for Chapter 20, where C and assembly call each other. For a small C program that calls `strlen` and `printf`:
+It is for Chapter 21, where C and assembly call each other. For a small C program that calls `strlen` and `printf`:
 
 ```console
 $ ltrace ./greet

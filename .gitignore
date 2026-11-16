@@ -15,12 +15,12 @@ out/
 target/
 .zig-cache/
 
-# core files (Chapter 17): core.PID has an "extension", so it would otherwise be tracked
+# core files (Chapter 18): core.PID has an "extension", so it would otherwise be tracked
 core.[0-9]*
 **/core.[0-9]*
 
-# Chapter 20: Windows build products and compiler listings
+# Chapter 21: Windows build products and compiler listings
 *.obj
 *.exe
 *.lib
-chapters/20-c-ffi/compiler/*.s
+chapters/21-c-ffi/compiler/*.s

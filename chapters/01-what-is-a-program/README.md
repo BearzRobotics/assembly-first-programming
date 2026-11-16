@@ -177,7 +177,7 @@ You have now seen the same program in three forms. They are the stages of a chai
 - The **linker** (`ld`) combines object files into a single **executable** and decides where things go.
 - When you type `./trace`, the shell asks the kernel to run the file. The kernel copies it into memory and points `rip` at its first instruction. The running program is called a **process**. (On Linux the request is the system call `execve`: see `man 2 execve`, [execve(2)](https://man7.org/linux/man-pages/man2/execve.2.html).)
 
-Chapter 2 does this chain for real, and Chapter 19 opens up the object-file and executable formats.
+Chapter 2 does this chain for real, and Chapter 20 opens up the object-file and executable formats.
 
 ### Levels of language
 
@@ -243,7 +243,7 @@ The project grows in five **checkpoints**, each a complete working program:
   fixed            interactive menu,    dice rolls,       several characters,  save and load,
   character        ability modifiers,   editing fields,   stored with a        error handling,
   sheet            checked input        functions         documented layout    tests, final audit
-  (Ch. 4)          (Ch. 10)             (Ch. 11)          (Ch. 15)             (Ch. 21)
+  (Ch. 4)          (Ch. 10)             (Ch. 11)          (Ch. 15)             (Ch. 22)
 ```
 
 Not every chapter changes the project. Some chapters are independent exercises about a single idea.
@@ -309,7 +309,7 @@ The solutions are kept apart so you can avoid them while you work:
 
 ## 1.9 A map of the book
 
-The book has five parts, 26 chapters, and appendices. This is the whole route; do not worry if some terms are unfamiliar yet. Each is introduced when it is needed.
+The book has five parts, 27 chapters, and appendices. This is the whole route; do not worry if some terms are unfamiliar yet. Each is introduced when it is needed.
 
 ### Part I — First Contact with the Machine
 
@@ -340,27 +340,28 @@ The book has five parts, 26 chapters, and appendices. This is the whole route; d
 | 13 | Algorithms and Complexity | searching, sorting basics, correctness, and cost |
 | 14 | Dynamic Memory | allocating memory, ownership, lifetime, and growing storage |
 | 15 | Data Structures | stack, queue, dynamic array, and linked list; **checkpoint D** |
-| 16 | Files and Persistence | file descriptors, partial reads and writes, a documented text save format, safe saving (write, flush, rename), and loading a file defensively |
+| 16 | Data-Oriented Design | arrays of structures versus structures of arrays, hot and cold fields, cache lines, measured with `perf`; why Zig's `MultiArrayList` looks the way it does |
+| 17 | Files and Persistence | file descriptors, partial reads and writes, a documented text save format, safe saving (write, flush, rename), and loading a file defensively |
 
 ### Part IV — Seeing and Fixing What Happens
 
 | Ch. | Title | What you do |
 |---|---|---|
-| 17 | Debugging Systematically | the debugging method, LLDB in depth (conditional breakpoints, watchpoints, command files), crashes and core files, shrinking failing inputs, assertions and invariant checks, and revisiting earlier bugs |
-| 18 | Documentation as a Programming Skill | manual pages, headers, the Intel manual, ABI documents, and the tools' own help: finding answers yourself, testing a doubtful manual by experiment, and writing documentation that stays true (a manual page for the OSE manager) |
-| 19 | Object Files, Linking, and Executables | ELF, symbols, relocations, and static versus dynamic linking |
-| 20 | C Foreign Function Interface and Compiler Output | calling C from assembly and assembly from C; reading what compilers produce; optional project on Windows |
-| 21 | Finish and Audit the OSE CLI | audit (input, exit statuses, memory, conventions), refactor, document, and list the limits; **checkpoint E** |
+| 18 | Debugging Systematically | the debugging method, LLDB in depth (conditional breakpoints, watchpoints, command files), crashes and core files, shrinking failing inputs, assertions and invariant checks, and revisiting earlier bugs |
+| 19 | Documentation as a Programming Skill | manual pages, headers, the Intel manual, ABI documents, and the tools' own help: finding answers yourself, testing a doubtful manual by experiment, and writing documentation that stays true (a manual page for the OSE manager) |
+| 20 | Object Files, Linking, and Executables | ELF, symbols, relocations, and static versus dynamic linking |
+| 21 | C Foreign Function Interface and Compiler Output | calling C from assembly and assembly from C; reading what compilers produce; optional project on Windows |
+| 22 | Finish and Audit the OSE CLI | audit (input, exit statuses, memory, conventions), refactor, document, and list the limits; **checkpoint E** |
 
 ### Part V — Beyond Linux (short capstone chapters)
 
 | Ch. | Title | What you do |
 |---|---|---|
-| 22 | Legacy BIOS: A Bootable Interactive Program | real mode and a program that boots without an operating system, in QEMU |
-| 23 | UEFI: A Modern Firmware Application | the firmware services of a modern PC |
-| 24 | Arduino Uno R3: Physical Input and Output | the AVR instruction set and a hardware reaction timer |
-| 25 | RISC-V in QEMU | a new instruction set, a calling convention, and a serial command interface |
-| 26 | Where to Go Next | how to approach any new machine, manual, or language |
+| 23 | Legacy BIOS: A Bootable Interactive Program | real mode and a program that boots without an operating system, in QEMU |
+| 24 | UEFI: A Modern Firmware Application | the firmware services of a modern PC |
+| 25 | Arduino Uno R3: Physical Input and Output | the AVR instruction set and a hardware reaction timer |
+| 26 | RISC-V in QEMU | a new instruction set, a calling convention, and a serial command interface |
+| 27 | Where to Go Next | how to approach any new machine, manual, or language |
 
 ### Appendices
 
@@ -414,7 +415,7 @@ A few more notes:
 - **Output is real.** Where the book shows the output of a program, it was produced by running it. Memory addresses and a few messages vary between computers and tool versions; the book says so where it matters, and Appendix A lists the versions the book was tested with.
 - **Copying code.** I want you to type the early examples, because typing is how the instructions stick. But when you do copy, the formatting should survive. Every example is a real file in the book's repository (the chapter folders); copy from those and nothing is lost. The book also comes as an HTML edition, which copies exactly. Some PDF viewers collapse runs of spaces when you copy, which squashes the indentation and the aligned comments; the PDF itself holds the correct text, and a different viewer (or `pdftotext -layout`) shows it.
 - **Hexadecimal** numbers start with `0x`. You will learn to read them in Chapter 3.
-- Instructions are written in **Intel syntax**: the destination comes first, as in `mov rax, 2` (put 2 *into* rax). Another notation, AT&T, writes it the other way round; we meet it in Chapter 20.
+- Instructions are written in **Intel syntax**: the destination comes first, as in `mov rax, 2` (put 2 *into* rax). Another notation, AT&T, writes it the other way round; we meet it in Chapter 21.
 
 ### Words to know
 

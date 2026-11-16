@@ -1,4 +1,4 @@
-# random.asm - random numbers and dice as a separate OBJECT FILE (Chapter 19).
+# random.asm - random numbers and dice as a separate OBJECT FILE (Chapter 20).
 # Build:  llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I ../lib/ -o random.o ../lib/random.asm    then link random.o.
 
 .intel_syntax noprefix

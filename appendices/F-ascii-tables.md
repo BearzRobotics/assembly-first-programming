@@ -201,7 +201,7 @@ Western European letters. Its first 256 values are identical to the first 256 Un
 
 ### F.2.2 Code page 437 (the original IBM PC), 128–255
 
-Accented letters, Greek letters, math symbols and box-drawing characters (used for text-mode "windows"). This is the character set that the PC's display hardware and BIOS (Chapter 22) used by default.
+Accented letters, Greek letters, math symbols and box-drawing characters (used for text-mode "windows"). This is the character set that the PC's display hardware and BIOS (Chapter 23) used by default.
 
 
 | Dec | Hex | Char | Dec | Hex | Char | Dec | Hex | Char | Dec | Hex | Char |

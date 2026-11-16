@@ -84,7 +84,7 @@ $ gdb --version | head -1
 $ strace -V | head -1
 ```
 
-Version numbers will differ from ours. This book was tested with LLVM 21.1, GNU binutils 2.46, GDB 17.1, LLDB 21.1, GCC 15.2, strace 6.19, and Make 4.4.1 on Ubuntu 26.04. Older versions mostly work, but exact output (and a few warnings) can differ. From the repository root, `make check-tools` lists any tool that is missing. A few more are optional or are needed only later: `lldb` (a second debugger, Appendix E §E.2), `clang` (Chapter 20: it also assembles `.s` files, and the Windows project uses LLVM) and `ltrace` (Chapter 20), and `qemu-system-x86` (Part V). Appendix A §A.4 has one command that installs everything at once.
+Version numbers will differ from ours. This book was tested with LLVM 21.1, GNU binutils 2.46, GDB 17.1, LLDB 21.1, GCC 15.2, strace 6.19, and Make 4.4.1 on Ubuntu 26.04. Older versions mostly work, but exact output (and a few warnings) can differ. From the repository root, `make check-tools` lists any tool that is missing. A few more are optional or are needed only later: `lldb` (a second debugger, Appendix E §E.2), `clang` (Chapter 21: it also assembles `.s` files, and the Windows project uses LLVM) and `ltrace` (Chapter 21), and `qemu-system-x86` (Part V). Appendix A §A.4 has one command that installs everything at once.
 
 > **Look it up.** Each tool documents itself: `man ld`, `llvm-mc --help`, `info make`, `man objdump`. Online: [llvm-mc command guide](https://llvm.org/docs/CommandGuide/llvm-mc.html), [GNU Make manual](https://www.gnu.org/software/make/manual/), [GDB manual](https://sourceware.org/gdb/current/onlinedocs/gdb.html), [GNU Binutils](https://sourceware.org/binutils/docs/binutils/). All of these are collected in [`reference/resources.md`](../../reference/resources.md).
 
@@ -168,7 +168,7 @@ Hello, world!
 
 > **Cheat sheet.** Appendix B (instructions and directives) and Appendix D §D.1 and §D.2 (system call numbers and which register holds which argument).
 
-**Two steps.** `llvm-mc` turns `hello.asm` into an **object file** (`hello.o`) containing machine code. Its options say: `-filetype=obj` write an object file (not text); `-triple=x86_64-linux-gnu` the machine and operating system to assemble for (this is how one LLVM can serve many processors); `-g` record the source line numbers for GDB. `ld`, the **linker**, turns the object file into a runnable **executable**. Chapter 19 explains why there are two steps. The `Makefile` just records these two commands so you do not retype them; `make` reruns only what changed.
+**Two steps.** `llvm-mc` turns `hello.asm` into an **object file** (`hello.o`) containing machine code. Its options say: `-filetype=obj` write an object file (not text); `-triple=x86_64-linux-gnu` the machine and operating system to assemble for (this is how one LLVM can serve many processors); `-g` record the source line numbers for GDB. `ld`, the **linker**, turns the object file into a runnable **executable**. Chapter 20 explains why there are two steps. The `Makefile` just records these two commands so you do not retype them; `make` reruns only what changed.
 
 **Reading the source.** Each line is `label: instruction operands # comment`. Everything after `#` is a comment for humans. (Do not use `;` for comments: in `llvm-mc` a semicolon *separates statements*, so `mov rax, 1 ; mov rdi, 1` is two instructions on one line.)
 
@@ -192,9 +192,9 @@ Hello, world!
 > - `mov` and `syscall`: [Intel SDM](https://cdrdv2.intel.com/v1/dl/getContent/671200) Vol. 2, *MOV—Move*, *SYSCALL—Fast System Call*. The *Intel® 64 and IA-32 Architectures Software Developer's Manual* (SDM) is one large PDF; open it and search (Ctrl-F) for the entry title. Volume 2 has one entry per instruction, each with a *Description*, an *Operation* section in pseudocode, and *Flags Affected*. (Intel's [SDM landing page](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) lists the current edition; section numbers can shift between editions.)
 > - `llvm-mc` implements the directives of the GNU assembler, whose manual is the reference: `.ascii`: [Ascii](https://sourceware.org/binutils/docs/as/Ascii.html). `.equ`: [Equ](https://sourceware.org/binutils/docs/as/Equ.html). Sections: [Section](https://sourceware.org/binutils/docs/as/Section.html). `.globl`: [Global](https://sourceware.org/binutils/docs/as/Global.html). Intel syntax: [i386-Syntax](https://sourceware.org/binutils/docs/as/i386_002dSyntax.html). The tool itself: [llvm-mc](https://llvm.org/docs/CommandGuide/llvm-mc.html).
 
-**Boilerplate for now.** `.globl _start` ("global") and the section lines are ceremony you can copy. `_start` is where Linux begins running your program; we explain sections and symbols properly in Chapter 19.
+**Boilerplate for now.** `.globl _start` ("global") and the section lines are ceremony you can copy. `_start` is where Linux begins running your program; we explain sections and symbols properly in Chapter 20.
 
-> **Which registers, which numbers?** These come from the Linux system-call ABI, not from the CPU itself. You will learn to look them up yourself in Chapter 18.
+> **Which registers, which numbers?** These come from the Linux system-call ABI, not from the CPU itself. You will learn to look them up yourself in Chapter 19.
 
 ### Coming from 32-bit assembly, or from an older tutorial?
 
@@ -231,7 +231,7 @@ Everyone mistypes. The assembler reports errors with the file, line, and column,
 
 Read the **first** error first: later ones are often a consequence of it. An error stops the object file from being written, so there is nothing to link.
 
-**A missing name is not an assembler error.** `jmp nowhere` assembles without complaint: the assembler assumes `nowhere` is defined in some other file and leaves a note for the linker (Chapter 19). The mistake appears one step later, as `ld`'s `undefined reference to 'nowhere'`.
+**A missing name is not an assembler error.** `jmp nowhere` assembles without complaint: the assembler assumes `nowhere` is defined in some other file and leaves a note for the linker (Chapter 20). The mistake appears one step later, as `ld`'s `undefined reference to 'nowhere'`.
 
 **Some mistakes are not reported at all.** `llvm-mc` is more lenient than NASM, and I found three silent ones:
 
@@ -362,7 +362,7 @@ The greeting appears when the kernel runs `write`. Type `quit` to leave.
 | `disassemble -c 3` | `x/3i $pc` | show the next instructions |
 | `quit` | `quit` | exit |
 
-> **Syntax note.** Both debuggers print disassembly in AT&T syntax by default (for example `mov $0x1,%rax`). In LLDB run `settings set target.x86-disassembly-flavor intel`; in GDB, `set disassembly-flavor intel`. We return to the two syntaxes in Chapter 20.
+> **Syntax note.** Both debuggers print disassembly in AT&T syntax by default (for example `mov $0x1,%rax`). In LLDB run `settings set target.x86-disassembly-flavor intel`; in GDB, `set disassembly-flavor intel`. We return to the two syntaxes in Chapter 21.
 
 ### Watching the system calls with `strace`
 
@@ -403,7 +403,7 @@ That one line is the answer to the second broken program in §2.7: run `strace` 
 
 ## 2.9 Documentation exercise
 
-Open the manual page `man 2 write`. Find the signature of `write`, then match its three parameters to `rdi`, `rsi`, and `rdx` in our program. (The register assignment is not in that page; it is in the syscall ABI, which you will find in Chapter 18.)
+Open the manual page `man 2 write`. Find the signature of `write`, then match its three parameters to `rdi`, `rsi`, and `rdx` in our program. (The register assignment is not in that page; it is in the syscall ABI, which you will find in Chapter 19.)
 
 ## 2.10 Summary
 

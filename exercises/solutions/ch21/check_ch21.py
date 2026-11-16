@@ -1,57 +1,87 @@
 #!/usr/bin/env python3
-"""check_ch21.py - build and check the Chapter 21 exercise solutions (run from anywhere)."""
-import os, shutil, subprocess, sys, tempfile
+"""check_ch21.py: build and run the Chapter 21 exercise solutions and compare with the verified results."""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-PROJ = os.path.abspath(os.path.join(HERE, "..", "..", "..", "projects", "ose-character-manager"))
-fails = 0
-def check(ok, what, extra=""):
-    global fails
-    print(("pass  " if ok else "FAIL  ") + what + ("" if ok else "\n    " + extra)); fails += not ok
-def sh(cmd, **kw): return subprocess.run(cmd, capture_output=True, timeout=120, **kw)
-def stage_copy(patch=None):
-    tmp = tempfile.mkdtemp()
-    shutil.copytree(os.path.join(PROJ, "lib"), tmp + "/lib")
-    shutil.copytree(os.path.join(PROJ, "ch21-final"), tmp + "/stage", ignore=shutil.ignore_patterns("character", "character_*", "*.o", "__pycache__"))
-    if patch:
-        p = sh(["patch", "-p1", "-d", tmp + "/stage", "-i", os.path.join(HERE, patch)])
-        check(p.returncode == 0, f"{patch} applies cleanly", p.stdout.decode() + p.stderr.decode())
-    p = sh(["make", "-s", "character", "character_debug"], cwd=tmp + "/stage")
-    check(p.returncode == 0, "the patched stage builds", p.stderr.decode())
-    return tmp + "/stage"
+failures = []
 
-stage = os.path.join(PROJ, "ch21-final")
-sh(["make", "-s", "character"], cwd=stage)
-prog = os.path.join(stage, "character")
 
-# ex1
-p = sh([prog, "--", "--help"], input=b"q\n")
-check(p.returncode == 1 and b"Could not read --help: No such file or directory." in p.stdout and p.stderr == b"character: cannot start with --help\n",
-      "ex1: after '--', '--help' is a FILE name: status 1, no such file", repr(p))
-# ex2
-sys.path.insert(0, os.path.join(stage, "tour"))
-import memmap
-_, _, v0 = memmap.snapshot(prog, [])
-_, _, v1 = memmap.snapshot(prog, ["7", "Pip"])
-check(v0["party"][2:4] == (4, 4) and v1["party"][2:4] == (5, 8) and v1["party"][1] & 0xfff == 0x010,
-      "ex2: the fifth character doubles the capacity 4 -> 8 and the storage is a new block (pointer ends in 0x010)", f"{v0['party']} {v1['party']}")
-# ex3
-import callgraph
-funcs, calls, _ = callgraph.parse()
-check(sorted(f for f, cs in calls.items() if "vec_free" in cs) == ["_start", "load_path", "save_party"],
-      "ex3: vec_free is called from _start, load_path and save_party")
-# ex4: the planted leak on the rejected-file path
-s4 = stage_copy("ex4-leak-rejected.patch")
-p = sh([sys.executable, "-I", os.path.join(stage, "tests", "check_leaks.py"), os.path.join(s4, "character"), "20"], cwd=stage)
-check(p.returncode == 1 and b"rejected.ini" in p.stdout, "ex4: check_leaks.py reports the leak, in the session that loads rejected.ini", p.stdout.decode()[-300:])
-# challenge: --list
-s5 = stage_copy("challenge-list.patch")
-p = sh([os.path.join(s5, "character"), "--list"])
-check(p.returncode == 0 and p.stdout.startswith(b"1. Brannoc Thistledown (level 1)  <- current\n2. Isolde Verrane (level 2)\n") and b"> " not in p.stdout,
-      "challenge: --list prints the party without the menu", repr(p.stdout))
-tmp = tempfile.mkdtemp(); f = tmp + "/p.ini"
-sh([prog], input=f"7\nZed\ns\n{f}\nq\n".encode())
-p = sh([os.path.join(s5, "character"), "--list", f])
-check(p.returncode == 0 and b"5. Zed (level 1)" in p.stdout and b"Loaded 5" in p.stdout, "challenge: --list FILE lists the loaded party", repr(p.stdout))
-p = sh([os.path.join(s5, "character"), "--list", tmp + "/missing"])
-check(p.returncode == 1, "challenge: --list with a missing file: status 1", repr(p))
-sys.exit(1 if fails else 0)
+def check(ok, what, detail=""):
+    if not ok:
+        failures.append(what)
+        print(f"FAIL: {what} {detail}")
+
+
+def sh(cmd, **kw):
+    kw.setdefault("capture_output", True)
+    kw.setdefault("timeout", 60)
+    return subprocess.run(cmd, **kw)
+
+
+tmp = tempfile.mkdtemp()
+
+
+def build_asm(name):
+    obj = os.path.join(tmp, name + ".o")
+    exe = os.path.join(tmp, name)
+    p = sh(["llvm-mc", "-filetype=obj", "-triple=x86_64-linux-gnu", "-g", "-o", obj, os.path.join(HERE, name + ".asm")])
+    check(p.returncode == 0, f"assemble {name}", p.stderr.decode())
+    p = sh(["clang", "-o", exe, obj])
+    check(p.returncode == 0, f"link {name}", p.stderr.decode())
+    return exe
+
+
+exe = build_asm("ex2-args-reverse")
+p = sh([exe, "a", "b", "c"])
+check(p.stdout.decode() == "c\nb\na\n" + exe + "\n", "ex2 prints the arguments in reverse", p.stdout.decode())
+
+exe = build_asm("ex3-rand")
+ref = os.path.join(tmp, "ex3-ref")
+sh(["gcc", "-o", ref, os.path.join(HERE, "ex3-rand-reference.c")], check=True)
+a, b = sh([exe]).stdout, sh([ref]).stdout
+check(a == b == b"1 1 6 4 5 \n", "ex3: assembly and C give the same five rolls", f"{a!r} {b!r}")
+
+exe = build_asm("ex4-strftime-date")
+check(sh([exe]).stdout == b"1970-01-01\n", "ex4 prints 1970-01-01")
+
+exe = build_asm("ex5-align-probe")
+check(sh([exe]).stdout.decode() == "0 pushes: rsp mod 16 = 8\n1 pushes: rsp mod 16 = 0\n2 pushes: rsp mod 16 = 8\n3 pushes: rsp mod 16 = 0\n",
+      "ex5 alignment probe")
+
+obj = os.path.join(tmp, "max3.o")
+sh(["llvm-mc", "-filetype=obj", "-triple=x86_64-linux-gnu", "-g", "-o", obj, os.path.join(HERE, "ex6-max3.asm")], check=True)
+exe = os.path.join(tmp, "ex6")
+sh(["clang", "-Wall", "-o", exe, os.path.join(HERE, "ex6-max3.c"), obj], check=True)
+p = sh([exe])
+check(p.stdout == b"max3 agrees with C on 100000 random triples\n", "ex6 max3 against C", p.stdout.decode())
+
+exe = build_asm("challenge-sortnames")
+check(sh([exe]).stdout.decode() == "Ann: 9\nBo: 12\nMira: 14\nZoe: 17\n", "challenge: records sorted by name")
+
+# ex7: the Windows exit-length variant (needs llvm-mc, llvm-dlltool, ld or lld-link; Wine to run it)
+if shutil.which("llvm-dlltool"):
+    wsrc = os.path.abspath(os.path.join(HERE, "..", "..", "..", "chapters", "20-c-ffi", "windows"))
+    wdir = os.path.join(tmp, "win")
+    os.mkdir(wdir)
+    shutil.copy(os.path.join(HERE, "ex7-greet-exit-length.asm"), os.path.join(wdir, "greet.asm"))
+    shutil.copy(os.path.join(wsrc, "kernel32.def"), wdir)
+    shutil.copy(os.path.join(wsrc, "Makefile"), wdir)
+    p = sh(["make", "-s", "greet.exe"], cwd=wdir)
+    check(p.returncode == 0, "build ex7", p.stdout.decode() + p.stderr.decode())
+    if shutil.which("wine") and p.returncode == 0:
+        env = dict(os.environ, WINEDEBUG="-all")
+        for given, code in ((b"Zoe\n", 3), (b"Mira\r\n", 4), (b"", 0)):
+            q = sh(["wine", os.path.join(wdir, "greet.exe")], input=given, env=env)
+            check(q.returncode == code, f"ex7 exit status for {given!r}", f"{q.returncode}")
+else:
+    print("note: llvm-dlltool not found; ex7 skipped")
+
+shutil.rmtree(tmp)
+if failures:
+    print(f"{len(failures)} failure(s)")
+    sys.exit(1)
+print("all Chapter 21 solution checks passed")

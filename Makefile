@@ -8,7 +8,7 @@ LANGS := python3 rustc cargo zig
 .PHONY: check-tools
 check-tools:
 	@for group in CORE LATER LANGS PDF; do \
-	  case $$group in CORE) list="$(CORE)"; title="core (Chapters 1-19)";; LATER) list="$(LATER)"; title="optional / later";; LANGS) list="$(LANGS)"; title="other languages (Transfer sections)";; PDF) list="$(PDF)"; title="only for make pdf";; esac; \
+	  case $$group in CORE) list="$(CORE)"; title="core (Chapters 1-20)";; LATER) list="$(LATER)"; title="optional / later";; LANGS) list="$(LANGS)"; title="other languages (Transfer sections)";; PDF) list="$(PDF)"; title="only for make pdf";; esac; \
 	  echo "$$title"; \
 	  for t in $$list; do \
 	    if command -v $$t >/dev/null; then echo "  ok       $$t"; else echo "  MISSING  $$t"; fi; \

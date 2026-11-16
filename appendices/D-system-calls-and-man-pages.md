@@ -1,6 +1,6 @@
 # Appendix D — Linux System Calls, Errors, and Manual Pages
 
-A cheat sheet for talking to the kernel, and for finding anything this book does not list. [Chapters 2, 6, 11, 16, and 18]
+A cheat sheet for talking to the kernel, and for finding anything this book does not list. [Chapters 2, 6, 11, 17, and 18]
 
 > **Look it up.** `man 2 syscall` ([syscall(2)](https://man7.org/linux/man-pages/man2/syscall.2.html)), `man 2 syscalls` (a list of every system call), `man 3 errno` ([errno(3)](https://man7.org/linux/man-pages/man3/errno.3.html)), `man 7 man-pages`. Numbers: `/usr/include/x86_64-linux-gnu/asm/unistd_64.h` or the kernel's [x86-64 system call table](https://github.com/torvalds/linux/blob/master/arch/x86/entry/syscalls/syscall_64.tbl).
 
@@ -24,10 +24,10 @@ I took the numbers from the system header `unistd_64.h` and checked the argument
 |---|---|---|---|---|
 | 0 | `read` | `fd`, `buf`, `count` | bytes read; **0 = end of input** | Ch. 6, 10 |
 | 1 | `write` | `fd`, `buf`, `count` | bytes written | Ch. 2 on |
-| 2 | `open` | `pathname`, `flags`, `mode` | a file descriptor | Ch. 16 |
-| 3 | `close` | `fd` | 0 | Ch. 16 |
+| 2 | `open` | `pathname`, `flags`, `mode` | a file descriptor | Ch. 17 |
+| 3 | `close` | `fd` | 0 | Ch. 17 |
 | 5 | `fstat` | `fd`, `statbuf` | 0 | |
-| 8 | `lseek` | `fd`, `offset`, `whence` | the new offset (`SEEK_SET` 0, `SEEK_CUR` 1, `SEEK_END` 2) | Ch. 16 |
+| 8 | `lseek` | `fd`, `offset`, `whence` | the new offset (`SEEK_SET` 0, `SEEK_CUR` 1, `SEEK_END` 2) | Ch. 17 |
 | 9 | `mmap` | `addr`, `length`, `prot`, `flags`, `fd`, `offset` | the address of the new mapping | Ch. 14 |
 | 11 | `munmap` | `addr`, `length` | 0 | Ch. 14 |
 | 12 | `brk` | `addr` | the new end of the heap | Ch. 14 |
@@ -35,9 +35,9 @@ I took the numbers from the system header `unistd_64.h` and checked the argument
 | 39 | `getpid` | (none) | the process ID | |
 | 60 | `exit` | `status` | (does not return) | Ch. 2 on |
 | 62 | `kill` | `pid`, `sig` | 0 | |
-| 74 | `fsync` | `fd` | 0 | Ch. 16 |
-| 82 | `rename` | `oldpath`, `newpath` | 0 | Ch. 16 |
-| 87 | `unlink` | `pathname` | 0 | Ch. 16 |
+| 74 | `fsync` | `fd` | 0 | Ch. 17 |
+| 82 | `rename` | `oldpath`, `newpath` | 0 | Ch. 17 |
+| 87 | `unlink` | `pathname` | 0 | Ch. 17 |
 | 231 | `exit_group` | `status` | (does not return) | |
 | 257 | `openat` | `dirfd`, `pathname`, `flags`, `mode` | a file descriptor | |
 | 318 | `getrandom` | `buf`, `buflen`, `flags` | bytes stored | Ch. 11 |
@@ -102,9 +102,9 @@ The values come from `asm-generic/errno-base.h` and `asm-generic/errno.h`; the m
 2. **Its number:** `grep -w __NR_openat /usr/include/x86_64-linux-gnu/asm/unistd_64.h`.
 3. **Its arguments:** `man 2 openat`. The *SYNOPSIS* gives the C declaration: each parameter, in order, goes into `rdi`, `rsi`, `rdx`, `r10`, `r8`, `r9`. A pointer is an address; an `int` or `size_t` is a number.
 
-(Chapter 18 turns these three lookups into a tool: `python3 -I chapters/18-documentation/syscallinfo.py write` prints the number, the C declaration from the manual page, and which register receives which parameter.)
+(Chapter 19 turns these three lookups into a tool: `python3 -I chapters/19-documentation/syscallinfo.py write` prints the number, the C declaration from the manual page, and which register receives which parameter.)
 4. **What it returns and why it fails:** *RETURN VALUE* and *ERRORS*.
-5. **Test it** in GDB with a tiny program before building on it (Chapter 17).
+5. **Test it** in GDB with a tiny program before building on it (Chapter 18).
 
 ## D.6 Navigating the manual
 
