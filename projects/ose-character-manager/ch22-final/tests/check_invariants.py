@@ -16,4 +16,8 @@ check(p.returncode == 0, "(the normal build never has the check: it exits 0)")
 # 3. the planted bug on a different character (choose the second character first)
 p = subprocess.run(["./character_corrupt"], input="9\n2\n2\n1\n10\nq\n", capture_output=True, text=True, timeout=20)
 check(p.returncode == 70 and "(character 2)" in p.stderr, "the message names the right character (the second)", p.stderr)
+# 4. a column that loses an element (Chapter 16): the check that all seven columns have the same length catches it
+p = subprocess.run(["./character_columnbug"], input="2\n1\n10\n8\nq\n", capture_output=True, text=True, timeout=20)
+check(p.returncode == 70 and "INVARIANT VIOLATED: the party's columns have different lengths" in p.stderr,
+      "a column that lost an element is caught before the next prompt: exit 70 and 'the party's columns have different lengths'", p.stderr + str(p.returncode))
 sys.exit(1 if fail else 0)

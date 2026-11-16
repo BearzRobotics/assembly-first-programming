@@ -1,5 +1,5 @@
 PROGS := character
-DEBUGPROGS := character_debug character_corrupt character_leak
+DEBUGPROGS := character_debug character_corrupt character_columnbug character_leak
 LIB := ../lib
 LLMC := llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I $(LIB)/ --defsym CHECKED_OUTPUT=1
 SRC := character.asm cli.inc persist.inc debugcheck.inc $(wildcard $(LIB)/*.inc)
@@ -17,6 +17,8 @@ character_debug.o: $(SRC)
 	$(LLMC) --defsym DEBUG=1 -o $@ character.asm
 character_leak.o: $(SRC)
 	$(LLMC) --defsym LEAK=1 -o $@ character.asm
+character_columnbug.o: $(SRC)
+	$(LLMC) --defsym DEBUG=1 --defsym COLUMNBUG=1 -o $@ character.asm
 character_corrupt.o: $(SRC)
 	$(LLMC) --defsym DEBUG=1 --defsym CORRUPT=1 -o $@ character.asm
 
@@ -27,7 +29,7 @@ clean:
 
 # Tests: run ./character with each tests/NAME.in on standard input and compare the output with tests/NAME.out.
 # `make accept` rewrites the .out files from the current program: use it only after reading the new output.
-test: character character_debug character_corrupt character_leak fuzz persist debugtests audit
+test: character character_debug character_corrupt character_columnbug character_leak fuzz persist debugtests audit
 	@fail=0; for in in tests/*.in; do \
 	  out=$${in%.in}.out; \
 	  if ./character < $$in | diff -u $$out - > /tmp/diff.$$$$ ; then echo "pass  $$in"; \
@@ -40,7 +42,7 @@ fuzz: character
 	@for seed in 1 2 3 4 5 6 7 8; do \
 	  python3 -I fuzz_party.py $$seed 400 > /tmp/fuzz_party.in; \
 	  python3 -I fuzz_party.py $$seed 400 --expect > /tmp/fuzz_party.want; \
-	  timeout 20 ./character < /tmp/fuzz_party.in | sed 's/^> //' | grep -E '^[0-9]+\. .* \(level [0-9]+\)( {2}<- current)?$$' > /tmp/fuzz_party.got; \
+	  timeout 20 ./character < /tmp/fuzz_party.in | sed 's/^> //' | grep -E '^([0-9]+\. .* \(level [0-9]+\)( {2}<- current)?|Party totals - .*)$$' > /tmp/fuzz_party.got; \
 	  if cmp -s /tmp/fuzz_party.want /tmp/fuzz_party.got; then echo "pass  fuzz seed $$seed: $$(wc -l < /tmp/fuzz_party.want) party lines equal the model"; \
 	  else echo "FAIL  fuzz seed $$seed"; diff /tmp/fuzz_party.want /tmp/fuzz_party.got | head; exit 1; fi; \
 	done
@@ -61,7 +63,7 @@ persist: character
 
 # The debug build must behave exactly like the normal one on every test (its checks must never fire on correct data),
 # and the build with a planted bug must be caught by them.
-debugtests: character_debug character_corrupt
+debugtests: character_debug character_corrupt character_columnbug
 	@fail=0; for in in tests/*.in; do \
 	  out=$${in%.in}.out; \
 	  if ./character_debug < $$in 2>/tmp/debug.err | diff -u $$out - > /tmp/diff.$$$$ ; then :; else echo "FAIL  debug build: $$in"; cat /tmp/diff.$$$$; fail=1; fi; \

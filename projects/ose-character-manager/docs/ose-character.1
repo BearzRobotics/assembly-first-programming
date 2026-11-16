@@ -18,7 +18,8 @@ ose-character \- manage a small party of tabletop role-playing characters
 .B character
 is the running project of the book
 .IR "Assembly-First Programming" .
-It keeps a party of characters in memory and lets you show, edit, roll, add, remove, save, and load them.
+It keeps a party of characters in memory and lets you show, edit, roll, add, remove, rest, hurt, total, save, and load them.
+Inside, the party is stored as columns (one array per field), so the whole-party commands read only the columns they need.
 It reads one command per line from standard input and writes its menu and results to standard output,
 so it can be used interactively or driven by a script:
 .PP
@@ -94,6 +95,15 @@ The removed character is kept on an undo stack.
 .TP
 .B u
 Undo the last removal. The character returns to its old place and becomes the current one.
+.TP
+.B h
+Rest: every character whose hit points are below their maximum heals 1 hit point.
+.TP
+.B d
+Danger: every character takes 1 damage. Hit points never go below 0.
+.TP
+.B t
+Party totals: how many characters there are, their total XP, and their total hit points out of the total maximum.
 .TP
 .B s
 Save the party to a file. You are asked for a file name.

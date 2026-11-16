@@ -10,6 +10,9 @@
 9) Choose the current character
 r) Remove a character by name
 u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
 s) Save the party to a file
 l) Load a party from a file
 q) Quit
@@ -26,6 +29,9 @@ q) Quit
 9) Choose the current character
 r) Remove a character by name
 u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
 s) Save the party to a file
 l) Load a party from a file
 q) Quit
@@ -52,6 +58,9 @@ CHA 13  (mod +1)
 9) Choose the current character
 r) Remove a character by name
 u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
 s) Save the party to a file
 l) Load a party from a file
 q) Quit
@@ -71,6 +80,9 @@ Character number: Now working on Isolde Verrane.
 9) Choose the current character
 r) Remove a character by name
 u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
 s) Save the party to a file
 l) Load a party from a file
 q) Quit
@@ -90,6 +102,9 @@ q) Quit
 9) Choose the current character
 r) Remove a character by name
 u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
 s) Save the party to a file
 l) Load a party from a file
 q) Quit

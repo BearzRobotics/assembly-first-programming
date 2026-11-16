@@ -3,10 +3,14 @@
 Starts PROGRAM, feeds it the given input lines (each ended by a newline), waits until it is asking for the next command, then
 reads /proc/PID/maps (the memory map) and /proc/PID/mem (the memory itself) and prints:
   * every memory region: address, size, permissions, and what is in it,
-  * the party and the undo stack: the `vec` records at the program's own symbols `party` and `undo` (found with nm), and
-    which region each vec's storage pointer points into.
+  * the party and the undo stack: the `vec` descriptors at the program's own symbols `party` (seven of them in a row, one per
+    column: xp, hp_max, hp_cur, name, class, level, scores) and `undo` (found with nm), and which region each vec's storage
+    pointer points into.
 Usage:  python3 -I tour/memmap.py ./character          python3 -I tour/memmap.py ./character 7 Pip 8"""
 import os, re, struct, subprocess, sys, time
+
+COLUMNS = ("xp", "hp_max", "hp_cur", "name", "class", "level", "scores")
+
 
 def snapshot(prog, lines):
     p = subprocess.Popen([prog], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
@@ -32,9 +36,13 @@ def snapshot(prog, lines):
     def read(addr, n):
         mem.seek(addr); return mem.read(n)
     vecs = {}
-    for name in ("party", "undo"):
-        data, length, cap, elem = struct.unpack("<QIII", read(sym[name], 20))
-        vecs[name] = (sym[name], data, length, cap, elem)
+    VEC = 24                                        # vec_size: the descriptor is 20 bytes, rounded up to a multiple of 8
+    for k, col in enumerate(COLUMNS):               # the party: seven vecs one after another (lib/party_functions.inc)
+        addr = sym["party"] + k * VEC
+        data, length, cap, elem = struct.unpack("<QIII", read(addr, 20))
+        vecs["party." + col] = (addr, data, length, cap, elem)
+    data, length, cap, elem = struct.unpack("<QIII", read(sym["undo"], 20))
+    vecs["undo"] = (sym["undo"], data, length, cap, elem)
     result = (maps, sym, vecs)
     p.kill(); p.wait()
     return result
@@ -54,13 +62,14 @@ if __name__ == "__main__":
     print(f"{'region':33} {'size':>8}  perms  contents")
     for lo, hi, perms, name in regions:
         what = os.path.basename(name) if name.startswith("/") else (name or "(anonymous)")
-        for vn, (addr, data, length, cap, elem) in vecs.items():
-            if lo <= data < hi and data: what = f"the storage of `{vn}` (a vec block)"
+        inside = [vn for vn, (addr, data, length, cap, elem) in vecs.items() if data and lo <= data < hi]
+        if inside:
+            what = "the storage of " + ", ".join(f"`{vn}`" for vn in inside) + (" (one vec block each)" if len(inside) > 1 else " (a vec block)")
         if name == "[stack]": what = "[stack]"
         for s in ("_start", "party", "undo", "choice"):
             if lo <= sym[s] < hi: what += f"   <- `{s}` is at {sym[s]:#x}"
         print(f"{lo:#014x}-{hi:#014x} {hi-lo:>8}  {perms}  {what}")
     print()
-    print(f"{'vec':6} {'at':>10}  {'storage pointer':>16}  {'length':>6} {'capacity':>8} {'element size':>12}")
+    print(f"{'vec':14} {'at':>10}  {'storage pointer':>16}  {'length':>6} {'capacity':>8} {'element size':>12}")
     for vn, (addr, data, length, cap, elem) in vecs.items():
-        print(f"{vn:6} {addr:#10x}  {data:#16x}  {length:6} {cap:8} {elem:12}")
+        print(f"{vn:14} {addr:#10x}  {data:#16x}  {length:6} {cap:8} {elem:12}")

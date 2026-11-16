@@ -10,6 +10,9 @@
 9) Choose the current character
 r) Remove a character by name
 u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
 s) Save the party to a file
 l) Load a party from a file
 q) Quit
@@ -28,6 +31,9 @@ Added. The party now has 5 characters.
 9) Choose the current character
 r) Remove a character by name
 u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
 s) Save the party to a file
 l) Load a party from a file
 q) Quit
@@ -45,6 +51,9 @@ Added. The party now has 6 characters.
 9) Choose the current character
 r) Remove a character by name
 u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
 s) Save the party to a file
 l) Load a party from a file
 q) Quit
@@ -62,6 +71,9 @@ Added. The party now has 7 characters.
 9) Choose the current character
 r) Remove a character by name
 u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
 s) Save the party to a file
 l) Load a party from a file
 q) Quit
@@ -79,6 +91,9 @@ Added. The party now has 8 characters.
 9) Choose the current character
 r) Remove a character by name
 u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
 s) Save the party to a file
 l) Load a party from a file
 q) Quit
@@ -97,6 +112,9 @@ Added. The party now has 9 characters.
 9) Choose the current character
 r) Remove a character by name
 u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
 s) Save the party to a file
 l) Load a party from a file
 q) Quit
@@ -121,6 +139,9 @@ q) Quit
 9) Choose the current character
 r) Remove a character by name
 u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
 s) Save the party to a file
 l) Load a party from a file
 q) Quit
@@ -148,6 +169,9 @@ Looked at 9 of 9 characters.
 9) Choose the current character
 r) Remove a character by name
 u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
 s) Save the party to a file
 l) Load a party from a file
 q) Quit
@@ -175,6 +199,9 @@ Looked at 5 of 9 characters.
 9) Choose the current character
 r) Remove a character by name
 u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
 s) Save the party to a file
 l) Load a party from a file
 q) Quit

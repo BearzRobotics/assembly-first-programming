@@ -34,10 +34,13 @@ $ man -l docs/ose-character.1
 | `ch13-search` | 13 | a party of four and a search by name |
 | `ch14-heap` | 14 | the party on the heap (it can grow) |
 | `ch15-collection` | 15 | the party as a growable array (`vec`), a current character, removal by name, undo |
-| `ch17-persistence` | 16 | save and load, in a documented text format |
-| `ch18-invariants` | 17 | a debug build that checks the party's invariants |
-| `ch20-linked` | 19 | the Chapter 12 program built from separate object files and linked |
-| `ch22-final` | 21 | the finished program: command line (`FILE`, `--help`, `--version`), checked output, one current header, and an audit |
+| `ch16-columns` | 16 | the party stored as **columns** (a structure of arrays) instead of an array of records; whole-party commands `h` (rest), `d` (damage), `t` (totals) that read only the columns they need |
+| `ch17-persistence` | 17 | save and load, in a documented text format |
+| `ch18-invariants` | 18 | a debug build that checks the party's invariants |
+| `ch20-linked` | 20 | the Chapter 12 program built from separate object files and linked |
+| `ch22-final` | 22 | the finished program: command line (`FILE`, `--help`, `--version`), checked output, one current header, an audit, and the Chapter 16 columns |
+
+The stages from Chapter 17 to Chapter 20 keep the record-based party of Chapter 15, so that each chapter changes one thing; the finished program takes the Chapter 16 layout (a **hybrid**: columns in memory, whole records at the edges, where a save file is read and written). The end-of-book challenge in Chapter 22 asks you to take it all the way, and `example-dod/` is one solution.
 
 ## How it is built
 
@@ -48,11 +51,12 @@ $ man -l docs/ose-character.1
 | `character.inc` | the 52-byte character record as named field offsets |
 | `heap.inc`, `heap_functions.inc` | the small allocator: `mem_alloc`, `mem_free`, `mem_resize` |
 | `vec.inc`, `vec_functions.inc` | the growable array |
+| `party.inc`, `party_functions.inc` | the party as columns (seven vecs): gather and scatter of whole records, search by name over the name column, SSE2 totals, rest, and damage |
 | `file.inc`, `file_functions.inc` | `open`, `write_all`, `read_all`, `file_load`, and the atomic `file_save` |
 
 And in the final stage, next to `character.asm`: `cli.inc` (options, usage, `die`, `output_failed`), `persist.inc` (`save_party`, `load_party`, and `load_path`, which the menu and the command line share), and `debugcheck.inc`.
 
-In the latest stage, the **party** is a `vec` of 52-byte records; the **current character** is an index into it, not an address, because the vec's storage can move when it grows; **removal** pushes a copy of the character onto a second vec used as a stack, which is what **undo** pops. Saving and loading are in `persist.inc`, driven by one table of the twelve keys that both the writer and the reader use. Everything follows the System V calling convention, so the functions can be called from C.
+In the finished program (and in `ch16-columns`) the **party** is seven `vec`s, one per field (`lib/party.inc`), and a whole character is **gathered** into a 52-byte record when something needs all of it (the sheet, the save file, undo). Through Chapter 15 it was one `vec` of 52-byte records; the **current character** is an index into it, not an address, because the vec's storage can move when it grows; **removal** pushes a copy of the character onto a second vec used as a stack, which is what **undo** pops. Saving and loading are in `persist.inc`, driven by one table of the twelve keys that both the writer and the reader use. Everything follows the System V calling convention, so the functions can be called from C.
 
 Conventions: functions are documented by the comment above them (arguments, results, and which registers they change); labels beginning with `.L` are private to a file and carry the name of their function; text constants are made with `defstr`, which also defines a `_len` constant.
 

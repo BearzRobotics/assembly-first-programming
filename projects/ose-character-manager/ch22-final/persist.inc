@@ -114,6 +114,8 @@ out_vec:  .skip vec_size            # the text being built for a save: a vec of 
 out_failed: .skip 4
 ps_vec:   .skip vec_size            # the party being built while a file is parsed
 ps_rec:   .skip character_size      # the character being built
+ps_new:   .skip party_size          # the new party (columns) made from ps_vec once the whole file is accepted
+sv_rec:   .skip character_size      # a character gathered from the columns for serialize_party
 ps_mask:  .skip 4                   # which keys the current [character] has had so far
 ps_state: .skip 4                   # 0 = nothing yet, 1 = after format=1, 2 = inside a [character]
 ps_current: .skip 4
@@ -215,8 +217,9 @@ serialize_party:
     call  put_z
     mov   rdi, offset party
     mov   esi, ebx
-    call  vec_get
-    mov   r12, rax                  # r12 = the record
+    lea   rdx, [rip + sv_rec]
+    call  party_get                 # the file format is records: gather this character from the columns
+    lea   r12, [rip + sv_rec]       # r12 = the record
     xor   r13d, r13d                # r13 = row of key_table
 .Lserialize_party_row:
     cmp   r13d, KEY_ROWS
@@ -836,13 +839,21 @@ load_path:
     test  ebx, ebx
     jnz   .Lload_path_rejected
 
-    mov   rdi, offset party         # accepted: now, and only now, replace the party
+    lea   rdi, [rip + ps_new]       # accepted: build the new party's columns from the parsed records ...
+    mov   rsi, offset ps_vec
+    call  party_from_records
+    mov   rbx, rax
+    mov   rdi, offset ps_vec        # ... the records themselves are not needed any more
     call  vec_free
-    lea   rsi, [rip + ps_vec]
+    test  ebx, ebx
+    jz    .Lload_path_nomem
+    mov   rdi, offset party         # and only now replace the party
+    call  party_free
+    lea   rsi, [rip + ps_new]
     mov   rdi, offset party
-    mov   ecx, vec_size
+    mov   ecx, party_size
     cld
-    rep movsb                       # the new party's description becomes the party
+    rep movsb                       # the new party's descriptors become the party
     mov   rdi, offset undo          # old undo entries mention positions in the OLD party: forget them
     call  vec_free
     mov   rdi, offset undo
@@ -858,6 +869,10 @@ load_path:
     call  write_z
     say   period
     mov   eax, 1
+    jmp   .Lload_path_out
+.Lload_path_nomem:                  # the file was fine but there is no memory for the columns: the party is unchanged
+    say   no_memory
+    xor   eax, eax
     jmp   .Lload_path_out
 .Lload_path_unreadable:
     lea   rdi, [rip + read_fail_a]

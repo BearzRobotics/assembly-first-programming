@@ -2,7 +2,7 @@
 # Assemble with   --defsym DEBUG=1   and the program calls check_party before every menu prompt.
 # An invariant is something that must be true every time the program is idle (Chapter 6 used the word for loops). Here:
 #   every character: name length 1-32 and printable ASCII; class 0-3; level 1-14; each score 3-18; hp_max at least 1 and hp not above it;
-#   the party: `current` names a character (when there are any).
+#   the party: `current` names a character (when there are any); and (since Chapter 16) all seven columns have the same length.
 # If one is false the program says WHICH, and for which character, on standard error and stops (exit status 70).
 # With   --defsym DEBUG=2   it first executes int3, so a debugger stops at the very moment the damage is noticed.
 # The checks cost time, so a normal build leaves them out. They find a bug the moment the data goes wrong, not whenever the
@@ -16,8 +16,12 @@ iv_level: .asciz "level"
 iv_score: .asciz "ability score"
 iv_hp: .asciz "hit points"
 iv_current: .asciz "current character number"
+iv_columns: .asciz "the party's columns have different lengths"
 iv_char: .asciz " (character "
 iv_end: .asciz ")\n"
+
+.bss
+dc_rec: .skip character_size         # a character gathered from the columns, to check it
 
 .text
 # invariant_failed(rdi = what (zero-terminated), esi = character number counting from 1, or 0 for "not about one character")
@@ -56,14 +60,25 @@ check_party:
     push  rbx
     push  r12
     push  r13
+    mov   ebx, 1                    # the columns must agree on how many characters there are
+.Lcheck_party_columns:
+    imul  eax, ebx, vec_size
+    lea   rcx, [rip + party]
+    mov   eax, [rcx + rax + vec.len]
+    cmp   eax, [rip + party + vec.len]
+    jne   .Lcheck_party_bad_columns
+    inc   ebx
+    cmp   ebx, offset PARTY_COLS
+    jb    .Lcheck_party_columns
     xor   ebx, ebx                  # ebx = index of the character being checked
 .Lcheck_party_next:
     cmp   ebx, [rip + party + vec.len]
     jae   .Lcheck_party_current
     mov   rdi, offset party
     mov   esi, ebx
-    call  vec_get
-    mov   r12, rax                  # r12 = the record
+    lea   rdx, [rip + dc_rec]
+    call  party_get                 # gather the character from the columns
+    lea   r12, [rip + dc_rec]       # r12 = the record
     lea   r13d, [rbx + 1]           # r13d = the character number for messages
     movzx eax, byte ptr [r12 + character.name_len]
     test  eax, eax
@@ -114,6 +129,10 @@ check_party:
     ret
 .Lcheck_party_bad_name:
     lea   rdi, [rip + iv_name]
+    jmp   .Lcheck_party_fail
+.Lcheck_party_bad_columns:
+    lea   rdi, [rip + iv_columns]
+    xor   r13d, r13d                # not about one character
     jmp   .Lcheck_party_fail
 .Lcheck_party_bad_class:
     lea   rdi, [rip + iv_class]

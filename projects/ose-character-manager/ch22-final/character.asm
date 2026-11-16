@@ -22,6 +22,7 @@
 .include "random.inc"
 .include "character.inc"
 .include "vec.inc"                  # (vec.inc includes heap.inc)
+.include "party.inc"                # Chapter 16: the party as columns
 .include "file.inc"                 # Chapter 17: open, write_all, file_load, file_save (and errno_name)
 .include "cli.inc"                  # Chapter 22: options, usage, die, output_failed
 
@@ -39,7 +40,7 @@ defstr nl, "\n"
 defstr space, " "
 defstr mid, "  (mod "
 defstr close, ")\n"
-defstr menu, "\n1) Show character sheet\n2) Edit an ability score\n3) Edit the name\n4) Roll new ability scores (3d6, in order)\n5) Set the random seed (repeatable rolls)\n6) Find a character by name\n7) Add a character\n8) List the party\n9) Choose the current character\nr) Remove a character by name\nu) Undo the last removal\ns) Save the party to a file\nl) Load a party from a file\nq) Quit\n> "
+defstr menu, "\n1) Show character sheet\n2) Edit an ability score\n3) Edit the name\n4) Roll new ability scores (3d6, in order)\n5) Set the random seed (repeatable rolls)\n6) Find a character by name\n7) Add a character\n8) List the party\n9) Choose the current character\nr) Remove a character by name\nu) Undo the last removal\nh) Rest: everyone heals 1 hit point\nd) Danger: everyone takes 1 damage\nt) Party totals\ns) Save the party to a file\nl) Load a party from a file\nq) Quit\n> "
 defstr unknown, "Unknown choice.\n"
 defstr bye, "Goodbye.\n"
 defstr updated, "Updated.\n"
@@ -68,6 +69,11 @@ defstr removed_b, ". The party now has "
 defstr restored_a, "Restored "
 defstr nothing_undo, "Nothing to undo.\n"
 defstr empty_party, "The party is empty.\n"
+defstr rested, "The party rests: everyone with hit points below their maximum heals 1.\n"
+defstr hurt, "Everyone takes 1 damage (no one goes below 0).\n"
+defstr totals_a, "Party totals - characters: "
+defstr totals_b, ", XP: "
+defstr totals_c, ", HP: "
 defstr p_choose, "Character number: "
 defstr now_on, "Now working on "
 defstr cur_mark, "  <- current"
@@ -129,7 +135,8 @@ mod_text: .ascii "-1"
 
 .bss
 choice: .skip 16
-party:  .skip vec_size              # the party: a vec of character records
+party:  .skip party_size            # the party: seven vecs, one per field (a structure of arrays)
+cur_rec: .skip character_size + 4   # the WORKING COPY of the current character (gathered by load_current)
 undo:   .skip vec_size              # removed characters, most recent last: used as a STACK
 current: .skip 4                    # the INDEX of the character options 1-5 work on (an index survives growth)
 
@@ -384,79 +391,7 @@ roll_scores:
     pop   r12
     ret
 
-# name_equal(rdi = character*, rsi = text, edx = length) -> eax = 1 if the character's name equals the text,
-# ignoring upper/lower case (ASCII letters only), else 0.
-# Different lengths cannot be equal, so that is checked first. Then compare byte by byte.
-name_equal:
-    movzx eax, byte ptr [rdi + character.name_len]
-    cmp   eax, edx
-    jne   .Lname_equal_no
-    xor   ecx, ecx
-.Lname_equal_next:
-    cmp   ecx, edx
-    jae   .Lname_equal_yes          # every byte matched
-    movzx eax, byte ptr [rdi + character.name + rcx]
-    movzx r8d, byte ptr [rsi + rcx]
-    lea   r9d, [rax - 'A']          # fold upper case to lower: ONLY for the letters A..Z.
-    cmp   r9d, 25                   # (Setting bit 5 of every byte would also change '@', '[', and others.)
-    ja    .Lname_equal_a_done
-    add   eax, 32
-.Lname_equal_a_done:
-    lea   r9d, [r8 - 'A']
-    cmp   r9d, 25
-    ja    .Lname_equal_b_done
-    add   r8d, 32
-.Lname_equal_b_done:
-    cmp   eax, r8d
-    jne   .Lname_equal_no
-    inc   ecx
-    jmp   .Lname_equal_next
-.Lname_equal_yes:
-    mov   eax, 1
-    ret
-.Lname_equal_no:
-    xor   eax, eax
-    ret
-
-# find_by_name(rdi = first record, esi = count, rdx = text, ecx = length) -> rax = index or -1; rdx = records examined
-# A LINEAR SEARCH over an array of records: step by character_size, stop at the first match.
-find_by_name:
-    push  rbx
-    push  r12
-    push  r13
-    push  r14
-    push  r15
-    mov   r12, rdi                  # the current record
-    mov   r13d, esi                 # count
-    mov   r14, rdx                  # the text
-    mov   r15d, ecx                 # its length
-    xor   ebx, ebx                  # index
-.Lfind_by_name_next:
-    cmp   ebx, r13d
-    jae   .Lfind_by_name_missing
-    mov   rdi, r12
-    mov   rsi, r14
-    mov   edx, r15d
-    call  name_equal
-    test  eax, eax
-    jnz   .Lfind_by_name_found
-    add   r12, offset character_size # the next record: the stride is the record SIZE (Chapter 12)
-    inc   ebx
-    jmp   .Lfind_by_name_next
-.Lfind_by_name_found:
-    mov   eax, ebx
-    lea   edx, [rbx + 1]
-    jmp   .Lfind_by_name_out
-.Lfind_by_name_missing:
-    mov   rax, -1
-    mov   edx, r13d
-.Lfind_by_name_out:
-    pop   r15
-    pop   r14
-    pop   r13
-    pop   r12
-    pop   rbx
-    ret
+# (The search by name is party_find_name in lib/party_functions.inc: it reads the name column only.)
 
 # find_character(): ask for a name, look it up in the party, show the sheet if found
 find_character:
@@ -476,18 +411,18 @@ find_character:
     test  rax, rax
     jz    .Lfind_character_none     # empty
     mov   rbx, rax
-    mov   rdi, [rip + party + vec.data]
-    mov   esi, [rip + party + vec.len]
-    lea   rdx, [rsp]
-    mov   ecx, ebx
-    call  find_by_name
-    mov   r12d, edx                 # how many records were examined
+    mov   rdi, offset party
+    lea   rsi, [rsp]
+    mov   edx, ebx
+    call  party_find_name           # searches the name column only
+    mov   r12d, edx                 # how many characters were examined
     cmp   rax, -1
     je    .Lfind_character_not_found
     mov   rdi, offset party
     mov   esi, eax
-    call  vec_get                   # the record with that index
-    mov   rdi, rax
+    lea   rdx, [rip + cur_rec]
+    call  party_get                 # gather the character into the working record
+    lea   rdi, [rip + cur_rec]
     call  show_sheet
     jmp   .Lfind_character_report
 .Lfind_character_not_found:
@@ -534,8 +469,8 @@ add_character:
     mov   r12d, [rip + party + vec.cap] # remember the capacity, to notice if the push grows it
     mov   rdi, offset party
     lea   rsi, [rsp]
-    call  vec_push                  # commit: copy the finished record into the party
-    test  rax, rax
+    call  party_push                # commit: scatter the finished record into the columns
+    test  eax, eax
     jz    .Ladd_character_oom
     mov   eax, [rip + party + vec.cap]
     cmp   eax, r12d
@@ -564,21 +499,22 @@ list_party:
     push  rbx
     push  r12
     push  r13
+    push  r14
     xor   r12d, r12d
 .Llist_party_row:
     cmp   r12d, [rip + party + vec.len]
     jae   .Llist_party_done
-    mov   rdi, offset party
-    mov   esi, r12d
-    call  vec_get
-    mov   rbx, rax
+    imul  eax, r12d, NAME_ENTRY
+    mov   rbx, [rip + party + party.name + vec.data]
+    add   rbx, rax                  # the name column, entry i: a length-prefixed string (no record needed)
+    mov   r14, [rip + party + party.level + vec.data]
     lea   edi, [r12 + 1]
     call  write_num
     say   dot_space
-    lea   rdi, [rbx + character.name_len]
+    mov   rdi, rbx
     call  write_p
     say   lvl_open
-    movzx edi, byte ptr [rbx + character.level]
+    movzx edi, byte ptr [r14 + r12] # the level column, entry i
     call  write_num
     say   lvl_close
     cmp   r12d, [rip + current]
@@ -589,16 +525,39 @@ list_party:
     inc   r12d
     jmp   .Llist_party_row
 .Llist_party_done:
+    pop   r14
     pop   r13
     pop   r12
     pop   rbx
     ret
 
-# get_current() -> rax = address of the current character, or 0 if the party is empty
-get_current:
+# load_current() -> rax = address of the working record (cur_rec) holding the current character, or 0 if the party is empty
+# GATHER: the record is a COPY. Changing it changes nothing in the party until store_current scatters it back.
+load_current:
+    sub   rsp, 8
     mov   rdi, offset party
     mov   esi, [rip + current]
-    jmp   vec_get
+    lea   rdx, [rip + cur_rec]
+    call  party_get
+    test  eax, eax
+    jz    .Lload_current_none
+    lea   rax, [rip + cur_rec]
+    add   rsp, 8
+    ret
+.Lload_current_none:
+    xor   eax, eax
+    add   rsp, 8
+    ret
+
+# store_current(): SCATTER the working record back over the current character
+store_current:
+    sub   rsp, 8
+    mov   rdi, offset party
+    mov   esi, [rip + current]
+    lea   rdx, [rip + cur_rec]
+    call  party_set
+    add   rsp, 8
+    ret
 
 # choose_character(): ask for a number 1..length and make that character current
 choose_character:
@@ -616,7 +575,7 @@ choose_character:
     dec   eax                       # the user counts from 1, the vec from 0
     mov   [rip + current], eax
     say   now_on
-    call  get_current
+    call  load_current
     lea   rdi, [rax + character.name_len]
     call  write_p
     say   period
@@ -649,22 +608,17 @@ remove_character:
     test  rax, rax
     jz    .Lremove_character_none
     mov   rbx, rax
-    mov   rdi, [rip + party + vec.data]
-    mov   esi, [rip + party + vec.len]
-    lea   rdx, [rsp]
-    mov   ecx, ebx
-    call  find_by_name
+    mov   rdi, offset party
+    lea   rsi, [rsp]
+    mov   edx, ebx
+    call  party_find_name
     cmp   rax, -1
     je    .Lremove_character_none
     mov   r12d, eax                 # the index of the character to remove
     mov   rdi, offset party
     mov   esi, r12d
-    call  vec_get
-    lea   rdi, [rsp + 32]
-    mov   rsi, rax
-    mov   ecx, offset character_size
-    cld
-    rep movsb                       # copy the record into the undo entry ...
+    lea   rdx, [rsp + 32]
+    call  party_get                 # gather the character into the undo entry ...
     mov   [rsp + 32 + character_size], r12d     # ... followed by where it came from
     mov   rdi, offset undo
     lea   rsi, [rsp + 32]
@@ -676,7 +630,7 @@ remove_character:
     call  write_p
     mov   rdi, offset party
     mov   esi, r12d
-    call  vec_remove                # later characters slide down one place
+    call  party_remove              # later characters slide down one place, in every column
     mov   eax, [rip + current]      # keep `current` on the same character, and inside the party
     cmp   eax, r12d
     jbe   .Lremove_character_clamp
@@ -733,8 +687,8 @@ undo_remove:
     mov   rdi, offset party
     mov   esi, ebx
     lea   rdx, [rsp]
-    call  vec_insert                # copies the first element-size bytes of the entry: the record
-    test  rax, rax
+    call  party_insert              # scatters the record (the first 52 bytes of the entry) into the columns
+    test  eax, eax
     jz    .Lundo_remove_oom
     mov   [rip + current], ebx
     say   restored_a
@@ -754,6 +708,49 @@ undo_remove:
     add   rsp, 64
     pop   rbx
     pop   rbp
+    ret
+
+# rest_party(): every character below their maximum hit points heals 1. One pass over two columns (party_heal_all).
+rest_party:
+    sub   rsp, 8
+    mov   rdi, offset party
+    call  party_heal_all
+    say   rested
+    add   rsp, 8
+    ret
+
+# hurt_party(): every character loses 1 hit point, never below 0 (party_hurt_all)
+hurt_party:
+    sub   rsp, 8
+    mov   rdi, offset party
+    call  party_hurt_all
+    say   hurt
+    add   rsp, 8
+    ret
+
+# print_totals(): how many characters, their total XP, and their total hit points: one pass over each column needed
+print_totals:
+    push  rbx
+    say   totals_a
+    mov   edi, [rip + party + vec.len]
+    call  write_num
+    say   totals_b
+    mov   rdi, offset party
+    call  party_total_xp
+    mov   edi, eax
+    call  write_num
+    say   totals_c
+    mov   rdi, offset party
+    call  party_total_hp
+    mov   edi, eax
+    call  write_num
+    say   slash
+    mov   rdi, offset party
+    call  party_total_max_hp
+    mov   edi, eax
+    call  write_num
+    say   nl
+    pop   rbx
     ret
 
 # set_seed(): seed the generator from a number the user chooses
@@ -792,8 +789,7 @@ _start:
     call  parse_args                # --help, --version, and bad command lines end the program here
     mov   r15, rax                  # r15 = the FILE to load, or 0 (callee-saved: it survives everything below)
     mov   rdi, offset party
-    mov   esi, offset character_size
-    call  vec_init
+    call  party_init
     mov   rdi, offset undo
     mov   esi, offset UNDO_SIZE
     call  vec_init
@@ -802,8 +798,8 @@ _start:
     imul  eax, ebx, offset character_size
     lea   rsi, [party_template + rax]
     mov   rdi, offset party
-    call  vec_push
-    test  rax, rax
+    call  party_push
+    test  eax, eax
     jz    .L_start_startup_failed
     inc   ebx
     cmp   ebx, offset PARTY_START
@@ -871,6 +867,12 @@ _start:
     je    .L_start_remove
     cmp   bl, 'u'
     je    .L_start_undo
+    cmp   bl, 'h'
+    je    .L_start_rest
+    cmp   bl, 'd'
+    je    .L_start_hurt
+    cmp   bl, 't'
+    je    .L_start_totals
     cmp   bl, 's'
     je    .L_start_save
     cmp   bl, 'l'
@@ -883,36 +885,45 @@ _start:
     say   unknown
     jmp   .L_start_main_loop
 .L_start_show:
-    call  get_current
+    call  load_current
     test  rax, rax
     jz    .L_start_party_empty
     mov   rdi, rax
     call  show_sheet
     jmp   .L_start_main_loop
 .L_start_edit_score:
-    call  get_current
+    call  load_current
     test  rax, rax
     jz    .L_start_party_empty
     mov   rdi, rax
     call  edit_score
+    call  store_current             # scatter the changed working record back into the columns
 .ifdef CORRUPT
-    call  get_current               # TEST ONLY: plant a bug. Level 0 is not allowed; the invariant check must notice
+    call  load_current               # TEST ONLY: plant a bug. Level 0 is not allowed; the invariant check must notice
     mov   byte ptr [rax + character.level], 0
+    call  store_current
+.endif
+.ifdef COLUMNBUG
+    lea   rdi, [rip + party + party.hp_cur]   # TEST ONLY: plant a bug. The hp_cur column loses an element, so the columns disagree
+    xor   esi, esi
+    call  vec_pop
 .endif
     jmp   .L_start_main_loop
 .L_start_edit_name:
-    call  get_current
+    call  load_current
     test  rax, rax
     jz    .L_start_party_empty
     mov   rdi, rax
     call  edit_name
+    call  store_current             # scatter the changed working record back into the columns
     jmp   .L_start_main_loop
 .L_start_roll:
-    call  get_current
+    call  load_current
     test  rax, rax
     jz    .L_start_party_empty
     mov   rdi, rax
     call  roll_scores
+    call  store_current             # scatter the changed working record back into the columns
     jmp   .L_start_main_loop
 .L_start_seed:
     call  set_seed
@@ -935,6 +946,15 @@ _start:
 .L_start_undo:
     call  undo_remove
     jmp   .L_start_main_loop
+.L_start_rest:
+    call  rest_party
+    jmp   .L_start_main_loop
+.L_start_hurt:
+    call  hurt_party
+    jmp   .L_start_main_loop
+.L_start_totals:
+    call  print_totals
+    jmp   .L_start_main_loop
 .L_start_save:
     call  save_party
     jmp   .L_start_main_loop
@@ -946,7 +966,7 @@ _start:
     jmp   .L_start_main_loop
 .L_start_quit:
     mov   rdi, offset party         # give the storage back (the system would anyway at exit; tidy habits matter)
-    call  vec_free
+    call  party_free
     mov   rdi, offset undo
     call  vec_free
     say   bye
