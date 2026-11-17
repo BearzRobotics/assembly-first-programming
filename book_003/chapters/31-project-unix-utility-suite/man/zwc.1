@@ -1,0 +1,26 @@
+.TH ZWC 1 "2026" "Systems Programming, Project 1" "User Commands"
+.SH NAME
+zwc \- count lines, words and bytes
+.SH SYNOPSIS
+.B zwc
+[\fB\-lwc\fR] [\fIFILE\fR]...
+.SH DESCRIPTION
+Print the line, word and byte counts of each \fIFILE\fR, separated by one space, followed by the file name (none for standard input read without operands), and a final line \fBtotal\fR if there is more than one \fIFILE\fR. With no option print all three counts; otherwise only the selected ones, always in the order lines, words, bytes.
+.PP
+A line is counted for each newline byte. A word is a maximal run of bytes that are not white space; white space is space, tab, newline, vertical tab, form feed and carriage return.
+.TP
+\fB\-l\fR, \fB\-\-lines\fR
+Print the line counts.
+.TP
+\fB\-w\fR, \fB\-\-words\fR
+Print the word counts.
+.TP
+\fB\-c\fR, \fB\-\-bytes\fR
+Print the byte counts.
+.TP
+\fB\-\-help\fR
+Print a usage message and exit.
+.SH EXIT STATUS
+0 on success; 1 if a file could not be read (it is left out of the total); 2 for a usage error.
+.SH SEE ALSO
+\fBwc\fR(1)

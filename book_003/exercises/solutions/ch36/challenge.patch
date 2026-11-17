@@ -1,0 +1,180 @@
+--- accept/accept.py	2026-11-17 12:16:23.585847098 -0500
++++ accept/accept.py	2026-11-17 12:16:48.147606660 -0500
+@@ -68,6 +68,7 @@
+ compare("a stale handle is refused, also when the slot was reused", ["init 1", "add 1 1", "cancel 0", "cancel 0", "add 2 2", "cancel 0", "cancel 1", "add 3 3", "pop 9", "cancel 2"])
+ compare("capacity 1 over and over", ["init 1"] + ["add 5 7", "pop 5"] * 50 + ["count"])
+ compare("the handle may be left out of add", ["init 2", "addn 5 1", "add 6 2", "addn 7 3", "cancel 0", "addn 7 3", "drain 9"])
++compare("reschedule: earlier, later, equal to others, and a stale handle", ["init 4", "add 10 1", "add 20 2", "add 30 3", "resched 2 5", "resched 0 20", "next", "drain 20", "resched 1 1", "cancel 2"])
+ compare("an empty set", ["init 4", "next", "pop 0", "drain 0", "count"])
+ for seed in range(1, 41):
+     rnd = random.Random(seed)
+@@ -80,6 +81,8 @@
+             added += 1
+         elif k < 0.45:
+             script.append(f"addn {rnd.randrange(0, 30)} {rnd.randrange(1, 1000)}")
++        elif k < 0.55 and added:
++            script.append(f"resched {rnd.randrange(added)} {rnd.randrange(0, 30)}")
+         elif k < 0.62 and added:
+             script.append(f"cancel {rnd.randrange(added)}")        # may already be gone: the model knows
+         elif k < 0.8:
+@@ -92,7 +95,7 @@
+     m = Model()
+     good = []
+     for l in script:
+-        if l.startswith("cancel") and int(l.split()[1]) >= len(m.handles):
++        if l.startswith(("cancel", "resched")) and int(l.split()[1]) >= len(m.handles):
+             continue
+         m.run(l)
+         good.append(l)
+--- accept/driver.c	2026-11-17 12:16:23.585847098 -0500
++++ accept/driver.c	2026-11-17 12:16:24.837225553 -0500
+@@ -49,6 +49,12 @@
+             need(scanf("%u", &k), 1);
+             int r = ztimer_cancel(t, handles[k]);
+             puts(r == ZTIMER_OK ? "cancel ok" : r == ZTIMER_ERR_STALE ? "cancel stale" : "cancel error");
++        } else if (!strcmp(cmd, "resched")) {
++            unsigned k;
++            unsigned long long deadline;
++            need(scanf("%u %llu", &k, &deadline), 2);
++            int r = ztimer_reschedule(t, handles[k], deadline);
++            puts(r == ZTIMER_OK ? "resched ok" : r == ZTIMER_ERR_STALE ? "resched stale" : "resched error");
+         } else if (!strcmp(cmd, "pop")) {
+             unsigned long long now;
+             need(scanf("%llu", &now), 1);
+--- accept/model.py	2026-11-17 12:16:23.585847098 -0500
++++ accept/model.py	2026-11-17 12:16:25.001922519 -0500
+@@ -35,6 +35,13 @@
+                 return "cancel stale"
+             t["alive"] = False
+             return "cancel ok"
++        if c == "resched":
++            t = self.handles[int(w[1])]
++            if not t["alive"]:
++                return "resched stale"
++            t["deadline"], t["seq"] = int(w[2]), self.seq
++            self.seq += 1
++            return "resched ok"
+         if c in ("pop", "drain"):
+             now = int(w[1])
+             out = []
+--- lib/build.zig	2026-11-17 12:16:23.585847098 -0500
++++ lib/build.zig	2026-11-17 12:25:55.939779042 -0500
+@@ -22,7 +22,7 @@
+     b.installArtifact(static);
+     const shared_mod = b.createModule(.{ .root_source_file = b.path("src/capi.zig"), .target = target, .optimize = optimize, .pic = true, .sanitize_c = .off });
+     shared_mod.addOptions("config", options);
+-    const shared = b.addLibrary(.{ .name = "ztimer", .linkage = .dynamic, .version = .{ .major = 1, .minor = 0, .patch = 0 }, .root_module = shared_mod });
++    const shared = b.addLibrary(.{ .name = "ztimer", .linkage = .dynamic, .version = .{ .major = 1, .minor = 1, .patch = 0 }, .root_module = shared_mod });
+     shared.version_script = b.path("ztimer.map");
+     b.installArtifact(shared);
+     b.installFile("include/ztimer.h", "include/ztimer.h");
+--- lib/build.zig.zon	2026-11-17 12:16:23.585847098 -0500
++++ lib/build.zig.zon	2026-11-17 12:25:56.159767795 -0500
+@@ -1,6 +1,6 @@
+ .{
+     .name = .ztimer,
+-    .version = "1.0.0",
++    .version = "1.1.0",
+     .minimum_zig_version = "0.17.1",
+     .fingerprint = 0xb789a6032d17fb15,
+     .paths = .{ "build.zig", "build.zig.zon", "src", "include", "ztimer.map" },
+--- lib/include/ztimer.h	2026-11-17 12:16:23.585829258 -0500
++++ lib/include/ztimer.h	2026-11-17 12:16:24.482660177 -0500
+@@ -24,7 +24,7 @@
+ #endif
+ 
+ #define ZTIMER_ABI_MAJOR 1
+-#define ZTIMER_ABI_MINOR 0
++#define ZTIMER_ABI_MINOR 1
+ 
+ typedef struct ztimer ztimer; /* opaque */
+ 
+@@ -58,6 +58,9 @@
+ /* Cancel a timer.  ZTIMER_ERR_STALE if it has fired, been cancelled, or never existed. */
+ int ztimer_cancel(ztimer *t, ztimer_handle h);
+ 
++/* Change the deadline of a waiting timer (new in 1.1).  For ties it counts as newly added.  ZTIMER_ERR_STALE if the handle is stale. */
++int ztimer_reschedule(ztimer *t, ztimer_handle h, uint64_t deadline_ns);
++
+ /* The earliest deadline, in *out.  ZTIMER_ERR_EMPTY if there is no timer. */
+ int ztimer_next_deadline(const ztimer *t, uint64_t *out);
+ 
+--- lib/src/capi.zig	2026-11-17 12:16:23.585690819 -0500
++++ lib/src/capi.zig	2026-11-17 12:16:23.918711578 -0500
+@@ -6,7 +6,7 @@
+ const core = @import("ztimer.zig");
+ 
+ pub const ABI_MAJOR: u32 = 1;
+-pub const ABI_MINOR: u32 = 0;
++pub const ABI_MINOR: u32 = 1;
+ 
+ const OK: c_int = 0;
+ const ERR_FULL: c_int = -1;
+@@ -52,6 +52,12 @@
+     return OK;
+ }
+ 
++export fn ztimer_reschedule(t: ?*core.Timers, h: core.Handle, deadline_ns: u64) callconv(.c) c_int {
++    const timers = t orelse return ERR_ARG;
++    timers.reschedule(h, deadline_ns) catch |e| return code(e);
++    return OK;
++}
++
+ export fn ztimer_next_deadline(t: ?*const core.Timers, out: ?*u64) callconv(.c) c_int {
+     const timers = t orelse return ERR_ARG;
+     const o = out orelse return ERR_ARG;
+--- lib/src/ztimer.zig	2026-11-17 12:16:23.585690819 -0500
++++ lib/src/ztimer.zig	2026-11-17 12:16:23.758604527 -0500
+@@ -160,6 +160,18 @@
+         t.remove_at(s.heap_pos);
+     }
+ 
++    /// Change the deadline of a waiting timer.  The timer counts as newly added for ties: after the timers that already have that deadline.
++    pub fn reschedule(t: *Timers, h: Handle, deadline: u64) Error!void {
++        if (h.index >= t.capacity) return error.Stale;
++        const s = &t.slots[h.index];
++        if (s.generation != h.generation or s.heap_pos == NONE) return error.Stale;
++        s.deadline = deadline;
++        s.seq = t.next_seq;
++        t.next_seq += 1;
++        t.sift_down(s.heap_pos);
++        t.sift_up(s.heap_pos);
++    }
++
+     /// The deadline of the earliest timer.
+     pub fn next_deadline(t: *const Timers) Error!u64 {
+         if (t.len == 0) return error.Empty;
+--- lib/ztimer.map	2026-11-17 12:16:23.585847098 -0500
++++ lib/ztimer.map	2026-11-17 12:16:24.771951726 -0500
+@@ -1,7 +1,21 @@
+-/* The version script of libztimer.so: the C interface is the only thing exported, under the version name ZTIMER_1.0. */
++/* The version script of libztimer.so: the C interface is the only thing exported.  Names are listed one by one, in the version in
++ * which they appeared: a new function goes in a new version node, so that programs linked against 1.0 keep working with 1.1. */
+ ZTIMER_1.0 {
+   global:
+-    ztimer_*;
++    ztimer_abi_version;
++    ztimer_add;
++    ztimer_cancel;
++    ztimer_count;
++    ztimer_init;
++    ztimer_memory_size;
++    ztimer_next_deadline;
++    ztimer_pop_expired;
++    ztimer_strerror;
+   local:
+     *;
+ };
++
++ZTIMER_1.1 {
++  global:
++    ztimer_reschedule;
++} ZTIMER_1.0;
+--- lib/ztimer.symbols	2026-11-17 12:16:23.585847098 -0500
++++ lib/ztimer.symbols	2026-11-17 12:16:24.772065136 -0500
+@@ -6,4 +6,5 @@
+ ztimer_memory_size
+ ztimer_next_deadline
+ ztimer_pop_expired
++ztimer_reschedule
+ ztimer_strerror

@@ -1,0 +1,43 @@
+.TH TALLY.CONF 5 "2026-11-17" "tally 1.1.0" "File Formats"
+.SH NAME
+tally.conf \- configuration file of tally(1)
+.SH DESCRIPTION
+The file given to
+.B tally \-\-config
+holds one setting per line, written
+.IB key " = " value .
+A
+.B #
+starts a comment that runs to the end of the line; blank lines are ignored.
+An unknown key, a missing
+.BR = ,
+or a value that does not fit the key is an error, reported with the file name and the line number.
+.SH SETTINGS
+.TP
+.B mode
+Which counters to print when
+.BR \-l ,
+.B \-w
+or
+.B \-c
+is not given: one of
+.BR all ,
+.BR lines ,
+.B words
+or
+.BR bytes .
+The default is
+.BR all .
+.TP
+.B max_line_warn
+A whole number. When a line of a file is longer than this many bytes,
+.BR tally (1)
+writes a warning to standard error. 0 (the default) turns the warning off.
+.SH EXAMPLES
+.nf
+# warn about long lines, show only words
+mode = words
+max_line_warn = 100
+.fi
+.SH SEE ALSO
+.BR tally (1)

@@ -1,0 +1,29 @@
+.TH ZHEAD 1 "2026" "Systems Programming, Project 1" "User Commands"
+.SH NAME
+zhead \- print the first part of files
+.SH SYNOPSIS
+.B zhead
+[\fB\-qv\fR] [\fB\-n\fR \fIN\fR | \fB\-c\fR \fIN\fR] [\fIFILE\fR]...
+.SH DESCRIPTION
+Print the first 10 lines of each \fIFILE\fR to standard output. With more than one \fIFILE\fR, precede each with a header \fB==> \fIname\fB <==\fR (a blank line separates the files). With no \fIFILE\fR, or when \fIFILE\fR is \fB\-\fR, read standard input, named \fBstandard input\fR in a header.
+.TP
+\fB\-n\fR, \fB\-\-lines\fR=\fIN\fR
+Print the first \fIN\fR lines instead of 10. \fIN\fR is a non-negative decimal number.
+.TP
+\fB\-c\fR, \fB\-\-bytes\fR=\fIN\fR
+Print the first \fIN\fR bytes of each file. The last of \fB\-n\fR and \fB\-c\fR wins.
+.TP
+\fB\-q\fR, \fB\-\-quiet\fR
+Never print headers.
+.TP
+\fB\-v\fR, \fB\-\-verbose\fR
+Always print headers. The last of \fB\-q\fR and \fB\-v\fR wins.
+.TP
+\fB\-\-help\fR
+Print a usage message and exit.
+.SH EXIT STATUS
+0 on success; 1 if a file could not be opened or read; 2 for a usage error or an invalid number.
+.SH NOTES
+Only as much input as needed is read: \fByes | zhead \-n 3\fR ends. Negative counts are not specified.
+.SH SEE ALSO
+\fBhead\fR(1), \fBzcat\fR(1)

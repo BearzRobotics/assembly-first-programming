@@ -1,0 +1,19 @@
+# A GitHub Actions workflow that runs ci/ci.sh on every push. Not run here: this book's machine has no GitHub. Copy it to
+# .github/workflows/ci.yml in a repository of your own. The Zig compiler is downloaded from the address and checked against
+# the checksum that ziglang.org/download/index.json gives for 0.17.1 (the same one Chapter 4 verified), not trusted by name.
+name: ci
+on: [push, pull_request]
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: install groff and Zig 0.17.1
+        run: |
+          sudo apt-get update && sudo apt-get install -y groff
+          curl -fsSLO https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz
+          echo "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a  zig-x86_64-linux-0.17.1.tar.xz" | sha256sum -c -
+          tar xf zig-x86_64-linux-0.17.1.tar.xz
+          echo "$PWD/zig-x86_64-linux-0.17.1" >> "$GITHUB_PATH"
+      - name: all checks
+        run: book_003/chapters/30-documentation-and-maintenance/ci/ci.sh

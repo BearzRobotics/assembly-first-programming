@@ -1,0 +1,37 @@
+--- tab.zig
++++ tab.zig
+@@ -174,6 +174,7 @@
+         @export(&tab_del, .{ .name = "tab_del" });
+     }
+     if (rev >= 11) @export(&tab_count, .{ .name = "tab_count" });
++    if (rev >= 13) @export(&tab_clear, .{ .name = "tab_clear" });
+     if (leak) @export(&tab_debug_dump, .{ .name = "tab_debug_dump" });
+ }
+ 
+@@ -188,6 +189,18 @@
+ fn tab_remove(tab: ?*Tab, key: ?[*:0]const u8) callconv(.c) c_int {
+     return removeImpl(tab, key);
+ }
++/// since 1.3: remove every entry and keep the table (and the array it already has)
++fn tab_clear(tab: ?*Tab) callconv(.c) c_int {
++    const t = tab orelse return EINVAL;
++    if (t.entries) |es| {
++        for (es[0..t.len]) |e| {
++            drop(t, e.key);
++            drop(t, e.value);
++        }
++    }
++    t.len = 0;
++    return OK;
++}
+ fn tab_count(tab: ?*const Tab) callconv(.c) usize {
+     return if (tab) |t| t.len else 0;
+ }
+@@ -231,6 +244,7 @@
+         10 => "1.0.0",
+         11 => "1.1.0",
+         12 => "1.2.0",
++        13 => "1.3.0",
+         20 => "2.0.0",
+         else => unreachable,
+     };

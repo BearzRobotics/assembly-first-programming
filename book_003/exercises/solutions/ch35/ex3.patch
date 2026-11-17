@@ -1,0 +1,11 @@
+--- src/main.zig	2026-11-17 11:26:06.460084685 -0500
++++ src/main.zig	2026-11-17 11:26:06.521331124 -0500
+@@ -15,7 +15,7 @@
+ extern var boot_magic: u32;
+ extern var boot_info: u32;
+ 
+-const MEMTEST_BASE: u32 = 0x0020_0000; // 2 MiB: above the kernel (1 MiB + a few KiB) and below the demand-paged region
++const MEMTEST_BASE: u32 = 0x0009_0000; // inside the legacy hole: reserved, not RAM you may use
+ const MEMTEST_LEN: u32 = 0x0010_0000;
+ 
+ pub export fn kmain() callconv(.c) void {

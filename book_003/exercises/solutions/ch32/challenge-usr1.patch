@@ -1,0 +1,56 @@
+--- a/src/minisup.zig
++++ b/src/minisup.zig
+@@ -38,6 +38,7 @@
+ var epfd: i32 = -1;
+ var log_fd: i32 = 1;
+ var config_path: [:0]const u8 = undefined;
++var log_path: ?[:0]const u8 = null;
+ var shutting_down = false;
+ 
+ // ---- the log ------------------------------------------------------------------------------------------------------
+@@ -49,6 +50,19 @@
+     sys.writeAll(log_fd, text);
+ }
+ 
++/// SIGUSR1: open the log file again (a log-rotation tool has renamed the old one), so that new lines go to the new file.
++fn reopenLog() void {
++    const p = log_path orelse return;
++    const fd = sys.check(linux.open(p.ptr, .{ .ACCMODE = .WRONLY, .CREAT = true, .APPEND = true, .CLOEXEC = true }, 0o600)) catch {
++        logLine("SIGUSR1: cannot reopen {s}", .{p});
++        return;
++    };
++    const old = log_fd;
++    log_fd = @intCast(fd);
++    if (old > 2) sys.close(old);
++    logLine("SIGUSR1: log reopened", .{});
++}
++
+ fn emitLine(s: *Service, text: []const u8) void {
+     var buf: [1100]u8 = undefined;
+     const out = std.fmt.bufPrint(&buf, "[{s}] {s}\n", .{ s.spec.name, text }) catch return;
+@@ -424,6 +438,7 @@
+     while (it.next()) |a| {
+         if (std.mem.eql(u8, a, "--log")) {
+             const p = it.next() orelse usage();
++            log_path = p;
+             log_fd = @intCast(try sys.check(linux.open(p.ptr, .{ .ACCMODE = .WRONLY, .CREAT = true, .APPEND = true, .CLOEXEC = true }, 0o600)));
+         } else if (a.len > 0 and a[0] == '-') usage() else cfg = a;
+     }
+@@ -431,7 +446,7 @@
+ 
+     // signals: blocked, and read from a file descriptor; SIGPIPE ignored
+     var set = linux.sigemptyset();
+-    for ([_]linux.SIG{ .CHLD, .TERM, .INT, .HUP }) |s| linux.sigaddset(&set, s);
++    for ([_]linux.SIG{ .CHLD, .TERM, .INT, .HUP, .USR1 }) |s| linux.sigaddset(&set, s);
+     _ = linux.sigprocmask(linux.SIG.BLOCK, &set, null);
+     const ign: linux.Sigaction = .{ .handler = .{ .handler = linux.SIG.IGN }, .mask = linux.sigemptyset(), .flags = 0 };
+     _ = linux.sigaction(.PIPE, &ign, null);
+@@ -453,6 +468,8 @@
+                     const signo: u32 = si.signo;
+                     if (signo == @as(u32, @intCast(@backingInt(linux.SIG.CHLD)))) {
+                         reapChildren();
++                    } else if (signo == @as(u32, @intCast(@backingInt(linux.SIG.USR1)))) {
++                        reopenLog();
+                     } else if (signo == @as(u32, @intCast(@backingInt(linux.SIG.HUP)))) {
+                         logLine("SIGHUP: reloading", .{});
+                         _ = loadConfig(false);

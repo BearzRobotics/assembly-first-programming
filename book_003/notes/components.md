@@ -94,3 +94,92 @@
 - The `misa` decoding and the Cortex-M3 memory sizes are from memory (the privileged RISC-V spec and the Stellaris data sheet are not cached) and the chapter says so.
 - The first AVR linker script kept `.vectors` as its own section and simavr then read the wrong flash bytes for `.data` (the chapter says why it merged them and that the mechanism is a guess).
 - `ex5` row above: remove the bracketed note when merging.
+
+
+## Wave 2 (chapters 21-36)
+
+### 21-command-line-utilities: For later chapters
+- `book_003/chapters/21-command-line-utilities/src/{cli,io}.zig` are the reusable pieces (option parser; 64 KiB streaming `Input` and buffered `Out`); `difftest.py` is a ready harness for "rewrite versus original" (`--zu`, `--tool`, `--random`, `--expect-fail`); Project 1 (Chapter 31) can start from `zu`.
+- Facts established: GNU `wc` pads to the digits of the total size of the regular files named (7 for a pipe/device/directory operand, none for one file and one count); `wc -w` in the C locale treats byte 0xA0 as a separator; `head` and `tail` say `cannot open 'x' for reading`; `uniq`'s second operand is an OUTPUT file; `seq` rejects a zero increment before it looks at LAST.
+- Not done: no real `info coreutils` text was fetched or cached (the chapter says it checked behaviour by experiment); no run on another libc or another coreutils version.
+
+### 22-shells-and-command-interpreters: For later chapters
+- `zish` is reusable as a test driver (`-c`, scripts) and as the "shell side" of Project 2 (supervisor): `jobtest.py` shows how to drive an interactive program on a pty (`pty.fork`, `select`).
+- Facts established: dash gives status 2 for a failed redirection (bash 1), includes `.` and `..` in `.*`, runs an ENOEXEC file as a script, and `"$@"` with no parameters is no field; pipeline stages race, so any random test of concurrent stages must avoid shared files and SIGPIPE timing.
+- Not done: no comparison against bash; no `SIGCHLD` handler; the POSIX Shell Command Language was not fetched or cached (the chapter says the behaviour was verified against dash).
+
+### 23-system-libraries-apis-and-abis: Reusable by later chapters
+- `abicheck.py` (`OLD NEW`, each a revision name or `LIBDIR:INCDIR`), `consumer/abi_layout.c`, the version-script pattern (`maps/*.map`) and the per-revision `build.zig` loop: Project 6 (a reusable component) should use them. `dis.sh FILE FUNCTION` prints one function of an object file without addresses.
+- Chapter 24 is linked from the text by relative link; Chapter 25 is referred to by number only.
+
+### 24-runtimes: Reusable by later chapters
+- `src/rt.zig` is the runtime for Chapter 25's compiler output and the bare-metal-free parts of Projects 5 and 6 (entry stub, `Process`, `atexit`, `put`/`print`/`flush`, `heap()`, `panic`); `src/green.zig` is a complete cooperative scheduler (`init`, `spawn`, `yield`, `joinAll`); `src/vm.zig` + `mu_ref.py` + `mu_gen.py` + `fuzz_mu.py` are a pattern for testing any allocator/collector against a model with a "must catch the bug" control; `rtdeps.sh PROG...` (static dependency table) and `compare.sh`, `envcost.sh`.
+- Not done, said in the text: blocking system calls inside green threads, guard pages for green stacks, a PIE runtime (relocations), `.init_array` constructors, a multi-threaded runtime, a generational or incremental collector.
+
+### 25-compilers-and-toolchains: For later chapters
+- Reusable: `tlrun.py` (compile and run Tiny programs), `gen_prog.py` (random program generator + model, a pattern for differential tests), `fuzz_zc.py` with `--control`, `zcc.sh`, `toolchain/*.sh` (cross, glibc, rt, archive demos).
+- Chapter 26 links back to this chapter for what compilers and linkers do with flags.
+- Not done: no register allocation or SSA, no debug information, no error recovery after the first error; the aarch64, riscv64, arm and Windows outputs of §25.11 were not run (no emulator installed); the optimizer is peephole rules, not a general framework.
+
+### 26-systems-security: For later chapters
+- Reusable: `trial.py` (first output line and exit/signal of a command, addresses removed: pins crashes), `hcheck.zig` (`analyze(bytes)`), `sandbox.zig`'s `filter` (allowlist builder), `challenge_privsep.zig` (privilege separation pattern; Project 4's restricted loader can reuse it), `serve.zig`'s `openat2` call, `fuzznotes.zig` (the mutation fuzzer pattern with the last-input-on-stderr trick), `fuzz.sh`, `mksite.sh`.
+- Not done or not run: Zig's coverage-guided fuzzer; sanitizers on C code (AddressSanitizer pointed to the cached LLVM page, not run); anything as root; seccomp argument filtering and `SECCOMP_RET_USER_NOTIF`; SELinux/AppArmor; the Windows equivalents; the exact canary results are tied to gcc 15.2.0's frame layout (the table runs with ASLR off to keep it reproducible).
+- A process killed by `abort` may still invoke the machine's crash handler (apport here): `trial.py` and the checkers set `RLIMIT_CORE` to 0 so tests do not spend time on it. A shell script must not run a crashing program as the last command of a subshell (the outer shell prints `Aborted (core dumped)`): `fuzz.sh` shows the workaround.
+
+### 27-reliability-and-failure-handling: For later chapters
+- `src/wal.zig` (`Store(File, verify_crc)`), `src/simdisk.zig` (`SimDisk`) and `src/retry.zig` (`Policy`, `delay`, `run`, `FakeSleeper`) are reusable: Chapter 15's supervisor style restart limits can use `retry.zig`; a Project 3 filesystem tool can reuse `SimDisk.image` for crash tests.
+- Ports: none used. Files are created under `out/` and `mktemp -d`.
+
+### 28-performance-and-data-oriented-design: For later chapters
+- `src/bench.zig` (`measure`, `Stats`, `ratio`, `nowNs`) is a reusable harness; `sampleprof.py` + `perflab hot` is a reusable sampler (x86-64 only).
+- Ports: none.
+
+### 29-debugging-systems-software: Reusable by later chapters
+`tidy.py` (normalizes Zig panic text), `run_fault.sh`, `ddmin.py` (delta debugging), `bisect_demo.sh`, `attach.sh`, `qemu_trace.py` (QEMU `-d int` events for Chapter 18's kernel), `sessions/*.gdb`. Needs: `gdb`, `lldb`, `valgrind`, `strace`, `ltrace`, `llvm-symbolizer`, `llvm-dwarfdump`, `qemu-system-x86`, `git`, `man-db` (optional: the doc exercise skips cleanly without `man 7 signal`). Chapter 29's QEMU section needs Chapter 18's `out/disk.img` and `zig-out/bin/kernel`.
+
+### 30-documentation-and-maintenance: Reusable by later chapters and Project 6
+`tools/doccov.py`, `tools/apidiff.py`, `tools/synccheck.py` (pattern), `tools/adrcheck.py`, `tools/linkcheck.py`, `tools/examples.py [--module NAME=PATH]`, `ci/ci.sh`, the layout of `docs/`, `man/`, `docs/adr/`. Needs: `zig`, `python3`, `groff` (man page lint), `man` and `col` (rendering; the man-pages(7) check skips without `man 7 man-pages`), `nm`, `gcc` (only `abi_demo.sh`, C caller). No ports.
+
+### 31-project-unix-utility-suite: For later chapters
+- Reusable: `src/cli.zig` (Parser with GNU conventions, Out, Source, strerror, ListOut for tests), `accept.py` + `model.py` as the template of an acceptance suite with a model oracle, seeded random cases and controls.
+- `python3 -I` does not put the script's directory on `sys.path`: scripts that import siblings insert it themselves.
+- Not tested: locales other than C, files over 4 GiB, special files, signals during output, `SIGPIPE` semantics (a closed pipe ends the program quietly with status 1).
+
+### 32-project-process-supervisor: Chapter 15 needs a fix (for the lead to decide)
+`book_003/exercises/solutions/ch32/zsup-shutdown-fix.patch` applies with `patch -p1` from `book_003/chapters/15-services-and-process-supervision/`: `shutdownDone` in `src/zsup.zig` returns false after `beginStop` cancelled a pending restart, so the loop waits for ever in `epoll_wait(-1)`. Scenario: `zsup` with a service in backoff, then SIGTERM or `zsupctl shutdown`. Chapter 15's tests do not cover it. If the patch is applied, Chapter 15's README line numbers (`{{fn: ...}}` listings of `zsup.zig`) must be regenerated (`make readme` there) and `make test` re-run; then `alt/zsup` passes all 17 scenarios and the control in this chapter's Makefile (`! accept.py --sup alt/zsup --only stop-during-backoff`) and `ex3_shutdown_bug.py` (which expects the unpatched behaviour) must be changed.
+
+### 32-project-process-supervisor: For later chapters
+- Reusable: `accept.py`'s `Sup` class (start a supervisor in its own process group, wait for a log line with a limit, send signals, clean up leaked processes by `pgrep -f DIR/`) is a harness for any daemon.
+- Ports: none used (everything is files, signals and processes).
+- Not tested: services that fork children of their own (only the started process is signalled, not its group), more than 32 services, restarts under memory pressure, clock changes.
+
+### 33-project-filesystem-image-tool: For later chapters
+- Reusable: `fatput.py` (FAT populator), `fixtures.py` (deterministic images with judges), `accept.py` + `model.py`; the Python second implementation `alt/imgtool`.
+- Not tested: exFAT, NTFS, files over 4 GiB, 4096-byte sectors, a damaged FAT beyond one unit test and hand-made cases, GPT backup header disagreement, characters outside the BMP in names.
+- The `fsck.fat -v` without `-n` waits for input: always use `-n`.
+
+### 34-project-restricted-executable-loader: For later chapters
+- Zig 0.17.1 facts: `std.process.Init`, `init.minimal.args.iterate()`; `linux.fork()`, `linux.wait4(pid, *i32, ...)` takes a **signed** status pointer, `linux.W.TERMSIG` returns a `linux.SIG` enum (use `@intFromEnum`); `linux.prctl(@intFromEnum(linux.PR.SET_NO_NEW_PRIVS), ...)`, `linux.syscall3(.seccomp, 1, 0, ptr)`; `linux.setrlimit(.CPU, &linux.rlimit{ .cur, .max })`; `linux.sigaction(sig, null, &old)` to read a handler; for a freestanding guest every root file must define `pub export fn _start()` itself (Zig's start code claims the name otherwise: "exported symbol collision: _start"); a `callconv(.naked)` entry takes its inline assembly string as a `pub const` text and `[entry] "X" (&fn)` operand; `exe.image_base`, `exe.pie = true` give ET_EXEC/ET_DYN; a Zig static-PIE has 3 RELATIVE relocations per string-slice table and a `PT_DYNAMIC` with only RELA/SYMTAB/STRTAB/HASH tags; the compiler removes a store to constant memory (UB): use inline assembly to test a read-only page.
+- The ports of this chapter's range (18650-18699) are unused: nothing here uses the network.
+- Not done: `PT_GNU_RELRO` (the challenge), unmapping the loader's leftovers in the child, fuzzing the parser, `execve` of a helper.
+
+### 35-project-bootable-bare-metal-program: For later chapters
+- Zig 0.17.1 facts: a freestanding x86 target needs `.cpu_features_sub = featureSet(&.{ .mmx, .sse, .sse2, .avx, .avx2 })` + `.soft_float` (as Chapter 19); `exe.setLinkerScript(b.path("link.ld"))`; `.strip = false` keeps symbols for gdb/nm in ReleaseSmall; `comptime { @setEvalBranchQuota(...); var text: []const u8 = ...; asm (text ++ table); }` builds 32 interrupt stubs (the quota must grow with the loop: 10000 was enough for 32 vectors, 200000 for 48); `packed struct(u64)` for an IDT gate and `packed struct(u48)` for the lidt/lgdt operand; `asm volatile (... ::: .{ .eax = true, .memory = true })`.
+- QEMU facts: `qemu-system-x86_64`'s gdb stub speaks the 64-bit register layout (a 32-bit ELF in gdb fails with "g packet reply is too long"): use `qemu-system-i386` for 32-bit guests. A triple fault under `-no-reboot` makes QEMU exit with status 0 (a clean finish gives 1). `-d int -D FILE` logs exceptions with 16-digit `IP=` and `CR2=` fields.
+- Ports: 18651 (the gdb stub of exercise 2). Do not run two copies of `make test` at once.
+
+### 36-project-reusable-systems-component: For later chapters
+- Zig 0.17.1 facts: `b.addLibrary(.{ .name, .linkage = .static|.dynamic, .version = .{...}, .root_module })`; `lib.version_script = b.path("x.map")` works (an exported-symbol list with `ZTIMER_1.0 { global: ztimer_*; local: *; };`); `.bundle_compiler_rt = true` on a static library is needed or C programs fail with `undefined reference to __zig_probe_stack`; `.sanitize_c = .off` on the module keeps `__ubsan_handle_*` out of the exported symbols; `b.option(std.builtin.OptimizeMode, ...)` with default `.safe` (the enum is `debug safe fast small`, not `ReleaseSafe`); `b.addModule("name", .{...})` + `b.dependency("name", .{}).module("name")` + `.dependencies = .{ .name = .{ .path = "../../lib" } }` in the `.zon`; a new `.zon` needs `.fingerprint` (run once with `0x0` and copy the suggestion; the suggestion is random each time, the upper 32 bits are the CRC-32 of the package name); `export fn ... callconv(.c)` with `?*anyopaque`, `?*T` and `extern struct` parameters passes through the C ABI by value (an 8-byte handle in registers).
+- Not run/known: the static library is about 6 MB and the shared one about 3 MB (debug information and compiler runtime); nothing in the book depends on those sizes.
+
+### appendices: Files
+B Zig reference (0.17.1) · C Linux system calls · D process and thread · E virtual memory · F ELF · G C ABI and interoperability · H x86-64 for systems code · I BIOS and UEFI · J hardware interfaces · K QEMU setup and debugging · L filesystem and partition · M networking · N cross-compilation · O testing checklist · P project documentation template (also `book_003/templates/project-documentation.md`, listed in the appendix and compared by the test).
+
+### appendices: `tools/run_tests.sh`
+Already covers `book_00[23]/appendices` if the lead adds it to the default `dirs` (Book 2's appendices were added the same way; the line currently has `book_00[23]/appendices`). Needs: zig 0.17.1, gcc, llvm-mc, llvm-readobj, qemu-system-x86_64 and qemu-system-riscv64, gdb, sfdisk, mkfs.ext4, mkfs.fat, fsck.fat, tshark, lspci, strace, xxd, file, python3.
+
+### appendices: Notes for other chapters
+- Chapters 21-36 are referred to by number only (no links). Appendix O names Chapter 27 (reliability) and Appendix P names Chapter 30 (documentation) that way.
+- Appendix B's table of removed/renamed APIs is the compact form of `book_003/notes/zig-0.17.1-facts.md`; if later chapters find more, add `zigprobe.sh` rows rather than prose.
+- `tshark` on this machine reads captures only from standard input (`-r -`), as noted in Book 2.
+- `mtools` and `qemu-system-arm` were not installed when these were written (Appendices L and K say so).

@@ -1,0 +1,11 @@
+--- sandbox.zig	2026-11-17 11:43:41.967584629 -0500
++++ sandbox.zig	2026-11-17 11:55:33.238757762 -0500
+@@ -19,7 +19,7 @@
+ const OFF_NR = 0; // offsetof(struct seccomp_data, nr)
+ const OFF_ARCH = 4;
+ 
+-const allowed = [_]u32{ @intFromEnum(linux.SYS.write), @intFromEnum(linux.SYS.exit_group) };
++const allowed = [_]u32{ @intFromEnum(linux.SYS.write), @intFromEnum(linux.SYS.exit_group), @intFromEnum(linux.SYS.getpid) };
+ 
+ fn stmt(code: u16, k: u32) Insn {
+     return .{ .code = code, .jt = 0, .jf = 0, .k = k };

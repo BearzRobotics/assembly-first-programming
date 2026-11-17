@@ -154,3 +154,120 @@ Try the exercises first. Every answer here was produced by running the code it q
 | ch20 ex6 | `ex6_debug.sh`: lldb at `main` of the control firmware reads `0xa5a5a5a5 0xa5a5a5a5` from `fw_rv.table`; [`ex6-answer.md`](ch20/ex6-answer.md) |
 | ch20 challenge | `challenge_thermo.zig`: `readTemperature` over I2C: `0x1910` = 401, `0xFA80` = -88 (sixteenths of a degree), missing sensor = `error.NoDevice`; [`challenge-notes.md`](ch20/challenge-notes.md) |
 | ch20 doc | ATmega328P data sheet: `UBRRn = fOSC/(16 BAUD) - 1`; 103 and 51 give 9600 and 19200 baud; the 19200 build's line takes 5.734 ms against 11.456 ms (ratio 1.998); [`doc-answers.md`](ch20/doc-answers.md) |
+| ch21 ex1 | `strace -e trace=read`: `zu head -n 3` makes one 65536-byte read; `cat` and `tail` read the whole file (36 reads for a 2,288,890-byte file: 35 data reads and the 0-byte read); `ex1-answer.md` |
+| ch21 ex2 | the exit-status table: 0 success, 1 failure, 2 usage error/trouble in `grep` and `sort`; same for GNU and zu on 15 commands; `ex2-answer.md` |
+| ch21 ex3 | `cat -v` (^X, ^?, M- notation), `-A` = `-vET`; `ex3/cat.zig` matches GNU on 36 invocations |
+| ch21 ex4 | `wc -m -c utf8.txt`: 31 bytes, 22 characters; zu and GNU agree under `LC_ALL=C` and `LC_ALL=C.UTF-8`; checked in `check_ch21.py` |
+| ch21 ex5 | without `sys.defaultSigpipe()`, `zu cat /dev/zero | head -c 1` gives `cat: write error: Broken pipe` and status 1 instead of death by SIGPIPE; `ex5/zu.zig` |
+| ch21 challenge | `zu nl` (`-b -n -w -s -v -i`): `challenge/nl.zig` matches GNU nl on 90 invocations |
+| ch21 doc | `wc -L` counts a tab as advancing to the next multiple of 8; `doc-answer.md` |
+| ch22 ex1 | `echo hi | tr a-z A-Z > /dev/null`: 2 forks, 1 `pipe2` (O_CLOEXEC), 3 `dup2`, 2 successful `execve` (the shell, `/usr/bin/tr`; `echo` is a builtin) and one failed `execve` per PATH directory before `/usr/bin`; `check_ch22.py` |
+| ch22 ex2 | twelve quoting/splitting/globbing/substitution scripts give the same output under dash and zish; `ex2-answer.md` |
+| ch22 ex3 | `${v#pat} ${v##pat} ${v%pat} ${v%%pat}` implemented with `fnmatch`; `ex3/expand.zig` agrees with dash on 10 cases |
+| ch22 ex4 | without the SIGPIPE reset `while true; do echo y; done \| head -n 1` never ends (the builtin in a forked child only sees EPIPE); checked by building the edited shell |
+| ch22 ex5 | on a pty, while `sleep 3` runs its group is the terminal's foreground group (`pgid == tpgid`, STAT has `+`), the shell's is not; `ex5_tpgid.py` |
+| ch22 challenge | `case ... esac` (token `;;`, grammar, node, `fnmatch` with quoted flags); `challenge/apply_case.py` edits a copy of the sources; matches dash on 19 cases |
+| ch22 doc | `"$@"` is one field per parameter (none when there are none), `"$*"` one field joined by the first IFS character; `doc-answer.md` |
+| ch23 ex1 | the one extra export without the version script is `tab_debug_dump`; with `local: *;` it is hidden (11 names against 10); `ex1-answer.md` |
+| ch23 ex2 | `ex2-wordcount.c`: counts words with libtab 1.0 (counts stored as decimal strings, borrowed pointer used before the next `tab_put`); agrees with `sort \| uniq -c` |
+| ch23 ex3 | `ex3-borrowed.c` (stale pointer after `tab_put` replaced the value) is reported by AddressSanitizer as heap-use-after-free; `ex3-fixed.c` looks the key up again |
+| ch23 ex4 | the 4 x 4 table (built against / run with): 1.0 and 1.1 rows `ok ok wrong refused`, 1.2 row `wrong wrong ok refused`, 2.0 row refused except 2.0; `abicheck.py` exit codes 0, 1, 0; `ex4-pairs.c`, `ex4-answer.md` |
+| ch23 ex5 | a struct `{u64, f64}` is returned in `rax` and `xmm0` (INTEGER then SSE eightbytes); `ex5-callconv.zig`, `ex5-answer.md` |
+| ch23 ex6 | ctypes `Stats` with 32-bit fields against 1.2 corrupts the next word (guard becomes 8, bytes 0); with 64-bit fields against 1.1 it misreads (entries 34359738369); `ex6-ctypes.py`, `ex6-answer.md` |
+| ch23 challenge | libtab 1.3 with `tab_clear` in a new node `TAB_1.3`: `challenge-1.3.patch` (for `src/tab.zig`), `challenge/include/tab.h`, `challenge/tab-1.3.map`; `abicheck.py` says compatible, the 1.0 program still runs, a program using `tab_clear` is refused by 1.1 with `version TAB_1.3 not found`; `challenge-notes.md` |
+| ch23 doc | GNU ld manual 3.9 `VERSION`: `local: *;` and `NODE { ... } PARENT;`; `readelf -V`: Zig's lld writes `Cnt: 1` for a node with a parent, GNU ld 2.46 writes `Cnt: 2` and `Parent 1: TAB_1.0`; `doc-answers.md` |
+| ch24 ex1 | only the dynamic C program and the `link_libc` Zig program have an interpreter and `libc.so.6`; only the dynamic C program calls `openat` before main; `hello_rt` makes exactly 3 system calls (execve, write, exit_group); `ex1-answer.md` |
+| ch24 ex2 | `ex2-revecho.zig` on `rt.zig`: arguments in reverse order, exit status = argc |
+| ch24 ex3 | `rt_tls_off` dies with SIGSEGV on an `%fs:` access with `fs_base = 0`; `rt_tls` has a non-zero `fs_base`; the `align(16)` finding; `ex3-answer.md` |
+| ch24 ex4 | `ex4-exit.zig`: handlers run last-in first-out, after main and before the flush; a panic skips them (status 101); `rt.exit(42)` runs them |
+| ch24 ex5 | `ex5-green.zig`: 3 green threads with 1, 3, 2 steps; the output equals a model of the round robin (`T1 1/1`, `T2 1/3`, `T3 1/2`, `T2 2/3`, `T3 2/2`, `T2 3/3`) |
+| ch24 ex6 | `ex6-reverse.mu` prints 5 4 3 2 1 on both runtimes with threshold 3 (2 collections, 10 pairs allocated) and agrees with `mu_ref.py` |
+| ch24 challenge | the `len` instruction: `challenge-len.patch` for `src/vm.zig` (opcode, case, unit test); 8 tests pass; `challenge-notes.md` |
+| ch24 doc | psABI 3.4.1: at `_start` `rsp` is 16-byte aligned, `*rsp = argc`, `rdx = 0`; `doc-answers.md` |
+| ch25 ex1 | `1 + 2 * 3 - 4 < 5 && !0` parses to `(and (lt (sub (add 1 (mul 2 3)) 4) 5) (not 0))` (`zc --ast`) and prints 1; `ex1-answer.md` |
+| ch25 ex2 | `-O` takes `tl/fold.tl` from 53 to 21 instructions and `tl/fib.tl` from 85 to 81 (the unreachable `push 0; ret`); `ex2-answer.md` |
+| ch25 ex3 | `gcd` by Euclid: gcd(1071, 462) = 21, gcd(17, 5) = 1, gcd(0, 9) = 9; `ex3_gcd.tl` |
+| ch25 ex4 | the call in `print(7);` is `e8 00 00 00 00` with `R_X86_64_PLT32 zc_print-0x4` before linking and `e8 09 00 00 00` after (0x40101c - 0x401013 = 9); `ex4-answer.md` |
+| ch25 ex5 | archive first links only because the entry symbol `_start` pulls `rt.o` in; with `-e zc_main` the archive must come last (``undefined reference to `zc_print'`` otherwise); `ex5-answer.md` |
+| ch25 ex6 | `zig cc -target riscv64-linux-musl / aarch64-linux-musl / x86_64-windows-gnu` give RISC-V, AArch64 and PE32+ AMD64 files (headers read; none run); `ex6-answer.md` |
+| ch25 challenge | `challenge_rt_hex.zig`: a runtime whose `zc_print` writes `0xff`, `0xffffffffffffffff`, `0x0`; linked against the unchanged compiler output |
+| ch25 doc | `ld --gc-sections` removes `unused_fn` only when the C file is compiled with `-ffunction-sections`; `doc-answers.md` |
+| ch26 ex1 | `bugs-{safe,fast} oob 7` print `admin = 0` (index 7 is inside `name`); index 8 panics in the checked builds and sets `admin = 1` in ReleaseFast; `ex1-answer.md` |
+| ch26 ex2 | `hcheck` agrees with `readelf` (PIE, NX, RELRO, canary) on the first twenty ELF programs of `/usr/bin`; `readelf` needs `-W` or it shortens symbol names to `[...]`; `ex2-answer.md` |
+| ch26 ex3 | `aslr-pie` moves all four addresses on every run and none under `setarch -R`; non-PIE `aslr` moves only the stack and the mapping; `ex3-answer.md` |
+| ch26 ex4 | allowing `getpid` makes the filter 11 instructions instead of 9 and `getpid()` returns a pid; `ex4.patch`, `ex4-answer.md` |
+| ch26 ex5 | a symlink to a file inside `pub` is served by naive and safe; one to `/etc/hostname` only by naive (`XDEV` for safe); `ex5-answer.md` |
+| ch26 ex6 | `0101` crashes version 1 (all 257 inputs of 0 or 1 byte do not), version 2 says `Truncated`; `ex6-answer.md` |
+| ch26 challenge | `challenge_privsep.zig`: parent and sandboxed child (read, write, exit_group) over pipes; `notes: 2`, `rejected: Truncated`, and `--misbehave` is killed by SIGSYS while the parent survives |
+| ch26 doc | `PR_SET_NO_NEW_PRIVS`: set works, clearing gives `INVAL`, the exec'd `grep` reports `NoNewPrivs: 1`; `doc_nnp.zig`, `doc-answers.md` |
+| ch27 ex1 | all 12 members of `sys.Error` classified with a `switch` that has no `else`; a copy without the `NoSpace` prong does not compile and the message names `NoSpace`; `ex1_classify.zig`, `ex1_missing.zig` |
+| ch27 ex2 | `defer`/`errdefer` order: n=0 `block d, end of f, d2, d1`; n=1 `block e, block d, e1, d1`; n=2 `block d, e2, d2, e1, d1`; `ex2_order.zig` |
+| ch27 ex3 | 3,000,000 bytes through a slow NON-BLOCKING pipe arrive intact with `writeAllPatient` (poll on `WouldBlock`); the naive copier (one `write` per `read`) loses data or fails; `ex3_copy.zig` |
+| ch27 ex4 | atomic replace: `open tmp, write, fsync, rename, open directory, fsync` in that order (checked from `strace`); `ex4_atomic.zig` |
+| ch27 ex5 | "equal jitter": ceilings 50, 100, 200, 400, 400, 400, 400 ms and every one of 1,000 draws per attempt in [ceiling/2, ceiling]; `ex5_backoff.zig` |
+| ch27 ex6 | `Store.open` + `put` + `del` pass `checkAllAllocationFailures`; removing one `deinit` is caught as a leak; `ex6_oom_test.zig` |
+| ch27 challenge | crash-safe compaction: new file, fsync, rename, fsync directory; stopped at `mid-write`, `before-rename`, `after-rename` the data is unchanged, and the next run removes the leftover `.new`; `challenge_compact.zig` |
+| ch27 doc | `PIPE_BUF` = 4096 (`getconf`), writes up to it are atomic (all or `EAGAIN`), larger writes may be cut short, default capacity 65,536 bytes; `doc-answers.md` |
+| ch28 ex1 | honest benchmark of `std.mem.sort` (200,000 `u32`): min/median/max, the copy subtracted, result checked sorted, min <= median <= max; `ex1_bench.zig` |
+| ch28 ex2 | `Record` is 48 bytes; summing one field of 4,000,000 records streams 192,000,000 bytes = 3,000,000 cache lines (AoS) against 32,000,000 bytes = 500,000 lines (SoA); SoA >= 1.5x faster (at 1,000,000 records it was NOT on this machine: the data fits in the 32 MiB L3); `ex2_layout.zig` |
+| ch28 ex3 | 256-byte entity, 16-byte hot part: 16x fewer bytes per step, and the split version is >= 2x faster; `ex3_hotcold.zig` |
+| ch28 ex4 | 10,000 allocations of 16 bytes: 10,000 `mmap` with `page_allocator`, fewer than 30 with an arena, 0 with a fixed buffer (strace between BEGIN/END markers); `ex4_arena.zig` |
+| ch28 ex5 | `write` calls = ceil(100000 / (size // 10)) for buffer sizes 1, 10, 100, 1000, 4096, 65536 (100000 ... 16), matching strace; `ex5_batch.zig` |
+| ch28 ex6 | the SIGPROF sampler names `transform` (work 14 : 3 : 3) as the hot function with more than half of the samples; `ex6_mystery.zig` |
+| ch28 challenge | word frequencies: `challenge_slow.zig` (per-word allocation, linear search) against `challenge_fast.zig` (hash map, no copies, table pre-sized): same output as Python's `Counter`, at least 3x faster; |
+| ch28 doc | `CLOCK_MONOTONIC` (resolution 1 ns here, never goes backwards in 1,000,000 reads) vs `CLOCK_REALTIME` (can jump), `man 2 clock_gettime` says MONOTONIC is affected by frequency adjustments; `doc-answers.md`, `doc_clock.zig` |
+| ch29 ex1 | `./run_fault.sh debug overflow`: panic `integer overflow` at `fault.zig:13:14` in `add_one` (`return x + 1;`), called from `main` line 45; `arg + 248` = 255 as a `u8` + 1 (`ex1-answer.md`) |
+| ch29 ex2 | `./variants.sh`: divzero is ABRT in Debug and ReleaseSafe and **FPE** (the CPU) in ReleaseFast; unwrap and index end with exit 0 in ReleaseFast (undefined behaviour); segv is ABRT in the safe modes, SEGV in ReleaseFast (`ex2-answer.md`) |
+| ch29 ex3 | `./core.sh`: `gcore` of `stall block`; the core shows `os.linux.x86_64.syscall3` <- `os.linux.read` <- `stall.main`; file descriptors are not in a core (`ex3-answer.md`) |
+| ch29 ex4 | `./run_fault.sh debug leak`: the leak report's first frame is the allocation, `fault.zig:76:28 in main` (`a.alloc(u8, 100)`); `deinit()` returns `.leak` (`ex4-answer.md`) |
+| ch29 ex5 | `BUG_AT=5 ./bisect_demo.sh`: first bad commit `step 05: write the README` after 4 tests; `BUG_AT=12`: `step 12: bump the version` after 3 (`ex5-answer.md`) |
+| ch29 ex6 | `python3 -I ddmin.py big_input.txt`: 258 bytes shrink to the 2 bytes `%7` in 12 test runs; `crashy` does not check that the digit after `%` is below 4 (`ex6-answer.md`) |
+| ch29 challenge | `hang`: two threads asleep (`FUTEX_WAIT 1` in `Thread.join`, `FUTEX_WAIT_PRIVATE 0` in `hang.worker`); in the worker `seen` = 3 and `sum` = 60: it waits for a 4th job the producer never sends; `challenge-diagnosis.md`, `challenge-fixed.zig` |
+| ch29 doc | `man 7 signal`: SEGV and ABRT default to Core, TERM to Term; ReleaseFast `stall` ends with 139/134/143, the Debug one with **134** for SEGV (Zig's handler aborts); `doc-answer.md` |
+| ch30 ex1 | `tools/doccov.py versions/v1.0.0/tally.zig`: 8 of 9 documented, `total_of` missing; with the comment of `ex1-answer.md` it is 100% |
+| ch30 ex2 | `apidiff.py src versions/v1.1.1-bad`: `add` changed and `tally_count_ex` removed, needs major, released as patch; `v1.0.0` -> `v1.1.0-wrong`: `TallyCounts` grew with nothing removed, needs major, released as minor (`ex2-answer.md`) |
+| ch30 ex3 | `synccheck.py` rejects a renamed config key, a documented option the tool lacks, and a wrong exit status in a private copy of `man/` (the control found a real gap in the first version of the checker) |
+| ch30 ex4 | ADR 0004 "Unknown configuration keys are errors" (`ex4-0004-unknown-config-keys-are-errors.md`): rejected until it is in the index, then 4 records, 0 problems; a numbering gap is rejected |
+| ch30 ex5 | an example calling a function that does not exist fails `examples.py` (`FAILED`, status 1); the corrected one passes; the user guide's 3 examples pass |
+| ch30 ex6 | release 1.1.1 by hand in a private copy (version in `tally.zig`, both man pages, changelog): `synccheck.py` ok and `apidiff.py` says a patch is enough; forgetting the man pages is caught (`FAIL  version`) |
+| ch30 challenge | `challenge-ringbuf.zig` 10 of 10 documented (the original 0%), `challenge-guide.md` examples compile and pass (`examples.py --module ring=...`), `challenge-adr-0001.md` passes `adrcheck.py` |
+| ch30 doc | `man 7 man-pages` section order: tally.1's NAME, SYNOPSIS, DESCRIPTION, OPTIONS, EXIT STATUS, FILES, EXAMPLES, SEE ALSO are in that order; swapping two is not (`doc-answer.md`) |
+| ch31 ex1 | `zcat` makes 17 reads of 64 KiB (the last returns 0) and 16 writes for a 1,048,572-byte file, 26 writes with `-n`; GNU `cat` reads 256 KiB at a time (`ex1_reads.py`, `ex1-answer.md`) |
+| ch31 ex2 | the suite rejects `broken/zwc` with exactly one of its 24 cases (`zwc ws`); a tab-on-stdin case separates it from reference and coreutils (`ex2_case.py`, `ex2-answer.md`) |
+| ch31 ex3 | GNU `wc` also treats byte 160 (0xA0) as white space in the C locale; the specification keeps the six `isspace` bytes (`ex3_whitespace.py`, `ex3-answer.md`) |
+| ch31 ex4 | GNU `head` accepts negative counts, and continues a seekable standard input for a second `-`: both unspecified for `zhead` (`ex4_gnu_head.sh`, `ex4-answer.md`) |
+| ch31 challenge | `zuniq` (`-c -d -i`): model, 21 fixed and random cases, Zig implementation, GNU `uniq` wrapper; 300 random cases agree (`solutions/ch31/`, `challenge-zuniq.md`) |
+| ch31 doc | `getopt(3)`: option permutation unless `POSIXLY_CORRECT`; GNU `cat FILE -n` numbers, `POSIXLY_CORRECT=1 cat FILE -n` treats `-n` as a file; `zcat` always permutes (`doc_getopt.sh`, `doc-answers.md`) |
+| ch32 ex1 | backoff 30 ms doubling, capped at 100: delays 30, 60, 100, 100, then `giving up: 4 restarts within 10000 ms` (`ex1_backoff.py`, `ex1-answer.md`) |
+| ch32 ex2 | three SIGKILLs at once are all reported: one SIGCHLD can stand for several children, so `wait4(-1, WNOHANG)` loops (`ex2_burst.py`, `ex2-answer.md`) |
+| ch32 ex3 | Chapter 15's `zsup` hangs at SIGTERM while a restart is pending (the loop waits for an event that cannot come); `zsup-shutdown-fix.patch` (18 changed lines) fixes it; the reference had the same bug first (`ex3_shutdown_bug.py`, `ex3-answer.md`) |
+| ch32 ex4 | one service death costs two `wait4` calls: the first returns the pid, the second `ECHILD` (`ex4_strace.py`, `ex4-answer.md`) |
+| ch32 challenge | log reopening on SIGUSR1: `challenge-usr1.patch` (18 changed lines), a new scenario the unpatched supervisor fails and the patched one passes with all 17 old ones (`challenge_accept.py`, `challenge-usr1.md`) |
+| ch32 doc | `signal(7)`: the mask survives `fork` and `execve`; `/proc/PID/status` `SigBlk` is 0 for the reference's `sleep` and `0x14003` (HUP, INT, TERM, CHLD) for the build without the reset (`doc_sigmask.sh`, `doc-answers.md`) |
+| ch33 ex1 | `fat16.img`: 512-byte sectors, 4 per cluster, 4 reserved, 2 FATs of 64 sectors, 512 root entries, 65,536 sectors (the 16-bit total is 0: the 32-bit field is used), 16,343 data clusters, therefore FAT16; the type string at offset 54 is not used; equals `fsck.fat -n -v` and `imgtool identify` (`ex1_bpb.py`, `ex1-answer.md`) |
+| ch33 ex2 | `/big.bin` of `fat32.img`: 150,000 bytes in 293 clusters starting at 25, 293 fragments (every second cluster); reassembled through the FAT it equals the file (`ex2_chain.py`, `ex2-answer.md`) |
+| ch33 ex3 | "Long File Name.txt": 2 long-name entries (orders 0x42 then 0x01) before the short entry `LONGFI~1TXT`; its checksum 212 is stored in both (`ex3_lfn.py`, `ex3-answer.md`) |
+| ch33 ex4 | the deleted entry in `/docs`: first byte 0xE5, alias `LDNOT~1.TXT`, 22 bytes, first cluster 13; content readable from the data area, the FAT no longer links it (`ex4_deleted.py`, `ex4-answer.md`) |
+| ch33 challenge | `imgtool stat`: `challenge-stat.patch` adds type, size, first cluster, clusters, fragments; 44 new cases (expected from the fixture builder's chain record) fail on the unpatched reference and pass patched, with all 154 old ones (`challenge_accept.py`, `challenge-stat.md`) |
+| ch33 doc | UEFI 2.11 13.3.1.2: 8.3 names stored upper case, LFN case-sensitive, uniqueness case-insensitive, shown on `fat16.img`; the same text defers FAT12/16/32 selection to the FAT specification (not cached); `mkfs.fat -F 16` refuses too few clusters (`doc_names.py`, `doc-answers.md`) |
+| ch34 ex1 | `--explain`: `hello` is ET_EXEC with 2 segments (entry `0x4011dc`), `pie_rel_pie` is ET_DYN with 3 segments and 3 RELATIVE relocations, `/bin/true` is refused with `E_INTERP` ([`ex1-answer.md`](ch34/ex1-answer.md)) |
+| ch34 ex2 | five refusals matched to the field `readelf` shows: `RWE` flags (`E_WX`), `INTERP` (`E_INTERP`), `TLS` (`E_TLS`), offset/address mismatch mod 0x1000 (`E_SEGALIGN`), `Type: REL` (`E_TYPE`) ([`ex2-answer.md`](ch34/ex2-answer.md)) |
+| ch34 ex3 | the child's order from `strace -f`: fork, limits (4 `prlimit64`), map + protect segments, stack, `getrandom`, `prctl(NO_NEW_PRIVS)`, `seccomp`, then the guest's `write` ([`ex3-answer.md`](ch34/ex3-answer.md)) |
+| ch34 ex4 | the 14-instruction filter evaluated by hand and by a Python interpreter over `--dump-policy`: read/write(1,2)/exit_group allow; write(5), getpid, another architecture kill ([`ex4-answer.md`](ch34/ex4-answer.md)) |
+| ch34 ex5 | `hog` is refused for `--mem` 64, 128, 256 and 512 and not for 1024: the limit counts all mapped address space ([`ex5-answer.md`](ch34/ex5-answer.md)) |
+| ch34 challenge | RELRO (`challenge.patch`): `relro_pie` writes into its constant table under the reference loader and is killed with SIGSEGV under the patched one; still accepted ([`challenge-answer.md`](ch34/challenge-answer.md)) |
+| ch34 doc | `seccomp(2)`: without `no_new_privs` the call fails with EACCES (errno 13), with it it succeeds; `doc_experiment.py` ([`doc-answer.md`](ch34/doc-answer.md)) |
+| ch35 ex1 | QEMU's `-d int` log has exactly two exceptions: `v=00 e=0000 IP=0008:...100804` (divide error: the same eip the kernel printed) and `v=0e e=0002 CR2=...800000` (page fault, error code 2) ([`ex1-answer.md`](ch35/ex1-answer.md)) |
+| ch35 ex2 | gdb on `qemu-system-i386`'s stub (port 18651): at `_start` `eax` = `0x2badb002`, `ebx` points below 1 MiB at the boot information whose flags bit 6 (memory map) is set ([`ex2-answer.md`](ch35/ex2-answer.md)) |
+| ch35 ex3 | a memory test at `0x90000` (inside the legacy hole): the kernel refuses (`bm: memtest range is not usable RAM`, exit code 6, QEMU status 13) and `accept.py` rejects it ([`ex3-answer.md`](ch35/ex3-answer.md)) |
+| ch35 ex4 | `ud2` + a vector-6 handler (step over `0F 0B`): the new lines appear and `accept.py` still accepts ([`ex4-answer.md`](ch35/ex4-answer.md)) |
+| ch35 ex5 | `0x00800000` = directory 2, table 0; `0x00BFF123` = 2, 1023, offset 0x123; `0x00401000` = 1, 1 (not mapped: an unhandled page fault) ([`ex5-answer.md`](ch35/ex5-answer.md)) |
+| ch35 challenge | a timer: remap the 8259 PICs (IRQ0 -> vector 32), PIT divisor 11932, `sti` + `hlt` until 5 ticks; EOI; `bm: timer 5 ticks`; still accepted (`challenge.patch`) ([`challenge-answer.md`](ch35/challenge-answer.md)) |
+| ch35 doc | Intel SDM Vol. 3A section 5.7, Figure 5-12 (PDF page 3297 of the cached edition): W/R bit; a read of the unmapped page gives error code 0, the write 2 ([`doc-answer.md`](ch35/doc-answer.md)) |
+| ch36 ex1 | the same C program linked statically and dynamically prints the same; the shared one `NEEDED libztimer.so.1` with a `$ORIGIN` RUNPATH, the static one does not mention the library; the Zig consumer imports the module as a path dependency ([`ex1-answer.md`](ch36/ex1-answer.md)) |
+| ch36 ex2 | the shared library exports exactly 9 symbols, all at `ZTIMER_1.0`, soname `libztimer.so.1`; `abi_break` exports a 10th (`ztimer_internal_leaked`) ([`ex2-answer.md`](ch36/ex2-answer.md)) |
+| ch36 ex3 | a one-slot set: `h1` = slot 0 generation 1, after cancel `h2` = slot 0 generation 2; cancelling `h1` again is `STALE` and `h2` still cancels ([`ex3.c`](ch36/ex3.c), [`ex3-answer.md`](ch36/ex3-answer.md)) |
+| ch36 ex4 | `ztimer_memory_size`: 92 (cap 1), 400 (8), 444 (9), 44,048 (1000) = 48 + 44 per timer ([`ex4.c`](ch36/ex4.c), [`ex4-answer.md`](ch36/ex4-answer.md)) |
+| ch36 ex5 | which of six changes break old binaries (add function: no; rename, add handle field, change a code, change an error case: yes; faster heap: no); a handle with an extra field and a changed code fail the layout assertions ([`ex5-answer.md`](ch36/ex5-answer.md)) |
+| ch36 challenge | `ztimer_reschedule` as a real 1.1 change (`challenge.patch`): core (both sift directions), C interface, header, new version node `ZTIMER_1.1`, symbol list, `resched` in driver and model (54 checks); a program built against 1.0 runs against the 1.1 library ([`challenge-answer.md`](ch36/challenge-answer.md)) |
+| ch36 doc | `build.zig.zon` fingerprint = `packed struct(u64) { id: u32 (random), checksum: u32 (CRC-32 of the name) }`; 0x0 is refused with a fresh random suggestion; valid for its name only ([`doc-answer.md`](ch36/doc-answer.md)) |

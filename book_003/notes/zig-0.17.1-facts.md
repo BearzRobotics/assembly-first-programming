@@ -164,3 +164,131 @@
 - A volatile pointer to a `var` the compiler can see (`const seen: *volatile [16]u32 = &table`) stops it folding away a loop over a never-written table.
 - `std.heap.FixedBufferAllocator.init(&buf)`; `.end_index` is public.
 - `[16]u32` zero init: `std.mem.zeroes([16]u32)` (the `**` form was rejected).
+
+
+## Wave 2 (chapters 21-36)
+
+### 21-command-line-utilities
+- `std.ascii.findIgnoreCase(haystack, needle)` (there is no `indexOfIgnoreCase`); `std.ascii.eqlIgnoreCase`, `toUpper/toLower`, `isWhitespace`, `isHex`.
+- Zig's start-up code installs a do-nothing **handler** for SIGPIPE (not SIG_IGN: `strace -e trace=rt_sigaction` shows `sa_handler=0x...`), so a `write` to a closed pipe fails with `EPIPE`; a handler is reset to default by `execve`, but code that keeps running (a forked child, the program itself) must call `sigaction(.PIPE, SIG_DFL)` to die by the signal. Both Chapter 21 (`sys.defaultSigpipe`) and Chapter 22 (`childSetup`) do.
+- `[_]bool{false} ** 256` does not parse any more: `var a: [256]bool = @splat(false)`.
+- `std.mem.Allocator.dupeSentinel(u8, s, 0)` (no `dupeZ`); `std.ArrayList(T)` is unmanaged (`.empty`, `append(gpa, x)`); `std.mem.sort` is stable, `std.sort.pdq` is not.
+- `@FieldType(T, "name")` gives a field's type; `std.process.Init` gives `init.minimal.args.toSlice(arena)` (`[]const [:0]const u8`, and slicing `[1..]` keeps the sentinel) and `init.minimal.environ.block.slice`.
+- `linux.statx(AT.FDCWD, path, flags, .{ .SIZE = true, .TYPE = true }, &st)`; `st.mode`, `st.size`.
+
+### 22-shells-and-command-interpreters
+- `linux.fork()` is the `fork` system call on x86-64 (not `clone`): an `strace -e trace=fork` filter, not `clone`, shows it.
+- `linux.wait4(pid, &status, flags, null)` with `linux.W.NOHANG`, `.UNTRACED`; `linux.W.IFSTOPPED/STOPSIG/IFSIGNALED/TERMSIG`; `linux.ioctl(fd, 0x5410 /*TIOCSPGRP*/, @intFromPtr(&pgid))`; `linux.setpgid`, `linux.dup2`, `linux.fcntl(fd, linux.F.DUPFD_CLOEXEC, 10)`, `linux.pipe2(&fds, .{ .CLOEXEC = true })`, `linux.getdents64`.
+- `linux.execve(path, @ptrCast(argv.ptr), @ptrCast(envp.ptr))` takes `[*:null]const ?[*:0]const u8` for both; a sentinel-terminated slice from `ArrayList.toOwnedSliceSentinel(a, null)` works for the environment; `std.fmt.allocPrintSentinel(a, fmt, args, 0)`.
+- `linux.sigaction(sig, &act, null)` with `act.handler = .{ .handler = linux.SIG.IGN }` / `SIG.DFL`; `linux.SIG` is an enum: `@enumFromInt(15)`.
+- A struct field named after a type (`i2`) clashes: `error: name shadows primitive 'i2'`.
+
+### 23-system-libraries-apis-and-abis
+- Version script: `lib.version_script = b.path("maps/x.map");` (a field of `Step.Compile`); it is applied by Zig's linker (lld). `b.addLibrary(.{ .name, .linkage = .dynamic, .version = .{ .major, .minor, .patch }, .root_module })` writes `libNAME.so.M.m.p`, the soname `libNAME.so.M` and the two symbolic links.
+- Conditional exports: `comptime { if (cond) @export(&fn, .{ .name = "name" }); }`; a non-`export` function never reaches `.dynsym`. `std.c.malloc` / `std.c.free` exist with `link_libc = true`; `callconv(.c)` function pointer types (`*const fn (usize) callconv(.c) ?*anyopaque`) describe C callbacks.
+- A Debug build of a library adds dozens of `__ubsan_handle_*` exports (as in Chapter 9): build libraries with `.optimize = .ReleaseSmall`.
+- `b.addLibrary(.{ .linkage = .static })` gives an `ar` archive with ONE member named by a build-cache path (`.zig-cache/o/<hash>/tab_zcu.o`): filter with `sed 's#.*/##'` before pinning it.
+- Without `build.zig`: `zig build-lib -dynamic -OReleaseSmall -lc -fsoname=libtab.so.1 --version-script MAP --dep options -Mroot=tab.zig -Moptions=opts.zig --name tab -femit-bin=OUT` where `opts.zig` is a plain file (`pub const rev: u32 = 13;`); `zig build-obj ... -fPIC -lc` gives an object that GNU `ld -shared --version-script` can link.
+- `zig translate-c -lc header.h` prints the Zig declarations (`pub extern fn tab_open(opts: [*c]const tab_options, out: [*c]?*tab_t) c_int;`, an `opaque` for an incomplete struct); `b.addTranslateC(.{ .root_source_file, .target, .optimize, .link_libc })` then `module.addImport("c", tc.createModule())`.
+- A consumer module can link a library built in the same `build.zig` with `module.addObjectFile(lib.getEmittedBin())` plus `module.addRPathSpecial("$ORIGIN/../dir")`; making the executable depend on the install step creates a dependency loop.
+
+### 24-runtimes
+- `std/start.zig` exports `_start` unless the root source file DECLARES one (`@hasDecl(root, "_start")`); exporting `_start` from another file gives `error: exported symbol collision: _start` and `root source file struct 'x' has no member named 'main'`. Declare `pub export fn _start() callconv(.naked) noreturn { asm volatile (rt.start_asm : : [entry] "X" (&rt.Entry(main, opts).entry)); }` in the root file; `start_asm` is a `pub const` multiline string shared from a library file.
+- Inside a function's `asm` operand template registers are written `%%rbp`; inside module-level assembly (`comptime { asm (...); }`) with a single `%`. A doc comment (`///`) cannot be attached to a `comptime` block. A `callconv(.naked)` function cannot be called from Zig (and unused parameters are an error): write the routine as module-level assembly with a `.globl` symbol and declare `extern fn green_switch(from: *usize, to: usize) callconv(.c) void;`.
+- `std.os.linux.tls.initStatic(phdrs: []elf.ElfN.Phdr)` is public: it builds the static TLS block and sets the thread pointer. With a `threadlocal var x: u32` (PT_TLS alignment 4) it panics `incorrect alignment` in a safe build because the TCB lands at offset 4; `threadlocal var x: u32 align(16)` avoids it.
+- `pub const panic = std.debug.FullPanic(handler)` with `fn handler(msg: []const u8, ret_addr: ?usize) noreturn` must be in the ROOT file (a program re-exports it: `pub const panic = rt.panic;`). Safe-build checks (index, overflow, `unreachable`, `@panic`) all end there with messages such as `index out of bounds: index 3, len 3`, `integer overflow`, `reached unreachable code`.
+- `b.option(std.builtin.Optimize, "optimize", "...") orelse .safe` gives a default safe build (the enum values are lowercase `.debug .safe .fast .small`; `standardOptimizeOption(.{ .preferred_optimize_mode = ... })` applies only with `-Drelease`). Safe builds are 900 KB with DWARF, 550 KB stripped of debug info; `strip --strip-debug -o` keeps the symbols.
+- `std.ArrayList(T).pop()` returns an optional (`while (list.pop()) |x|`); `std.StringHashMapUnmanaged(V)` with `.empty`, `put(gpa, k, v)`, `get`; `std.meta.stringToEnum(E, str)`; `std.Io.Dir.cwd().readFileAlloc(io, path, gpa, .limited(n))`; `std.process.Args.Iterator`: `init.minimal.args.iterate()`; `var a: [8]?*const fn () void = @splat(null);`; `linux.exit_group(code)` is `noreturn`.
+- Without `build.zig`: `zig build-exe -O ReleaseSafe -target x86_64-linux-none --image-base 0x400000 -fno-PIE --dep rt --dep green -Mroot=prog.zig -O ReleaseSafe -target x86_64-linux-none --dep freelist -Mrt=rt.zig ... -Mgreen=green.zig ... -Mfreelist=freelist.zig` (every module repeats `-O` and `-target`).
+- Zig's std start-up code (safe build, no libc) makes 22 system calls for a one-line program with an empty environment and 32 with 200 variables (extra `mmap`/`munmap`).
+
+### 25-compilers-and-toolchains
+- `std.Io.Dir.cwd().readFileAlloc(io, path, gpa, .limited(1 << 20))` reads a whole file; `std.Io.File.stderr().writer(io, &buf)` like stdout; `std.process.exit(n)`.
+- `std.ArrayList(u8)` is unmanaged: `.empty`, `list.print(gpa, fmt, args)`, `list.appendSlice(gpa, s)`, `list.appendNTimes(gpa, c, n)`, `list.toOwnedSlice(gpa)`.
+- `std.StaticStringMap(Tag).initComptime(.{ .{ "fn", .kw_fn }, ... })` then `.get(word)` for keyword tables.
+- Zig's inline assembly is AT&T syntax by default: `xor ebp, ebp` fails with "unknown use of instruction mnemonic without a size suffix"; write `xorl %ebp, %ebp` / `callq zc_main` (a symbol that exists in another object can be named directly after an `extern fn` declaration).
+- `std.os.linux.write(fd, ptr: [*]const u8, n)` wants a many-item pointer: `buf[i..].ptr`, not `&buf[i]`.
+- An object for the linker: `b.addObject(.{ .name = "rt", .root_module = ... })`, `b.addInstallFile(obj.getEmittedBin(), "lib/rt.o")` (not `b.installArtifact`), target `.{ .cpu_arch = .x86_64, .os_tag = .linux, .abi = .none }`, `.optimize = .ReleaseSmall`, `.strip = true`.
+- A build option reaches the code through `b.addOptions()` + `mod.addOptions("config", opts)` and `@import("config")`; `b.option(bool, "name", "help") orelse false`. A second `zig build -Dname=true` installs a differently named artifact beside the first.
+- `[_]u8{x} ** n` in an expression is a syntax error here (whitespace around `**`): use `@splat`.
+- `zig cc --version` prints clang 22.1.8 (bundled); `zig cc -target x86_64-linux-gnu.2.17` selects glibc 2.17's headers and symbols; the first build for a new libc takes several seconds (stubs), later ones are cached.
+- `zig build-exe -O ReleaseSmall -fno-strip -target x86_64-linux-none` keeps symbols (ReleaseSmall strips by default); a 128-bit division shows `compiler_rt.udivmod.__udivti3` as a local text symbol of the executable.
+
+### 26-systems-security
+- `std.heap.DebugAllocator(.{}) = .init`; `dbg.allocator()`, `dbg.deinit()` returns `.ok` or `.leak`. A double free is logged as `error(DebugAllocator): Double free detected` and the program carries on; if the freed block was the last one in its page the page is unmapped and a second free segfaults. In ReleaseFast it keeps no bookkeeping (a leak reports `ok`).
+- A panic prints `thread N panic: MESSAGE` with a stack trace and calls `abort` (SIGABRT, status 134 through a shell); a fault in Debug/ReleaseSafe prints `Segmentation fault at address 0x...` through the same handler (also SIGABRT).
+- `std.Io.Dir.readFileAlloc` returns nothing for `/proc` files (size 0): open and loop on `linux.read`.
+- Classic BPF (seccomp) is not in std (`std.os.linux.BPF` is eBPF): declare `extern struct { code: u16, jt: u8, jf: u8, k: u32 }` and `extern struct { len: u16, filter: [*]const Insn }`; std has `linux.SECCOMP.RET.{ALLOW,KILL_PROCESS,ERRNO,TRAP}`, `.SET_MODE_FILTER`, `linux.seccomp(op, flags, ptr)`, `linux.prctl(option: i32, ...)` with `@intFromEnum(linux.PR.SET_NO_NEW_PRIVS)`. Filter arrays can be built by a `comptime` function; `linux.E` is a `u16` enum (an `ERRNO | E.PERM` expression does not typecheck).
+- `linux.getpid_raw` does not exist: `linux.syscall0(.getpid)`. `linux.wait4` takes `*i32` while the `linux.W.*` macros take `u32` (`@bitCast`); `linux.W.TERMSIG(status)` returns the `linux.SIG` enum (`@intFromEnum`).
+- `linux.unshare(flags: usize)`, `linux.CLONE.NEWUSER/NEWNET/NEWUTS`, `linux.utsname`, `linux.uname`; no wrappers for `openat2` or `sethostname`: `linux.syscall4(.openat2, dirfd, path_ptr, &how, @sizeOf(OpenHow))`, `linux.syscall2(.sethostname, ptr, len)`.
+- `exe.pie = true` plus `.pic = true` in `createModule` gives an `ET_DYN` executable with no interpreter (static-pie).
+- `std.Random.DefaultPrng.init(seed)`; `rnd.int(u3)`, `rnd.uintLessThan(usize, n)`, `rnd.bytes(buf)`; `std.crypto.timing_safe.eql([N]u8, a, b)`; `std.fmt.allocPrintSentinel(gpa, fmt, args, 0)`; `std.fmt.hexToBytes`; `{x}` on a byte slice prints it as hex.
+- `std.heap.FixedBufferAllocator` allocates without any system call, which is what a seccomp-sandboxed worker needs after the filter is installed.
+
+### 27-reliability-and-failure-handling
+- `errdefer |err| ...` is gone: the grammar in the 0.17.1 language reference is `errdefer BlockExprStatement` (a capture gives "expected block or expression, found '|'"). To act on the error, `catch |e| { ...; return e; }`.
+- `std.StringArrayHashMap` does not exist; `std.array_hash_map.String(V)` (unmanaged: `gpa` argument) and `std.array_hash_map.Auto(K, V)` do. `std.StringHashMapUnmanaged([]u8)` with `.empty`, `getPtr`, `fetchRemove`, `putAssumeCapacity`, `ensureUnusedCapacity` works.
+- `@typeInfo(ErrSet).error_set.error_names` is an optional slice of `[:0]const u8` (use `.?`); `@field(ErrSet, name)` gives the error value (usable in `inline for`).
+- `std.testing.FailingAllocator.init(backing, .{ .fail_index = n })` works outside `zig test` (it is a plain allocator wrapper); its public fields `alloc_index`, `fail_index`, `allocated_bytes`, `freed_bytes`, `has_induced_failure`. `std.testing.checkAllAllocationFailures(a, fn, .{extra args})` returns `error.SwallowedOutOfMemoryError` / `error.NondeterministicMemoryUsage` on misuse. Setting `fa.fail_index = maxInt(usize)` cancels a pending planned failure.
+- `std.hash.Crc32.hash(bytes)` is the IEEE CRC-32 (same as zlib's).
+- `linux.signalfd(-1, &set, linux.SFD.CLOEXEC)`, `linux.sigprocmask(linux.SIG.BLOCK, &set, null)`, `linux.signalfd_siginfo.signo`; `linux.pipe2(&fds, .{ .NONBLOCK = true, .CLOEXEC = true })`; `linux.fcntl(fd, linux.F.GETPIPE_SZ, 0)`; there is no `linux.setitimer` with `itimerval` (its `itimerspec` has the wrong field types): use `linux.syscall3(.setitimer, 0, @intFromPtr(&tv), 0)` with an `extern struct` of four `i64`.
+- `linux.open` is system call `open`, not `openat` (strace shows `open(`; filter with `-e trace=open,openat`).
+- `[_]u8{0} ** n` does not parse: `var a: [n]u8 = @splat(0)`.
+- `std.fmt.bufPrintSentinel(&buf, fmt, args, 0)` replaces `bufPrintZ`.
+
+### 28-performance-and-data-oriented-design
+- `std.meta.fields` is a `@compileError` ("deprecated in favor of @typeInfo"): iterate an enum with an explicit array of its values.
+- `std.MultiArrayList(T)`: `var m: std.MultiArrayList(T) = .empty; try m.ensureTotalCapacity(gpa, n); m.appendAssumeCapacity(x); m.items(.field); m.deinit(gpa)`.
+- Benchmarking: `std.mem.doNotOptimizeAway(value)` exists; a build in `ReleaseFast` removes a loop whose result is unused (measured 10 ns for a 20-million-step loop); two modes of one source: `b.addExecutable` twice with `.optimize = .ReleaseFast` / `.Debug` and the same `root_source_file`.
+- A `Debug` build is not uniformly slow: a latency-bound loop of dependent shifts ran at the same speed; `std.mem.sort` ran 8.6x slower.
+- `linux.perf_event_attr` fields: `attr.type = .HARDWARE; attr.config = @intFromEnum(linux.PERF.COUNT.HW.INSTRUCTIONS); attr.flags.disabled = true`; `linux.perf_event_open(&attr, pid, cpu, group_fd, flags)`; here the call returns `ACCES`.
+- No public `ucontext_t` for x86-64 Linux was found in `std` (a private one is in `std/debug/cpu_context.zig`): declare `extern struct { flags: u64, link: ?*anyopaque, stack: linux.stack_t, gregs: [23]u64 }`; RIP is `gregs[16]`. Handler type `fn (linux.SIG, *const linux.siginfo_t, ?*anyopaque) callconv(.c) void` with `.flags = linux.SA.SIGINFO | linux.SA.RESTART` and `.handler = .{ .sigaction = f }`.
+- `std.Io.Dir.cwd().readFileAlloc(io, path, alloc, .limited(n))` reads a whole file; `std.mem.tokenizeAny`; `std.StringHashMapUnmanaged(V)`: `ensureTotalCapacity`, `getOrPut`, `iterator`.
+- `std.posix.iovec_const` has fields `base`, `len`; `linux.writev(fd, &iov, n)`; IOV_MAX is 1024.
+
+### 29-debugging-systems-software
+- `std.heap.DebugAllocator(.{ .never_unmap = true, .retain_metadata = true })` logs `Double free detected` with three traces (allocation, first free, second free) and the program continues; the default configuration unmaps freed pages, so a use after free or a double free is a segmentation fault (in `Allocator.free`'s `@memset(bytes, undefined)`).
+- `init.gpa` is a `SafeAllocator` that reports leaks at exit (`error(SafeAllocator): leaked [addr: ...]`): use `init.arena` in a tool that exits.
+- `std.debug.dumpCurrentStackTrace(.{})` prints the current trace and returns; `std.debug.print` writes with `writev`; the trace stops after 10,000 frames ("Stopping trace after 10001 frames").
+- Safe builds install a SIGSEGV handler: the process ends with SIGABRT (134), not SIGSEGV (139); ReleaseFast has none.
+- ReleaseFast has no safety checks: out-of-bounds, overflow and `.?` on null "work"; division by zero is caught only by the CPU (SIGFPE).
+- Thread sanitizer: `b.createModule(.{ ..., .link_libc = true, .sanitize_thread = true })`; the report ends the process with status 66.
+- Zig's DWARF (DWARF 5, `DW_LANG_Zig`, producer `zig 0.17.1`) is read by `llvm-symbolizer`/`llvm-dwarfdump`; binutils' `addr2line` here says `DWARF error: unknown format content type 8193`.
+- valgrind needs a build for the baseline CPU: `zig build -Dcpu=baseline` (`b.standardTargetOptions` accepts `-Dcpu`); a default build dies with SIGILL in Zig's own `memset`.
+- `linux.prctl(@intFromEnum(linux.PR.SET_PTRACER), linux.PR.SET_PTRACER_ANY, 0, 0, 0)` opts a process in to being attached to under Yama.
+- Futex wait with `linux.futex_4arg(&word.raw, .{ .cmd = .WAIT, .private = true }, expected, null)` and wake with `futex_3arg(..., .{ .cmd = .WAKE, .private = true }, n)`.
+- `std.Thread.spawn(.{}, fn, args)`, `join()`; `std.process.Args.Iterator.init` works on POSIX only (Chapter 30 uses `iterateAllocator`).
+- `zig build -Doptimize=ReleaseSafe --prefix out/safe` installs a second build into another prefix from the same `build.zig`.
+
+### 30-documentation-and-maintenance
+- `zig build docs`: `b.addLibrary(.{ .name, .linkage = .static, .root_module = m })`, `b.addInstallDirectory(.{ .source_dir = lib.getEmittedDocs(), .install_dir = .prefix, .install_subdir = "docs" })` writes `index.html`, `main.js`, `main.wasm`, `sources.tar` (the sources, including `tally/*.zig` and the std files); the pages are rendered in the browser, so a test can only check `sources.tar`.
+- `b.addFmt(.{ .paths = &.{ b.path("src"), b.path("build.zig") }, .check = true })` as a step: `zig build fmt` fails on unformatted code.
+- `std.process.Args.Iterator.init` is a `@compileError` on Windows ("use initAllocator instead"): `try init.minimal.args.iterateAllocator(init.arena.allocator())` works everywhere.
+- `std.Io.Dir.cwd().readFileAlloc(io, path, gpa, .limited(n))`; `std.Io.File.stdin().reader(io, &buf)`, `rd.interface.peekGreedy(1)` then `rd.interface.toss(n)`; `std.Io.File.stderr().writer(io, &buf)`.
+- `zig test --dep NAME -Mroot=FILE -MNAME=PATH` runs a file that imports a module; `zig build-lib -dynamic -OReleaseSmall --name tally -femit-bin=PATH FILE` builds a shared library with the soname `libtally.so` (without `--name` the soname is `libcapi.so`, from the file name); a Debug shared library also exports weak `__ubsan_handle_*` symbols (build ReleaseSmall or filter by the `tally_` prefix).
+- `export fn f(...) callconv(.c)`; an `extern struct` has the C layout; `-Dtarget=aarch64-linux-musl` and `-Dtarget=x86_64-windows` cross-build the tool (Windows also needs the `iterateAllocator` change above).
+- `std.meta.stringToEnum`, `std.mem.splitScalar`, `std.fmt.parseInt`, `std.mem.trim` are unchanged; `errdefer` inside a loop body runs when the body is left by an error.
+
+### 31-project-unix-utility-suite
+- `init.minimal.args.toSlice(arena)` returns `[]const [:0]const u8`, which does not coerce to `[]const []const u8`: copy into an `arena.alloc([]const u8, n)`.
+- A function parameter or a local that has the name of a top-level declaration of the same file is an error ("shadows declaration"): a helper `pub fn args(...)` forbids parameters named `args`.
+- `var files: []const []const u8 = x; files = &.{"-"};` needs the declared slice type; without it the right side is a `*const [1][]const u8`.
+- `std.fmt.bufPrint(&b, "{d: >6}\t", .{n})` right-aligns in 6 columns; `{c}` takes a `u8`.
+- Several executables from one source with build options: `inline for (.{ .{ "name", false }, ... }) |v| { const opts = b.addOptions(); opts.addOption(bool, "flag", v[1]); m.addImport("bugs", opts.createModule()); ... }`.
+- `linux.exit_group(code)` ends at once; nothing buffered by the program is flushed (flush your own buffer first).
+
+### 32-project-process-supervisor
+- `linux.wait4(-1, &status, linux.W.NOHANG, null)` returns 0 when no child has ended and `ECHILD` (-10) when there is none; `linux.kill(pid, .TERM)`; `linux.SIG.CHLD/USR1` are enum members; compare a `signalfd_siginfo.signo` (`u32`) with `@as(u32, @intCast(@backingInt(linux.SIG.HUP)))`.
+- `linux.W.TERMSIG(status)` is an enum-like value: `@backingInt(...)` gives the number.
+- A struct field with an array of structs initialised `@splat(.{})` works for a fixed table of services: `var services: [32]Service = @splat(.{});` (all fields need defaults; `spec: config.Spec = undefined` is allowed).
+- `inline for (.{ .{ "minisup", false }, .{ "minisup-nomask", true } }) |v|` plus `b.addOptions()` builds two executables from one file with a compile-time flag.
+- A `switch` on an enum with all states returning from a `while (true)` loop works as a "look again" idiom (see `shutdownStep`).
+
+### 33-project-filesystem-image-tool
+- `std.unicode.utf8Encode(cp: u21, out: []u8)` returns the length; surrogate pairs must be combined by hand.
+- `std.ascii.eqlIgnoreCase(a, b)` compares ASCII-case-insensitively and leaves other bytes exact.
+- `std.mem.readInt(u16, bytes[o..][0..2], .little)` for packed on-disk fields; `std.hash.Crc32` is used by Chapter 11's `part.zig`.
+- Struct fields referring to a slice returned by `gpa.alloc` need an allocator that outlives the struct: `std.heap.page_allocator` as a file-level constant is the simplest for a command-line tool that exits.
+- `@as(u32, 1024) << @intCast(x)` for a shift by a runtime `u32`.
+- Importing sibling chapters' sources as modules works across three chapters (`sys` from 10, `blk` and `part` from 11): the build file names each by path and wires `addImport`.
+- `fn f(ctx: anytype, comptime sink: fn (@TypeOf(ctx), []const u8) anyerror!void)` passes a callback and its context without a closure.

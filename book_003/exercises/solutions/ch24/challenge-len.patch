@@ -1,0 +1,38 @@
+--- vm.zig
++++ vm.zig
+@@ -4,7 +4,7 @@
+ const std = @import("std");
+ const Allocator = std.mem.Allocator;
+ 
+-pub const Op = enum { push, cons, car, cdr, add, sub, dup, drop, swap, isobj, load, store, jmp, jmpz, print, gc, halt };
++pub const Op = enum { push, cons, car, cdr, add, sub, dup, drop, swap, isobj, len, load, store, jmp, jmpz, print, gc, halt };
+ 
+ pub const Instr = struct { op: Op, arg: i64 = 0 };
+ 
+@@ -203,6 +203,16 @@
+                     const v = try self.pop();
+                     try self.push(.{ .int = @intFromBool(v == .obj) });
+                 },
++                .len => {
++                    // the number of pairs in a list: follow cdr until something that is not a pair
++                    var v = try self.pop();
++                    var n: i64 = 0;
++                    while (v == .obj) : (n += 1) {
++                        if (v.obj.dead) return error.UseAfterCollect;
++                        v = v.obj.cdr;
++                    }
++                    try self.push(.{ .int = n });
++                },
+                 .load => try self.push(self.locals[@intCast(in.arg)]),
+                 .store => self.locals[@intCast(in.arg)] = try self.pop(),
+                 .jmp => pc = @intCast(in.arg),
+@@ -384,3 +394,9 @@
+     try std.testing.expectError(error.Syntax, parse(std.testing.allocator, "frobnicate\n"));
+     try std.testing.expectError(error.UnknownLabel, parse(std.testing.allocator, "jmp nowhere\n"));
+ }
++
++test "len counts the pairs of a list" {
++    const r = try runText("push 7\npush 0\ncons\npush 8\nswap\ncons\npush 9\nswap\ncons\nlen\nprint\npush 5\nlen\nprint\n", .{});
++    defer std.testing.allocator.free(r.out);
++    try std.testing.expectEqualStrings("3\n0\n", r.out);
++}

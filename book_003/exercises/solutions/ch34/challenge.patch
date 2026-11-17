@@ -1,0 +1,34 @@
+--- src/elf.zig	2026-11-17 11:58:11.588764037 -0500
++++ src/elf.zig	2026-11-17 11:58:11.771791304 -0500
+@@ -84,6 +84,7 @@
+     phdr_vaddr: ?u64 = null, // where the program headers are in memory, if they are inside a loadable segment
+     rela: []const u8 = &.{}, // the relocation table, as bytes of the file
+     n_rela: usize = 0,
++    relro: ?struct { vaddr: u64, memsz: u64 } = null, // PT_GNU_RELRO: read-only once the relocations are done
+ };
+ 
+ pub const Result = union(enum) { ok: Plan, refused: Refusal };
+@@ -179,7 +180,8 @@
+         const p_filesz = rd64(bytes, o + 32);
+         const p_memsz = rd64(bytes, o + 40);
+         switch (ptype) {
+-            PT_NULL, PT_NOTE, PT_GNU_EH_FRAME, PT_GNU_RELRO => {},
++            PT_NULL, PT_NOTE, PT_GNU_EH_FRAME => {},
++            PT_GNU_RELRO => plan.relro = .{ .vaddr = p_vaddr, .memsz = p_memsz },
+             PT_PHDR => phdr_seen = p_vaddr,
+             PT_GNU_STACK => if (flags & PF_X != 0) return refuse(.E_WX, i),
+             PT_INTERP => return refuse(.E_INTERP, i),
+--- src/launch.zig	2026-11-17 11:58:11.588764037 -0500
++++ src/launch.zig	2026-11-17 11:58:11.967963139 -0500
+@@ -180,6 +180,11 @@
+     map_segments(bytes, plan, base);
+     relocate(plan, base);
+     protect_segments(plan, base);
++    if (plan.relro) |r| { // RELRO: the pages of the region become read-only now that the relocations have been written
++        const lo = (base + r.vaddr) & ~@as(u64, PAGE - 1);
++        const hi = (base + r.vaddr + r.memsz + PAGE - 1) & ~@as(u64, PAGE - 1);
++        if (linux.errno(linux.mprotect(@ptrFromInt(lo), hi - lo, .{ .READ = true })) != .SUCCESS) die("rload: mprotect (RELRO) failed\n");
++    }
+     const sp = build_stack(args, plan, base);
+     install_filter(limits.policy);
+     // There is no Zig for "set rsp and jump".  A fresh process has zeroed registers (rdx too: the psABI says it holds a function

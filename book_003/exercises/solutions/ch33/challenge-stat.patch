@@ -1,0 +1,68 @@
+--- a/src/imgtool.zig
++++ b/src/imgtool.zig
+@@ -1,7 +1,7 @@
+ //! imgtool: the reference solution of Project 3. Inspect a disk image: its partition table, the file system in it, and (for FAT12,
+ //! FAT16 and FAT32) its directories and files.
+ //!
+-//!     imgtool [-p N] parts|identify|ls|tree|cat|extract IMAGE [ARGS]
++//!     imgtool [-p N] parts|identify|ls|tree|cat|extract|stat IMAGE [ARGS]
+ //!
+ //! Chapter 11's `blk` (a device as an array of sectors) and `part` (MBR and GPT) are used as libraries; the FAT reader is new.
+ //! The image is only ever read. Zig 0.17.1, raw system calls through Chapter 10's `sys`.
+@@ -468,6 +468,38 @@
+ }
+ 
+ /// cat (dest == null: standard output) and extract: the bytes of a file, cluster by cluster.
++/// How many clusters a chain has, and in how many runs of consecutive clusters they lie (the fragments).
++fn chainStats(f: *const Fat, first: u32) !struct { clusters: u32, fragments: u32 } {
++    if (first == 0) return .{ .clusters = 0, .fragments = 0 };
++    var c = first;
++    var n: u32 = 0;
++    var runs: u32 = 0;
++    var prev: u32 = 0;
++    while (true) {
++        if (c < 2 or c >= f.clusters + 2 or n > f.clusters) return error.CorruptChain;
++        if (n == 0 or c != prev + 1) runs += 1;
++        n += 1;
++        prev = c;
++        c = (try f.next(c)) orelse break;
++    }
++    return .{ .clusters = n, .fragments = runs };
++}
++
++fn cmdStat(f: *const Fat, path: []const u8) !void {
++    const found = (try resolve(f, path)) orelse die("{s}: no such file or directory", .{path});
++    switch (found) {
++        .root => {
++            const first: u32 = if (f.kind == 32) f.root_cluster else 0;
++            const st = try chainStats(f, first);
++            say("type: directory\nsize: 0\nfirst cluster: {d}\nclusters: {d}\nfragments: {d}\n", .{ first, st.clusters, st.fragments });
++        },
++        .entry => |e| {
++            const st = try chainStats(f, e.cluster);
++            say("type: {s}\nsize: {d}\nfirst cluster: {d}\nclusters: {d}\nfragments: {d}\n", .{ if (e.is_dir) "directory" else "file", if (e.is_dir) 0 else e.size, e.cluster, st.clusters, st.fragments });
++        },
++    }
++}
++
+ fn cmdCopy(f: *const Fat, path: []const u8, dest: ?[:0]const u8) !void {
+     const found = (try resolve(f, path)) orelse die("{s}: no such file or directory", .{path});
+     const e = switch (found) {
+@@ -498,7 +530,7 @@
+         .{ .min = 1, .max = 1 }
+     else if (std.mem.eql(u8, cmd, "ls") or std.mem.eql(u8, cmd, "tree"))
+         .{ .min = 1, .max = 2 }
+-    else if (std.mem.eql(u8, cmd, "cat"))
++    else if (std.mem.eql(u8, cmd, "cat") or std.mem.eql(u8, cmd, "stat"))
+         .{ .min = 2, .max = 2 }
+     else if (std.mem.eql(u8, cmd, "extract"))
+         .{ .min = 3, .max = 3 }
+@@ -537,7 +569,7 @@
+     }
+     const f = openFat(&im, image);
+     const path: []const u8 = if (operands.len > 1) operands[1] else "/";
+-    const result = if (std.mem.eql(u8, cmd, "ls")) cmdLs(&f, path) else if (std.mem.eql(u8, cmd, "tree")) cmdTree(&f, path) else if (std.mem.eql(u8, cmd, "cat")) cmdCopy(&f, path, null) else cmdCopy(&f, path, operands[2]);
++    const result = if (std.mem.eql(u8, cmd, "ls")) cmdLs(&f, path) else if (std.mem.eql(u8, cmd, "tree")) cmdTree(&f, path) else if (std.mem.eql(u8, cmd, "stat")) cmdStat(&f, path) else if (std.mem.eql(u8, cmd, "cat")) cmdCopy(&f, path, null) else cmdCopy(&f, path, operands[2]);
+     result catch |e| die("{s}: {s}", .{ image, switch (e) {
+         error.CorruptChain => "the file system is damaged (a cluster chain is broken)",
+         else => @errorName(e),

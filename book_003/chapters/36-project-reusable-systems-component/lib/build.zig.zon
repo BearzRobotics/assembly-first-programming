@@ -1,0 +1,7 @@
+.{
+    .name = .ztimer,
+    .version = "1.0.0",
+    .minimum_zig_version = "0.17.1",
+    .fingerprint = 0xb789a6032d17fb15,
+    .paths = .{ "build.zig", "build.zig.zon", "src", "include", "ztimer.map" },
+}

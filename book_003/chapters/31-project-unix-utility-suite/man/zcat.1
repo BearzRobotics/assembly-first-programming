@@ -1,0 +1,23 @@
+.TH ZCAT 1 "2026" "Systems Programming, Project 1" "User Commands"
+.SH NAME
+zcat \- concatenate files to standard output
+.SH SYNOPSIS
+.B zcat
+[\fB\-ns\fR] [\fIFILE\fR]...
+.SH DESCRIPTION
+Write each \fIFILE\fR to standard output, in the order given, as one stream. With no \fIFILE\fR, or when \fIFILE\fR is \fB\-\fR, read standard input.
+.TP
+\fB\-n\fR, \fB\-\-number\fR
+Number all output lines, starting at 1, counting empty lines and continuing across files. The number is right-aligned in six columns and followed by a tab.
+.TP
+\fB\-s\fR, \fB\-\-squeeze\-blank\fR
+Replace every run of empty output lines by one empty line.
+.TP
+\fB\-\-help\fR
+Print a usage message and exit.
+.SH EXIT STATUS
+0 if every file was read; 1 if a file could not be opened or read (the other files are still written); 2 for a usage error.
+.SH NOTES
+Options may follow file names. \fB\-\-\fR ends the options. Abbreviated long options are not specified.
+.SH SEE ALSO
+\fBcat\fR(1), \fBzhead\fR(1), \fBzwc\fR(1), \fBzgrep\fR(1)

@@ -1,0 +1,11 @@
+
+--- src/main.zig	2026-11-17 11:26:06.460084685 -0500
++++ src/main.zig	2026-11-17 11:26:33.705908340 -0500
+@@ -73,6 +73,7 @@
+     const cr3 = paging.enable();
+     hw.print("bm: paging on cr3=0x{x:0>8}\n", .{cr3});
+     const probe: *volatile u32 = @ptrFromInt(paging.DEMAND_BASE);
++    _ = probe.*; // a READ first: the error code of this fault differs from the one of a write
+     probe.* = 0xC0FFEE;
+     if (probe.* == 0xC0FFEE) hw.puts("bm: paging ok\n") else hw.puts("bm: paging FAILED\n");
+ 

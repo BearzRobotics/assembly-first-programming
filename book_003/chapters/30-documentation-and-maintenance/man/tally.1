@@ -1,0 +1,77 @@
+.TH TALLY 1 "2026-11-17" "tally 1.1.0" "User Commands"
+.SH NAME
+tally \- count lines, words and bytes
+.SH SYNOPSIS
+.B tally
+[\fB\-l\fR] [\fB\-w\fR] [\fB\-c\fR] [\fB\-\-config\fR \fIFILE\fR] [\fIFILE\fR...]
+.br
+.B tally
+\fB\-\-version\fR | \fB\-\-help\fR
+.SH DESCRIPTION
+.B tally
+prints the number of lines, words and bytes of each
+.IR FILE .
+With no
+.I FILE
+it reads standard input.
+When there is more than one
+.I FILE
+it also prints a line named
+.B total
+that adds them up.
+.PP
+A line is counted by its newline byte, so a last line without one is not counted
+(the same rule as
+.BR wc (1)).
+A word is a maximal run of bytes that are not ASCII white space.
+.SH OPTIONS
+.TP
+.B \-l
+Print only the number of lines.
+.TP
+.B \-w
+Print only the number of words.
+.TP
+.B \-c
+Print only the number of bytes.
+.TP
+\fB\-\-config\fR \fIFILE\fR
+Read settings from
+.IR FILE ;
+see
+.BR tally.conf (5).
+Options on the command line override the
+.B mode
+setting.
+.TP
+.B \-\-version
+Print the version and exit.
+.TP
+.B \-\-help
+Print a usage summary and exit.
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+A file could not be read.
+.TP
+.B 2
+A command line or configuration error.
+.SH FILES
+.TP
+.I FILE
+Any file given on the command line.
+.SH EXAMPLES
+Count the lines of a file:
+.PP
+.RS
+.nf
+$ tally \-l notes.txt
+       4 notes.txt
+.fi
+.RE
+.SH SEE ALSO
+.BR tally.conf (5),
+.BR wc (1)

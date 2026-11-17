@@ -1,0 +1,29 @@
+.TH ZGREP 1 "2026" "Systems Programming, Project 1" "User Commands"
+.SH NAME
+zgrep \- print lines that contain a string
+.SH SYNOPSIS
+.B zgrep
+[\fB\-ivnc\fR] \fIPATTERN\fR [\fIFILE\fR]...
+.SH DESCRIPTION
+Print the lines of each \fIFILE\fR that contain \fIPATTERN\fR. \fIPATTERN\fR is a fixed string, not a regular expression; the empty string is contained in every line. With more than one \fIFILE\fR each output line is prefixed by the file name and a colon (\fB(standard input)\fR for \fB\-\fR). With no \fIFILE\fR, read standard input. A last line without a newline is printed with one.
+.TP
+\fB\-i\fR, \fB\-\-ignore\-case\fR
+Ignore the case of ASCII letters.
+.TP
+\fB\-v\fR, \fB\-\-invert\-match\fR
+Select the lines that do not contain \fIPATTERN\fR.
+.TP
+\fB\-n\fR, \fB\-\-line\-number\fR
+Prefix each selected line with its line number in the file and a colon.
+.TP
+\fB\-c\fR, \fB\-\-count\fR
+Print only the number of selected lines of each file.
+.TP
+\fB\-\-help\fR
+Print a usage message and exit.
+.SH EXIT STATUS
+0 if a line was selected; 1 if no line was selected; 2 if an error occurred (a file that cannot be opened, a usage error), even if a line was selected.
+.SH NOTES
+Input that contains NUL bytes is not specified.
+.SH SEE ALSO
+\fBgrep\fR(1)

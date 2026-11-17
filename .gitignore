@@ -132,3 +132,23 @@ book_003/exercises/solutions/ch12/zig-out/
 book_003/exercises/solutions/ch19/out/
 book_003/exercises/solutions/ch20/.ex6.lldb.tmp
 book_003/chapters/*/zig-out-fast/
+
+# Book 3 chapters 21-36 and appendices
+book_003/appendices/check/
+book_003/appendices/samples/out/
+book_003/chapters/21-command-line-utilities/out/
+book_003/chapters/21-command-line-utilities/zu
+book_003/chapters/22-shells-and-command-interpreters/out/
+book_003/chapters/22-shells-and-command-interpreters/zish
+book_003/chapters/23-system-libraries-apis-and-abis/out/
+book_003/chapters/24-runtimes/out/
+book_003/chapters/25-compilers-and-toolchains/out/
+book_003/chapters/26-systems-security/out/
+book_003/chapters/29-debugging-systems-software/out/
+book_003/chapters/30-documentation-and-maintenance/out/
+book_003/chapters/33-project-filesystem-image-tool/out/
+book_003/chapters/34-project-restricted-executable-loader/out/
+book_003/chapters/35-project-bootable-bare-metal-program/out/
+book_003/chapters/36-project-reusable-systems-component/consumers/zig/zig-out/
+book_003/chapters/36-project-reusable-systems-component/lib/zig-out/
+book_003/chapters/36-project-reusable-systems-component/out/

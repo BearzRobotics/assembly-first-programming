@@ -268,4 +268,5 @@ What is **not** tested: more than a few services, services that produce megabyte
 - A single-threaded loop must never block: non-blocking descriptors, deadlines instead of sleeps, and every event handled quickly.
 - Parse configuration as a pure function with errors that name the line; on reload, keep the old configuration if the new one is bad.
 - A control socket is a security boundary: file mode, peer credentials, a bounded protocol, and a connect-before-bind check for "already running".
+- **A known bug, left in on purpose.** `zsup` as printed here hangs forever if it receives `SIGTERM` while a service is waiting out its restart backoff: the shutdown loop waits for an event that cannot come. Chapter 15's own tests do not cover it; the acceptance suite of Chapter 32 finds it (Chapter 32, exercise 3, with a fix as a patch). Finding a bug in code you wrote yourself, with a test you wrote later, is the point of a test suite.
 - **For Project 2** (the userspace supervisor): `zsup`, `zsupctl` and `config.zig` are the starting point. What the project adds is on its list: readiness and dependencies, resource limits, and a test suite of your own.

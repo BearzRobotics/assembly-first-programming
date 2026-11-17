@@ -1,0 +1,28 @@
+--- a/src/zsup.zig	2026-11-17 10:49:52.549992747 -0500
++++ b/src/zsup.zig	2026-11-17 11:58:36.976363273 -0500
+@@ -355,14 +355,18 @@
+ 
+ /// Shutdown stops the services one at a time, newest first, and is finished when none is running.
+ fn shutdownDone() bool {
+-    var newest: ?usize = null;
+-    for (services, 0..) |s, i| {
+-        if (!s.used or s.state == .stopped or s.state == .failed) continue;
+-        if (newest == null or s.seq > services[newest.?].seq) newest = i;
++    while (true) {
++        var newest: ?usize = null;
++        for (services, 0..) |s, i| {
++            if (!s.used or s.state == .stopped or s.state == .failed) continue;
++            if (newest == null or s.seq > services[newest.?].seq) newest = i;
++        }
++        const i = newest orelse return true;
++        if (services[i].state == .stopping) return false;
++        beginStop(i);
++        if (services[i].state == .stopping) return false; // it was running: it got SIGTERM; wait for it to exit
++        // it was only waiting to be restarted: that is cancelled and nothing will wake the loop, so look again
+     }
+-    const i = newest orelse return true;
+-    if (services[i].state != .stopping) beginStop(i);
+-    return false;
+ }
+ 
+ // ---- configuration -----------------------------------------------------------------------------------------------

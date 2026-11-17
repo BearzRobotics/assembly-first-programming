@@ -1,0 +1,104 @@
+
+--- src/hw.zig	2026-11-17 11:26:06.460084685 -0500
++++ src/hw.zig	2026-11-17 11:26:31.610801805 -0500
+@@ -98,3 +98,24 @@
+     @memcpy(out[8..12], std.mem.asBytes(&r.ecx));
+     return out;
+ }
++
++// ---- the interrupt controller (two 8259 PICs) and the timer chip (8254 PIT) ----
++/// Remap the controller so that IRQ 0-7 arrive as vectors 32-39 (the processor reserves 0-31 for exceptions) and mask all but IRQ 0.
++pub fn picInit() void {
++    outb(0x20, 0x11); // ICW1: initialize, expect ICW4
++    outb(0xA0, 0x11);
++    outb(0x21, 0x20); // ICW2: the master's vector offset
++    outb(0xA1, 0x28); // the slave's
++    outb(0x21, 0x04); // ICW3: the slave is on IRQ 2
++    outb(0xA1, 0x02);
++    outb(0x21, 0x01); // ICW4: 8086 mode
++    outb(0xA1, 0x01);
++    outb(0x21, 0xFE); // masks: only IRQ 0 (the timer) is enabled
++    outb(0xA1, 0xFF);
++}
++/// Channel 0 of the PIT as a rate generator: 1193182 Hz / 11932 = 100 interrupts per second.
++pub fn pitInit() void {
++    outb(0x43, 0x34);
++    outb(0x40, 11932 & 0xFF);
++    outb(0x40, 11932 >> 8);
++}
+
+--- src/idt.zig	2026-11-17 11:26:06.460084685 -0500
++++ src/idt.zig	2026-11-17 11:26:44.571710736 -0500
+@@ -35,10 +35,10 @@
+ 
+ comptime {
+     // The stubs and the table of their addresses, written out at compile time (GNU assembler syntax).
+-    @setEvalBranchQuota(10000);
++    @setEvalBranchQuota(200000);
+     var text: []const u8 = ".section .text\n";
+     var table: []const u8 = ".section .rodata\n.align 4\n.global isr_table\nisr_table:\n";
+-    for (0..32) |v| {
++    for (0..48) |v| {
+         const name = std.fmt.comptimePrint("isr{d}", .{v});
+         text = text ++ std.fmt.comptimePrint(".global {s}\n{s}:\n", .{ name, name });
+         if (!has_error_code(v)) text = text ++ "    pushl $0\n";
+@@ -58,7 +58,7 @@
+     ;
+     asm (text ++ table);
+ }
+-extern const isr_table: [32]u32;
++extern const isr_table: [48]u32;
+ 
+ const Gate = packed struct(u64) {
+     offset_low: u16,
+@@ -67,7 +67,7 @@
+     kind: u8, // 0x8E: present, ring 0, 32-bit interrupt gate (interrupts stay off inside the handler)
+     offset_high: u16,
+ };
+-var idt: [32]Gate align(8) = undefined;
++var idt: [48]Gate align(8) = undefined;
+ const Ptr = packed struct(u48) { limit: u16, base: u32 };
+ var ptr: Ptr = undefined;
+ 
+@@ -91,9 +91,11 @@
+ 
+ /// How many exceptions have been handled; the test kernel's main reads it.
+ pub var handled: u32 = 0;
++/// Timer interrupts seen (vector 32 = IRQ 0 after the interrupt controller has been remapped).
++pub var ticks: u32 = 0;
+ 
+ export fn dispatch(f: *Frame) callconv(.c) void {
+-    handled += 1;
++    if (f.vector != 32) handled += 1;
+     switch (f.vector) {
+         0 => {
+             hw.print("bm: exception 0 (divide error) eip=0x{x:0>8}\n", .{f.eip});
+@@ -106,6 +108,10 @@
+             }
+             f.eip += 2;
+         },
++        32 => {
++            ticks += 1;
++            hw.outb(0x20, 0x20); // end of interrupt: without it the controller sends nothing more
++        },
+         14 => {
+             const addr = hw.readCr2(); // the linear address that could not be translated
+             if (!paging.in_demand_region(addr)) {
+
+--- src/main.zig	2026-11-17 11:26:06.460084685 -0500
++++ src/main.zig	2026-11-17 11:26:32.730149717 -0500
+@@ -76,6 +76,14 @@
+     probe.* = 0xC0FFEE;
+     if (probe.* == 0xC0FFEE) hw.puts("bm: paging ok\n") else hw.puts("bm: paging FAILED\n");
+ 
++    // Interrupts from a device: remap the controller, start the timer, enable interrupts, and sleep until five ticks arrive.
++    hw.picInit();
++    hw.pitInit();
++    asm volatile ("sti");
++    while (idt.ticks < 5) asm volatile ("hlt");
++    asm volatile ("cli");
++    hw.print("bm: timer {d} ticks\n", .{idt.ticks});
++
+     hw.puts("bm: done\n");
+     hw.exit(0);
+ }

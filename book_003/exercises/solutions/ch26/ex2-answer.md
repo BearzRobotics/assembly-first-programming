@@ -1,0 +1,5 @@
+# Exercise 2: check the checker
+
+`check_ch26.py` runs `hcheck` and `readelf` on the first twenty ELF programs of `/usr/bin` (regular files, in name order) and compares four facts: PIE (`readelf -h`: type `DYN`), a non-executable stack (`readelf -lW`: the `GNU_STACK` line without `E`), RELRO (`GNU_RELRO` present; "full" when `BIND_NOW` is in `readelf -d`) and the canary (`__stack_chk_fail` among `readelf -W --dyn-syms`; without `-W` readelf shortens long names to `[...]` and the check silently fails: the first version of the checker made that mistake). They agree on all twenty.
+
+Programs that lack something differ from machine to machine. On the machine this was written on, `/usr/bin/3cpio` and `/usr/bin/aa-enabled` have no reference to `__stack_chk_fail` (no function with a stack array to protect, or not compiled with the option), and `/usr/bin/busybox` and `/usr/bin/debugedit` are not position-independent. Yours will differ: the point of the exercise is the agreement of two tools, since a tool is trusted after it has been compared with another one.
