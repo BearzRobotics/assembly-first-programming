@@ -128,8 +128,29 @@ $ sudo apt install llvm make binutils lldb gdb gcc strace git
 | `ltrace` | shows a program's library calls (Appendix E §E.6) | Chapter 25 |
 | `lld` | LLVM's linker, including `lld-link` for Windows programs (the optional Windows project) | Chapter 25, optional |
 | `wine` | runs the Windows program built in Chapter 25 | Chapter 25, optional |
-| `qemu-system-x86` | runs the BIOS and UEFI programs and the RISC-V programs | Part V |
+| `qemu-system-x86`, `ovmf` | runs the BIOS and UEFI programs (`ovmf` is the UEFI firmware image) | Chapters 27 and 28 |
 | `poppler-utils`, `python3-reportlab`, `python3-markdown-it`, `python3-pygments` | build the book as PDF, text, Markdown and HTML (`make pdf`) | only if you build the book |
+
+### A.4.1 Emulators for the capstone chapters (no hardware needed)
+
+Chapters 27 to 30 run programs on machines that are not a Linux process: a PC's BIOS, UEFI firmware, an Arduino Uno (an AVR microcontroller) and a RISC-V computer. **You do not need any of that hardware.** Every one of those chapters is tested in an emulator, and the book says in each chapter what was and was not tried on real hardware. Install the emulators and the linker once:
+
+```console
+$ sudo apt install qemu-system-x86 ovmf qemu-system-misc qemu-system-riscv lld simavr
+```
+
+| Package | What it gives you | Used in |
+|---|---|---|
+| `qemu-system-x86` | `qemu-system-x86_64`: a PC with BIOS | Chapter 27 |
+| `ovmf` | the UEFI firmware for that PC, in `/usr/share/OVMF/` | Chapter 28 |
+| `qemu-system-misc` | `qemu-system-avr`, with a model of the Arduino Uno (`-machine arduino-uno`) | Chapter 29 |
+| `qemu-system-riscv` | `qemu-system-riscv64`, with the `virt` machine | Chapter 30 |
+| `lld` | `ld.lld`, LLVM's linker, which links AVR and RISC-V programs (GNU `ld` on a PC links only x86 programs) | Chapters 29 and 30 |
+| `simavr` | a second, command-line AVR simulator | Chapter 29 |
+
+**Optional.** `gcc-avr binutils-avr avr-libc` are the standard AVR compiler and tools. The book assembles with `llvm-mc` and uses these only to compare (what `avr-gcc` emits for the same C). `avrdude` uploads a program to a real Uno: install it only if you own a board, and see Chapter 29 for what was tested.
+
+**Package names.** These are the Ubuntu and Debian names, checked against the machine the book was written on. Other distributions split QEMU differently (the AVR and RISC-V emulators may be in separate packages, or in one `qemu-system` package), so search your package manager for `qemu-system-avr` and `qemu-system-riscv64`. `make check-tools` lists which of these programs it can find.
 
 **For the "other languages" examples** (optional; the Transfer sections and Chapter 24 compare the assembly with C, Rust, Zig, and Python, and every one of those examples can be rerun):
 
@@ -176,7 +197,10 @@ The book's examples and every captured output were produced on:
 | Python | 3.14.4 |
 | strace | 6.19 |
 | ltrace | 0.7.91 |
-| QEMU | 10.2.1 |
+| QEMU (`qemu-system-x86_64`, `-avr`, `-riscv64`) | 10.2.1 |
+| LLD (`ld.lld`) | 21.1.8 |
+| OVMF (package `ovmf`) | 2025.11 |
+| avr-gcc (comparison only) | 14.3.0 |
 
 Differences with other versions are usually cosmetic: disassembly formatting, warning text, or GDB message wording. One specific note: `llvm-mc` reads AT&T syntax unless a file starts with `.intel_syntax noprefix`, which is why every example does.
 
