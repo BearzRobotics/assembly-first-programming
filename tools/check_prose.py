@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Tests for the prose: what a chapter says must be what the code does.
 
-Usage:  python3 -I tools/check_prose.py [--exercises] [--only-exercises] [--strict-art] [chapter-dir ...]
+Usage:  python3 -I tools/check_prose.py [--book N] [--exercises] [--only-exercises] [--strict-art] [chapter-dir ...]
+
+Book 1 lives at the top level of the repository, Books 2 and 3 in book_002/ and book_003/. Every path below is relative to the
+book's own root. Chapter directories may be given as chapters/NN-x (Book 1) or book_002/chapters/NN-x; with --book N and no
+directories, every chapter of that book is checked.
 
 With no directories it checks every chapter. Checks:
 
@@ -34,9 +38,21 @@ Exit status 0 only if every check passes.
 """
 import os, re, subprocess, sys, glob
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_argv = sys.argv[1:]
+_book = None
+if "--book" in _argv:
+    _i = _argv.index("--book")
+    _book = _argv[_i + 1]
+    del _argv[_i:_i + 2]
+args = [a for a in _argv if not a.startswith("--")]
+for _a in args:                                   # book_002/chapters/05-x  ->  book 2, chapters/05-x
+    _m = re.match(r"(?:\./)?book_00(\d)/", _a)
+    if _m:
+        _book = _m.group(1)
+args = [re.sub(r"^(?:\./)?book_00\d/", "", a) for a in args]
+ROOT = REPO if _book in (None, "1") else os.path.join(REPO, f"book_00{_book}")
 os.chdir(ROOT)
-args = [a for a in sys.argv[1:] if not a.startswith("--")]
 EXERCISES = "--exercises" in sys.argv
 STRICT_ART = "--strict-art" in sys.argv
 ONLY_EXERCISES = "--only-exercises" in sys.argv   # skip checks 1-4 and 6: just the exercise-coverage report
@@ -184,7 +200,9 @@ for d in ([] if ONLY_EXERCISES else chapters):
             bad(where0, f"broken link {t}")
 
 # --- exercise coverage -------------------------------------------------------------------------
-if EXERCISES:
+if EXERCISES and not os.path.exists("exercises/solutions/README.md"):
+    print("exercise coverage: this book has no exercises/solutions/README.md yet; skipped")
+elif EXERCISES:
     sol = open("exercises/solutions/README.md", encoding="utf-8").read()
     rows = {}
     for line in sol.split("\n"):

@@ -8,8 +8,10 @@ Markdown (chapters/*/README.md, the appendices, the resources page)
   -> MD    (every source file concatenated in book order, headings pushed down under Part headings)
   -> HTML  (markdown-it-py + pygments; one self-contained page for reading and copying on screen)
 
-Usage (from the repository root):   make pdf        or        python3 -I tools/build_pdf.py
-Output: build/assembly-first-programming.{pdf,txt,md,html}   (build/ is not tracked by git)
+Usage (from the repository root):
+    make book1   |  make book2  |  make book3  |  make books        (the same, through the Makefile)
+    python3 -I tools/build_pdf.py [--book 1|2|3|all]               (default: all)
+Output: build/<book-slug>.{pdf,txt,md,html}   (build/ is not tracked by git); a book with no chapters yet is skipped.
 
 Needs: python3 with reportlab, markdown-it-py and pygments; pdftotext and pdfinfo (poppler-utils).
 """
@@ -29,12 +31,52 @@ from pygments.util import ClassNotFound
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "build")
-OUT_PDF = os.path.join(OUT_DIR, "assembly-first-programming.pdf")
-OUT_HTML = os.path.join(OUT_DIR, "assembly-first-programming.html")
-OUT_TXT = os.path.join(OUT_DIR, "assembly-first-programming.txt")
-OUT_MD = os.path.join(OUT_DIR, "assembly-first-programming.md")
 
-TITLE = "Assembly-First Programming"
+# The books of the series. Book 1 lives at the top level of the repository; Books 2 and 3 live in their own directories.
+# "shared" lists documents from other books' trees that are appended to the appendices (the Linux/WSL setup applies to all three).
+SHARED_SETUP = "appendices/A-linux-wsl-setup.md"
+BOOKS = {
+    1: dict(slug="assembly-first-programming", title="Assembly-First Programming",
+            subtitle="A beginner's introduction to programming through x86-64 Linux assembly",
+            root=ROOT, outline="outlines/book_001.md", total=31, shared=[],
+            extra=["reference/resources.md"],
+            cover="All examples tested with LLVM {llvm} and GDB {gdb} on Ubuntu 26.04 (x86-64)",
+            parts={1: "Part I — First Contact with the Machine", 5: "Part II — Learning to Program",
+                   12: "Part III — Building Abstractions", 22: "Part IV — Seeing and Fixing What Happens",
+                   27: "Part V — Beyond Linux"}),
+    2: dict(slug="reverse-engineering", title="Reverse Engineering",
+            subtitle="Understanding Programs from the Inside Out (Book 2 of the Assembly-First series)",
+            root=os.path.join(ROOT, "book_002"), outline="outlines/book_002.md", total=36, shared=[SHARED_SETUP],
+            extra=[],
+            cover="Linux examples tested with GDB {gdb} on Ubuntu 26.04 (x86-64); Ghidra {ghidra}",
+            parts={1: "Part I — First Contact", 7: "Part II — Understanding Program Behavior",
+                   14: "Part III — Executable Formats and Runtime Behavior", 18: "Part IV — Native Windows Investigation",
+                   23: "Part V — Files, Protocols, and Firmware", 27: "Part VI — Clean-Room Reverse Engineering",
+                   32: "Part VII — Practical Capstone Projects"}),
+    3: dict(slug="systems-programming", title="Systems Programming",
+            subtitle="Building the Software Beneath the Software (Book 3 of the Assembly-First series)",
+            root=os.path.join(ROOT, "book_003"), outline="outlines/book_003.md", total=36, shared=[SHARED_SETUP],
+            extra=[],
+            cover="Examples tested with Zig {zig} and GDB {gdb} on Ubuntu 26.04 (x86-64)",
+            parts={1: "Part I — The Systems Programming Environment", 5: "Part II — Processes, Memory, and Execution",
+                   10: "Part III — Operating-System Components", 16: "Part IV — Boot, Hardware, and Bare Metal",
+                   21: "Part V — Building System Software", 26: "Part VI — Security, Reliability, and Performance",
+                   31: "Part VII — Practical Capstone Projects"}),
+}
+CUR = None  # the book being built (set by select_book)
+
+
+def select_book(n):
+    """Point the module-level names the builders use at book number n."""
+    global CUR, TITLE, SUBTITLE, PARTS, BOOK_ROOT, OUT_PDF, OUT_HTML, OUT_TXT, OUT_MD
+    CUR = BOOKS[n]
+    TITLE, SUBTITLE, PARTS, BOOK_ROOT = CUR["title"], CUR["subtitle"], CUR["parts"], CUR["root"]
+    base = os.path.join(OUT_DIR, CUR["slug"])
+    OUT_PDF, OUT_HTML, OUT_TXT, OUT_MD = base + ".pdf", base + ".html", base + ".txt", base + ".md"
+
+
+select_book(1)
+
 def read_md(path):
     """Read a Markdown file, dropping the test markers (<!-- ... --> comments) used by tools/check_prose.py.
     Code blocks are left alone, so an HTML comment shown as an example survives."""
@@ -46,16 +88,7 @@ def read_md(path):
     return "".join(parts)
 
 
-SUBTITLE = "A beginner's introduction to programming through x86-64 Linux assembly"
-
-# Part headings, keyed by the number of the first chapter in the part (from outlines/book_001.md).
-PARTS = {
-    1: "Part I — First Contact with the Machine",
-    5: "Part II — Learning to Program",
-    12: "Part III — Building Abstractions",
-    22: "Part IV — Seeing and Fixing What Happens",
-    27: "Part V — Beyond Linux",
-}
+# (The part headings of each book are in BOOKS above, keyed by the number of the first chapter of the part.)
 
 CSS = r"""
 @page { size: Letter; margin: 0.8in 0.75in 0.85in 0.75in;
@@ -193,26 +226,45 @@ def classify_blockquotes(h):
 
 
 def collect_documents(md):
-    """Return a list of (kind, number, id, title, html)."""
+    """Return a list of (kind, number, id, title, html, path) for the selected book."""
     docs = []
-    for path in sorted(glob.glob(os.path.join(ROOT, "chapters", "*", "README.md"))):
+    for path in sorted(glob.glob(os.path.join(BOOK_ROOT, "chapters", "*", "README.md"))):
         n = int(os.path.basename(os.path.dirname(path)).split("-")[0])
         text = read_md(path)
         h = classify_blockquotes(md.render(text))
         m = re.search(r"<h1>(.*?)</h1>", h)
         title = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))) if m else f"Chapter {n}"
         docs.append(("chapter", n, f"ch{n:02d}", title, h, path))
-    appendix_files = [(os.path.join("appendices", os.path.basename(f)), "app" + os.path.basename(f)[0])
-                      for f in sorted(glob.glob(os.path.join(ROOT, "appendices", "*.md")))]
-    for rel, did in appendix_files + [("reference/resources.md", "resources")]:
-        path = os.path.join(ROOT, rel)
-        if os.path.exists(path):
-            text = read_md(path)
-            h = classify_blockquotes(md.render(text))
-            m = re.search(r"<h1>(.*?)</h1>", h)
-            title = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))) if m else rel
-            docs.append(("appendix", 0, did, title, h, path))
+    if not docs:
+        return docs
+    # appendices: the shared ones (from Book 1's tree), then this book's own, then the extras (the resources page)
+    files = [os.path.join(ROOT, rel) for rel in CUR["shared"]]
+    own = sorted(glob.glob(os.path.join(BOOK_ROOT, "appendices", "*.md")))
+    files += [f for f in own if f not in files]
+    files += [os.path.join(BOOK_ROOT, rel) for rel in CUR["extra"]]
+    for path in files:
+        if not os.path.exists(path):
+            continue
+        base = os.path.basename(path)
+        did = "resources" if base == "resources.md" else "app" + base[0]
+        text = read_md(path)
+        h = classify_blockquotes(md.render(text))
+        m = re.search(r"<h1>(.*?)</h1>", h)
+        title = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))) if m else base
+        docs.append(("appendix", 0, did, title, h, path))
     return docs
+
+
+def ghidra_version():
+    """The version of the Ghidra installation, if one can be found (GHIDRA_INSTALL_DIR, or a directory named ghidra* next to the repository's tools)."""
+    cands = [os.environ.get("GHIDRA_INSTALL_DIR", "")] + sorted(glob.glob("/stuff/tools/ghidra*")) + sorted(glob.glob(os.path.expanduser("~/ghidra*")))
+    for c in cands:
+        props = os.path.join(c, "Ghidra", "application.properties")
+        if c and os.path.exists(props):
+            m = re.search(r"application.version=(\S+)", open(props).read())
+            if m:
+                return m.group(1)
+    return "(not installed when this was built)"
 
 
 def versions():
@@ -224,6 +276,8 @@ def versions():
     return {
         "llvm": first_line(["llvm-mc", "--version"]).replace("Ubuntu LLVM version ", "").replace("LLVM version ", ""),
         "gdb": first_line(["gdb", "--version"]).split()[-1],
+        "zig": first_line(["zig", "version"]),
+        "ghidra": ghidra_version(),
     }
 
 
@@ -237,8 +291,8 @@ def build_html(docs, page_numbers, screen=False):
 <h1>{html.escape(TITLE)}</h1>
 <div class="sub">{html.escape(SUBTITLE)}</div>
 <div><span class="draft">DRAFT</span></div>
-<div class="meta">Chapters {first}–{last} of 31 · built {today}<br>
-All examples tested with LLVM {html.escape(v['llvm'])} and GDB {html.escape(v['gdb'])} on Ubuntu 26.04 (x86-64)<br>
+<div class="meta">Chapters {first}–{last} of {CUR["total"]} · built {today}<br>
+{html.escape(CUR['cover'].format(**v))}<br>
 Source, examples, and solutions: the project repository</div>
 </section>""")
 
@@ -627,8 +681,8 @@ def story_for(docs):
     v = versions()
     s = [Spacer(1, 2.3 * inch), Paragraph(esc(TITLE, "Sans"), ST["title"]), Spacer(1, 8),
          Paragraph(esc(SUBTITLE, "Sans"), ST["sub"]), Spacer(1, 22), Paragraph("DRAFT", ST["draft"]), Spacer(1, 22),
-         Paragraph(f"Chapters {chapters[0][1]}–{chapters[-1][1]} of 31 · built {today}<br/>"
-                   f"All examples tested with LLVM {esc(v['llvm'])} and GDB {esc(v['gdb'])} on Ubuntu 26.04 (x86-64)<br/>"
+         Paragraph(f"Chapters {chapters[0][1]}–{chapters[-1][1]} of {CUR['total']} · built {today}<br/>"
+                   f"{esc(CUR['cover'].format(**v))}<br/>"
                    "Source, examples, and solutions: the project repository", ST["meta"]), PageBreak()]
     toc = TableOfContents(dotsMinLevel=0)
     toc.levelStyles = [ST["tocpart"], ST["tocch"]]
@@ -706,10 +760,16 @@ def build_md(docs):
         f.write("\n".join(out).rstrip() + "\n")
 
 
-def main():
+def build_book(n):
+    """Build book n; return False (after saying so) if it has no chapters yet."""
+    select_book(n)
     os.makedirs(OUT_DIR, exist_ok=True)
     md = make_markdown()
     docs = collect_documents(md)
+    if not docs:
+        print(f"Book {n} ({CUR['title']}): no chapters yet ({os.path.relpath(BOOK_ROOT, ROOT)}/chapters/*/README.md); skipped. Outline: {CUR['outline']}")
+        return False
+    print(f"Book {n}: {CUR['title']}")
     build_pdf(docs)
     with open(OUT_HTML, "w", encoding="utf-8") as f:
         f.write(build_html(docs, {}, screen=True))
@@ -719,7 +779,25 @@ def main():
     m = re.search(r"Pages:\s+(\d+)", info)
     for path, what in ((OUT_PDF, f"{m.group(1) if m else '?'} pages"), (OUT_HTML, "for reading and copying on screen"),
                        (OUT_TXT, "plain text"), (OUT_MD, "whole book as one Markdown file")):
-        print(f"wrote {os.path.relpath(path, ROOT)}  ({os.path.getsize(path) // 1024} KiB): {what}")
+        print(f"  wrote {os.path.relpath(path, ROOT)}  ({os.path.getsize(path) // 1024} KiB): {what}")
+    return True
+
+
+def main():
+    args = sys.argv[1:]
+    which = "all"
+    if "--book" in args:
+        i = args.index("--book")
+        which = args[i + 1] if i + 1 < len(args) else "all"
+    if which == "all":
+        todo = sorted(BOOKS)
+    elif which.isdigit() and int(which) in BOOKS:
+        todo = [int(which)]
+    else:
+        sys.exit("usage: build_pdf.py [--book 1|2|3|all]")
+    built = [build_book(n) for n in todo]
+    if not any(built):
+        sys.exit(1)
 
 
 if __name__ == "__main__":

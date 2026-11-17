@@ -21,7 +21,18 @@ check-tools:
 check-links:
 	@python3 -I tools/check_links.py
 
-# Build the book: PDF, plain text, one Markdown file, HTML (needs pdftotext and the Python packages reportlab, markdown-it-py, pygments).
-.PHONY: pdf
-pdf:
-	@python3 -I tools/build_pdf.py
+# Build the books: each produces a PDF, a plain-text file, one Markdown file and one HTML page in build/
+# (needs pdftotext and the Python packages reportlab, markdown-it-py, pygments).
+#   make book1   Assembly-First Programming        build/assembly-first-programming.*
+#   make book2   Reverse Engineering               build/reverse-engineering.*
+#   make book3   Systems Programming               build/systems-programming.*   (skipped until it has chapters)
+#   make books   all three (a book with no chapters yet is skipped)         make pdf is the same as make books
+.PHONY: book1 book2 book3 books pdf
+book1:
+	@python3 -I tools/build_pdf.py --book 1
+book2:
+	@python3 -I tools/build_pdf.py --book 2
+book3:
+	@python3 -I tools/build_pdf.py --book 3
+books pdf:
+	@python3 -I tools/build_pdf.py --book all
