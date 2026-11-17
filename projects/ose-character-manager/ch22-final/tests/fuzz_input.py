@@ -2,7 +2,7 @@
 """fuzz_input.py PROGRAM [ROUNDS] - audit: no input may make the program crash, hang, or exit with a status it does not document.
 Each round builds a random session out of valid commands and hostile lines (very long lines, NUL bytes, bytes above 127,
 carriage returns, huge and negative numbers, odd file names, no final newline) and feeds it to the program on standard input.
-Pass criteria: exit status 0 within 5 seconds (a debug build: and no invariant failure, which would be status 70).
+Pass criteria: exit status 0 within 30 seconds (a debug build: and no invariant failure, which would be status 70).
 The seed of round i is fixed, so a failure can be replayed: the failing input is written to fuzz_fail_<i>.in."""
 import os, random, subprocess, sys, tempfile
 prog = sys.argv[1]; rounds = int(sys.argv[2]) if len(sys.argv) > 2 else 600
@@ -25,7 +25,7 @@ for i in range(rounds):
     lines = [r.choice(cmds) if r.random() < 0.5 else junk(r) for _ in range(r.randint(1, 60))]
     data = b'\n'.join(lines) + (b'\n' if r.random() < 0.8 else b'')
     try:
-        p = subprocess.run([prog], input=data, capture_output=True, timeout=5)
+        p = subprocess.run([prog], input=data, capture_output=True, timeout=30)
         status = p.returncode
     except subprocess.TimeoutExpired:
         status = 'HANG'

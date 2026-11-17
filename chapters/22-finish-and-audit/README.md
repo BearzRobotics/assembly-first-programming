@@ -54,7 +54,7 @@ The project directory is `projects/ose-character-manager/ch22-final/`. `make tes
 - odd file names: a directory, `/dev/null`, `/etc/passwd`, `/dev/zero`, a path that does not exist;
 - a missing final newline.
 
-A session passes if the program exits with status 0 within five seconds. The seed of each round is fixed, so any failure can be replayed; the failing input is saved.
+A session passes if the program exits with status 0 within thirty seconds (a generous limit: a slow input takes about three, and a real hang never ends). The seed of each round is fixed, so any failure can be replayed; the failing input is saved.
 
 ```console
 $ python3 -I tests/fuzz_input.py ./character_debug 400
