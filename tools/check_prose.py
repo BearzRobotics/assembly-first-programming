@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for the prose: what a chapter says must be what the code does.
 
-Usage:  python3 -I tools/check_prose.py [--exercises] [--strict-art] [chapter-dir ...]
+Usage:  python3 -I tools/check_prose.py [--exercises] [--only-exercises] [--strict-art] [chapter-dir ...]
 
 With no directories it checks every chapter. Checks:
 
@@ -39,6 +39,8 @@ os.chdir(ROOT)
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 EXERCISES = "--exercises" in sys.argv
 STRICT_ART = "--strict-art" in sys.argv
+ONLY_EXERCISES = "--only-exercises" in sys.argv   # skip checks 1-4 and 6: just the exercise-coverage report
+EXERCISES = EXERCISES or ONLY_EXERCISES
 WIDTH = 100 if STRICT_ART else 120
 chapters = args or sorted(glob.glob("chapters/[0-9][0-9]-*"))
 
@@ -94,11 +96,16 @@ def build(d):
 
 
 def run_in(d, cmd):
+    # a command that runs a project stage (../../projects/ose-character-manager/chNN-x/...) needs that stage built
+    for st in re.findall(r"projects/ose-character-manager/([A-Za-z0-9_-]+)/", cmd):
+        stage = os.path.join("projects/ose-character-manager", st)
+        if os.path.isdir(stage):
+            build(stage)
     p = subprocess.run(cmd, shell=True, cwd=d, capture_output=True, text=True, timeout=120)
     return p.returncode, p.stdout + p.stderr
 
 
-for d in chapters:
+for d in ([] if ONLY_EXERCISES else chapters):
     readme = os.path.join(d, "README.md")
     if not os.path.exists(readme):
         continue

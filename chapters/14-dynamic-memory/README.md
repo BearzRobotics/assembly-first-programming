@@ -52,6 +52,7 @@ Linux gives a program two ways to ask. (Appendix D §D.2 lists the numbers and a
 
 The older way. The **program break** is the end of the process's data area. `brk(address)` asks the kernel to move it; everything between the old and new break becomes usable. [`brk_demo.asm`](brk_demo.asm) does that:
 
+<!-- run: ./brk_demo -->
 ```console
 $ ./brk_demo
 the break moved up by 8192 bytes
@@ -97,6 +98,7 @@ Asking the kernel for a page for every 52-byte record would be absurd, so progra
 
 Writing a *good* allocator is a large subject. I wrote a *small, honest* one, in [`lib/heap_functions.inc`](../../projects/ose-character-manager/lib/heap_functions.inc), whose design fits in one paragraph: **every block is its own `mmap`**, with a 16-byte header in front that remembers the mapping's length. Here is the core of it:
 
+<!-- listing: ../../projects/ose-character-manager/lib/heap_functions.inc:26-49 -->
 ```gas
 # mem_alloc(rdi = size in bytes) -> rax = pointer to `size` zeroed bytes, or 0 if out of memory
 mem_alloc:
@@ -105,7 +107,7 @@ mem_alloc:
     ja    .Lmem_alloc_fail
     lea   rsi, [rdi + 16 + 4095]    # header + request, rounded UP to a whole number of pages
     and   rsi, -4096
-    push  rsi
+    push  rsi                       # the syscall does not change rsi, but keep it explicit
     xor   edi, edi                  # addr = 0: let the kernel choose
     mov   edx, 3                    # prot = PROT_READ | PROT_WRITE
     mov   r10d, 0x22                # flags = MAP_PRIVATE | MAP_ANONYMOUS
@@ -150,6 +152,7 @@ An allocator is a promise between its code and its callers. Writing it down is w
 
 [`heap_test.asm`](heap_test.asm) checks the contract, one line per promise:
 
+<!-- run: ./heap_test -->
 ```console
 $ make && ./heap_test
 ok    a new block is all zeros
@@ -174,6 +177,7 @@ The most common use of dynamic memory is an array that grows as items are added.
 
 [`growth.asm`](growth.asm) pushes the numbers 1 to N into a growing array and checks the sum at the end. It is one source file built two ways: grow by **one** element when full, or **double** the capacity:
 
+<!-- run: ./growth_by_one && ./growth_doubling -->
 ```console
 $ make && ./growth_by_one && ./growth_doubling
 grow by one: pushed 1000 numbers; capacity 1000; storage was resized 1000 times; sum 500500 (correct)
@@ -221,6 +225,10 @@ Memory bugs are the best-known source of crashes and security holes in languages
 
 **Use after free.** [`after_free.asm`](after_free.asm) allocates, writes 42, reads it back, frees, and reads once more:
 
+<!-- expect: ./after_free 2>&1 => allocated; writing 42 into it -->
+<!-- expect: ./after_free 2>&1 => reading it back: 42 -->
+<!-- expect: ./after_free 2>&1 => freed the block -->
+<!-- expect: ./after_free 2>&1 => reading it again after the free... -->
 ```console
 $ ./after_free
 allocated; writing 42 into it
@@ -259,6 +267,7 @@ Until now the party was a table of four records in `.data`. It now lives in memo
 - **7) Add a character** asks for a name and appends a new character with default scores. When the storage is full, it **doubles** (4 → 8 → 16 characters) and says so.
 - **8) List the party** prints one line per character.
 
+<!-- expect: printf '7\nRowan Gale\n8\nq\n' | ../../projects/ose-character-manager/ch14-heap/character => (party storage grown to room for 8 characters) -->
 ```console
 $ printf '7\nRowan Gale\n8\nq\n' | ./character
 ...
@@ -327,6 +336,7 @@ Write `mem_dup(rdi = source, rsi = length) -> rax`: allocate a new block, copy `
 - The classic bugs: leak, use after free, double free, stale pointer, missing check. A crash at the first bad access, as here, is easier to debug than a silent corruption.
 - To grow an array, **allocate, copy, free**. **Doubling** makes appending cost O(1) on average; growing by one costs O(n) each time, O(n²) overall.
 - Never keep an address into a block across an operation that may move it. Keep an **index**, or re-read the base.
+- `malloc`-style allocation is one answer, not the only one. Chapter 19 builds an **arena** (allocate by moving a cursor, free everything at once) and a **pool** (equal-sized slots), and a **generational handle** that detects the stale pointer of this chapter's broken program.
 
 ## 14.12 Transfer
 

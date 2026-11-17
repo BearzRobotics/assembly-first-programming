@@ -43,7 +43,7 @@ Two rules.
 
 Controls are not a luxury. §26.5 shows an audit that passed while a leak was present, and what I did about it.
 
-The project directory is `projects/ose-character-manager/ch26-final/`. `make test` there runs everything, including the 29 session tests and the save/load tests of earlier chapters, in about half a minute on this machine.
+The project directory is `projects/ose-character-manager/ch26-final/`. `make test` there runs everything, including the 33 session tests and the save/load tests of earlier chapters, in about half a minute on this machine.
 
 ## 26.3 Hostile input
 
@@ -144,11 +144,11 @@ $ python3 -I tests/check_leaks.py ./character 40        # on the program with th
 pass  29 session tests and the random sessions: every mapping unmapped, every file closed
 ```
 
-**It passed.** The sessions only ever loaded good files and missing files; a file rejected half way through, the one case where `parse_save` has built part of a party, was never loaded. Run by hand, the leak is plain:
+**It passed.** The sessions only ever loaded good files and missing files; a file rejected half way through, the one case where `parse_save` has built part of a party, was never loaded. Run by hand on that program, with a file whose second character is broken, the leak is plain (one `mmap` more than `munmap`):
 
 ```console
 $ printf 'l\n/tmp/rejected.ini\nq\n' | strace -e trace=mmap,munmap ./character 2>&1 >/dev/null | awk '/mmap\(/{m++} /munmap\(/{u++} END{print "mmap",m,"munmap",u}'
-mmap 3 munmap 2
+mmap 10 munmap 9
 ```
 
 The fix to the *audit* was to add two sessions that load a file rejected after one character was built and a file with no content, and to put those files in the random sessions' choice of names. With them the same planted leak is reported (`FAIL a session that loads rejected.ini: 1 block(s) not unmapped`). The history is recorded in the docstring of `check_leaks.py`.
@@ -161,10 +161,10 @@ Chapter 25's `abi_check` calls a function with distinctive values in `rbx`, `rbp
 
 ```console
 $ python3 -I tests/check_abi.py | tail -4
-pass  vec_pop: callee-saved registers preserved
-pass  vec_free: callee-saved registers preserved
+pass  hmap_clear: callee-saved registers preserved
+pass  hmap_free: callee-saved registers preserved
 pass  control: deliberately_bad is reported (mask 1: bit 0 = rbx)
-28 library calls audited
+37 library calls audited
 ```
 
 All preserved. Again, nothing found, with a control to show that nothing is a real answer. (Two practical notes. `ctypes` assumes a function returns a 32-bit `int` and takes 32-bit arguments unless told otherwise; my first version of the audit passed the address of a `vec` as a Python integer and crashed, because the address was cut to 32 bits: the same lesson as §25.19. And the audit proves only that these functions preserve the registers for the arguments I chose; a function with a branch the arguments do not reach is unaudited. It is a floor, not a proof.)
@@ -224,60 +224,82 @@ A program's memory is no mystery once you look. [`tour/memmap.py`](../../project
 $ python3 -I tour/memmap.py ./character
 region                                size  perms  contents
 0x000000400000-0x000000401000     4096  r--p  character
-0x000000401000-0x000000404000    12288  r-xp  character   <- `_start` is at 0x4032b1
+0x000000401000-0x000000404000    12288  r-xp  character   <- `_start` is at 0x403b0d
 0x000000404000-0x000000405000     4096  r--p  character
-0x000000405000-0x000000407000     8192  rw-p  character   <- `party` is at 0x406138   <- `undo` is at 0x406218   <- `choice` is at 0x406128
-0x7dc0ccb11000-0x7dc0ccb18000    28672  rw-p  the storage of `party.xp`, `party.hp_max`, `party.hp_cur`, `party.name`, `party.class`, `party.level`, `party.scores` (one vec block each)
-0x7dc0ccb18000-0x7dc0ccb1c000    16384  r--p  [vvar]
-0x7dc0ccb1c000-0x7dc0ccb1e000     8192  r--p  [vvar_vclock]
-0x7dc0ccb1e000-0x7dc0ccb20000     8192  r-xp  [vdso]
-0x7fffc55eb000-0x7fffc560d000   139264  rw-p  [stack]
+0x000000405000-0x000000407000     8192  rw-p  character   <- `party` is at 0x406290   <- `undo` is at 0x406370   <- `choice` is at 0x406280
+0x712db0376000-0x712db037e000    32768  rw-p  the storage of `party.xp`, `party.hp_max`, `party.hp_cur`, `party.name`, `party.class`, `party.level`, `party.scores`, `index` (one vec block each)
+0x712db037e000-0x712db0382000    16384  r--p  [vvar]
+0x712db0382000-0x712db0384000     8192  r--p  [vvar_vclock]
+0x712db0384000-0x712db0386000     8192  r-xp  [vdso]
+0x7ffd01aba000-0x7ffd01adc000   139264  rw-p  [stack]
 0xffffffffff600000-0xffffffffff601000     4096  --xp  [vsyscall]
 
 vec                    at   storage pointer  length capacity element size
-party.xp         0x406138    0x7dc0ccb17010       4        4            4
-party.hp_max     0x406150    0x7dc0ccb16010       4        4            2
-party.hp_cur     0x406168    0x7dc0ccb15010       4        4            2
-party.name       0x406180    0x7dc0ccb14010       4        4           33
-party.class      0x406198    0x7dc0ccb13010       4        4            1
-party.level      0x4061b0    0x7dc0ccb12010       4        4            1
-party.scores     0x4061c8    0x7dc0ccb11010       4        4            6
-undo             0x406218               0x0       0        0           56
+party.xp         0x406290    0x712db037d010       4        4            4
+party.hp_max     0x4062a8    0x712db037c010       4        4            2
+party.hp_cur     0x4062c0    0x712db037b010       4        4            2
+party.name       0x4062d8    0x712db037a010       4        4           33
+party.class      0x4062f0    0x712db0379010       4        4            1
+party.level      0x406308    0x712db0378010       4        4            1
+party.scores     0x406320    0x712db0377010       4        4            6
+undo             0x406370               0x0       0        0           56
+index            0x4061f0    0x712db0376010       4       16            8
 ```
 
-(The addresses of the high regions change on every run: the kernel randomizes them.) The party is not one vec any more: since Chapter 16 it is seven, one per field, which is why the list has seven `party.` rows. Reading the map from the top:
+(The addresses of the high regions change on every run: the kernel randomizes them.) The party is not one vec any more: since Chapter 16 it is seven, one per field, which is why the list has seven `party.` rows. The last row, `index`, is not a vec but the hash table of Chapter 17 (see "The name index" below), shown in the same columns: its `length` is the number of entries, its `capacity` the number of slots, and its element size, 8 bytes, is one slot. Reading the map from the top:
 
 - **`0x400000`, read-only** (4 KiB): the ELF headers, from Chapter 24.
-- **`0x401000`, read and execute** (12 KiB): the program's code. This is the `.text` section: 9,647 bytes of instructions, rounded up to whole pages. Not writable: a program cannot change its own code by accident, which is why a wild store into it faults.
+- **`0x401000`, read and execute** (12 KiB): the program's code. This is the `.text` section: <!-- expect: make -s -C ../../projects/ose-character-manager/ch26-final character >/dev/null && size -A ../../projects/ose-character-manager/ch26-final/character | awk '/^.text/ {print $2}' | sed -e :a -e 's/\B[0-9]\{3\}\>/,&/;ta' => 11,896 -->11,896 bytes of instructions, rounded up to whole pages. Not writable: a program cannot change its own code by accident, which is why a wild store into it faults.
 - **`0x404000`, read-only again**: the `.rodata` section, 46 bytes. It exists because the party library keeps its table of column layouts and two constant vectors (for the SSE2 loops of Chapter 16) in `.rodata`, and the linker puts read-only data on pages that are not writable.
-- **`0x405000`, read and write** (8 KiB): the initialized data (`.data`, 4,332 bytes: the menu strings, the party template) and the `.bss`, 616 bytes of variables that start as zero (`choice`, `party`, `undo`, `current`, the working record, ...). `party` is seven *vec descriptors* in a row (24 bytes each, the layout from Chapter 15: a pointer to the storage, a length, a capacity, an element size); `undo` is one.
-- **The block at `0x7dc0...`**: the party's storage, **seven one-page mappings** from `mem_alloc`, one per column, which the kernel shows as a single 28 KiB region because they are neighbours. Each descriptor points to its page plus `0x10`: the allocator's 16-byte header (Chapter 14), as the test confirms (every pointer ends in `0x010`). Four characters take 196 bytes in total across the seven columns (4 + 2 + 2 + 33 + 1 + 1 + 6 = 49 bytes each) and those 196 bytes occupy 28,672 bytes of pages. A page per column is the price of building the party out of seven separate vecs; Chapter 16's exercises and the challenge below ask what you would do about it.
+- **`0x405000`, read and write** (8 KiB): the initialized data (`.data`, <!-- expect: size -A ../../projects/ose-character-manager/ch26-final/character | awk '/^.data/ {print $2}' | sed -e :a -e 's/\B[0-9]\{3\}\>/,&/;ta' => 4,538 -->4,538 bytes: the menu strings, the party template) and the `.bss`, <!-- expect: size -A ../../projects/ose-character-manager/ch26-final/character | awk '/^.bss/ {print $2}' => 760 -->760 bytes of variables that start as zero (`choice`, `party`, `undo`, `current`, the working record, ...). `party` is seven *vec descriptors* in a row (24 bytes each, the layout from Chapter 15: a pointer to the storage, a length, a capacity, an element size); `undo` is one, and `index` is the 32-byte descriptor of the hash table (a pointer to its slots, a mask, a count, and two words for its key comparison).
+- **The block at `0x712d...`**: the party's storage and the index's, **eight one-page mappings** from `mem_alloc`, seven columns and the hash table, which the kernel shows as a single 32 KiB region because they are neighbours. Each descriptor points to its page plus `0x10`: the allocator's 16-byte header (Chapter 14), as the test confirms (every pointer ends in `0x010`). Four characters take 196 bytes in total across the seven columns (4 + 2 + 2 + 33 + 1 + 1 + 6 = 49 bytes each), the index's 16 slots take 128 bytes, and those 324 bytes occupy 32,768 bytes of pages. A page per column is the price of building the party out of seven separate vecs; Chapter 16's exercises and the challenge below ask what you would do about it.
 - **`[stack]`**: where the rest of the program's calls and local variables live. `[vvar]`, `[vvar_vclock]`, and `[vdso]` belong to the kernel, which maps them into every process so that things like reading the clock need no system call.
 - **The undo stack starts empty and has no storage at all** (`pointer 0x0`, capacity 0): a vec allocates on its first push. Remove one character and a second block appears.
 
 Watch it change:
 
 ```console
-$ python3 -I tour/memmap.py ./character 7 Pip | tail -9        # add a fifth character
+$ python3 -I tour/memmap.py ./character 7 Pip | tail -10        # add a fifth character
 vec                    at   storage pointer  length capacity element size
-party.xp         0x406138    0x7fdaf9f6e010       5        8            4
-party.hp_max     0x406150    0x7fdaf9f75010       5        8            2
-party.hp_cur     0x406168    0x7fdaf9f74010       5        8            2
-party.name       0x406180    0x7fdaf9f73010       5        8           33
-party.class      0x406198    0x7fdaf9f72010       5        8            1
-party.level      0x4061b0    0x7fdaf9f71010       5        8            1
-party.scores     0x4061c8    0x7fdaf9f70010       5        8            6
-undo             0x406218               0x0       0        0           56
-$ python3 -I tour/memmap.py ./character r "Pip Underbough" | tail -9   # remove one
+party.xp         0x406290    0x76a4f9b69010       5        8            4
+party.hp_max     0x4062a8    0x76a4f9b71010       5        8            2
+party.hp_cur     0x4062c0    0x76a4f9b70010       5        8            2
+party.name       0x4062d8    0x76a4f9b6f010       5        8           33
+party.class      0x4062f0    0x76a4f9b6e010       5        8            1
+party.level      0x406308    0x76a4f9b6d010       5        8            1
+party.scores     0x406320    0x76a4f9b6c010       5        8            6
+undo             0x406370               0x0       0        0           56
+index            0x4061f0    0x76a4f9b6a010       5       16            8
+$ python3 -I tour/memmap.py ./character r "Pip Underbough" | tail -10   # remove one
 ...
-party.xp         0x406138    0x784a6165b010       3        4            4
+party.xp         0x406290    0x7992cb592010       3        4            4
 ...
-undo             0x406218    0x784a61654010       1        4           56
+undo             0x406370    0x7992cb58a010       1        4           56
+index            0x4061f0    0x7992cb58b010       3       16            8
 ```
 
-(Rows marked `...` are the other five columns, which show 3 characters and capacity 4 as well.) The fifth character did not fit in a capacity of 4. **Every one of the seven vecs** asked the allocator for a bigger block (capacity doubles to 8), copied its four elements, and gave the old block back: all seven storage pointers after the add are *different addresses*. (The columns grow together because every change to the party goes through `party_push` and `party_remove`, Chapter 16's rule, and the debug build checks that all seven lengths agree.) This is exactly why Chapter 14 and the header of `character.asm` insist that no code keeps the address of a character across a call that can add one: that address now belongs to a block that has been unmapped. And it is why `current` is an **index** and not a pointer.
+(Rows marked `...` are the other five columns, which show 3 characters and capacity 4 as well.) Notice the last row: the index gained an entry for the fifth character (5 entries) and lost one on the removal (3), and in neither case did it ask for a new block: sixteen slots hold twelve entries, so a table that is a quarter full has room. Only the columns grew. The fifth character did not fit in a capacity of 4. **Every one of the seven vecs** asked the allocator for a bigger block (capacity doubles to 8), copied its four elements, and gave the old block back: all seven storage pointers after the add are *different addresses*. (The columns grow together because every change to the party goes through `party_push` and `party_remove`, Chapter 16's rule, and the debug build checks that all seven lengths agree.) This is exactly why Chapter 14 and the header of `character.asm` insist that no code keeps the address of a character across a call that can add one: that address now belongs to a block that has been unmapped. And it is why `current` is an **index** and not a pointer.
 
-`tests/check_tour.py` checks each of these statements against the running program (seven columns with element sizes 4, 2, 2, 33, 1, 1, and 6, each a page-sized block whose pointer ends in `0x010`, every capacity going from 4 to 8 on the fifth add, empty undo stack with no storage, 56-byte undo entries, code read-only and executable). If a later change breaks one, the chapter text becomes false and the test says so.
+`tests/check_tour.py` checks each of these statements against the running program (seven columns with element sizes 4, 2, 2, 33, 1, 1, and 6, each a page-sized block whose pointer ends in `0x010`, every capacity going from 4 to 8 on the fifth add, the name index in an eighth page with 16 slots that doubles to 32 when the thirteenth entry arrives, empty undo stack with no storage, 56-byte undo entries, code read-only and executable). If a later change breaks one, the chapter text becomes false and the test says so.
+
+### The name index (Chapter 17)
+
+The finished program keeps the hash index of Chapter 17. The search by name (`6`, and the first step of `r`) used to walk the name column; it now asks a small table, and reads the name column only to confirm a match. The table is one more block from the allocator, 16 slots of 8 bytes (a hash and a row number) to begin with, doubling when it would be more than three quarters full. `x` shows what it is doing:
+
+<!-- run: make -s -C ../../projects/ose-character-manager/ch26-final character >/dev/null && printf '6\npip underbough\nx\nq\n' | ../../projects/ose-character-manager/ch26-final/character | sed -n '/^> Name index/,/^Index check/p' -->
+```console
+$ printf '6\npip underbough\nx\nq\n' | ./character | sed -n '/^> Name index/,/^Index check/p'
+> Name index: 4 entries in 16 slots (load 25%)
+Longest probe (slots read): 1
+Last find (slots read, names compared): 2, 1
+Index check: consistent
+```
+
+Finding `pip underbough` read 2 slots and compared 1 name. (The "Looked at 3 of 4 characters" line of the search keeps the linear search's wording, so that the old tests pass unchanged.) With four characters the saving is nothing worth having. The index is in the finished program because it makes the search cost about the same with four hundred characters as with four, and because a program that has one is a good place to see what one costs.
+
+**What it costs** is the discipline of Chapter 17: every place that changes which name is in which row has to say so. In this program that is five places: add (`index_add_row`), remove (`index_drop_row`, which also moves every later row down one), undo (`index_open_row`), rename (the old entry out, the new one in), and **load**. Load is the one this chapter adds to Chapter 17. `load_path` builds the index of the *new* party into a second table (`index_build`, which reads the new party's name column, not the old one) *before* it replaces anything, and swaps both in together (`index_swap_in`). A file that is rejected leaves the party and the index as they were, as before. A file that is fine, but for which there is no memory for the table (`index_build` returns 0), gives back the new columns it just made and says there is no memory; again nothing changes.
+
+The debug build checks the whole bargain before every prompt: `index_check` (the function `x` calls) must find every name at its own row and exactly as many entries as there are characters, or the program stops with `INVARIANT VIOLATED: the name index disagrees with the party`. Its control is `character_indexbug`, a debug build in which a removal forgets to move the later rows; `tests/check_invariants.py` requires it to be caught. `fuzz_index.py` requires random 300-command sessions to print the same text as Chapter 16's linear search (the menu lines for save, load, and `x` aside), `x` to say "consistent" after every command, and after every load the index to hold as many entries as the file had characters.
 
 ## 26.9 How control flows
 
@@ -354,7 +376,7 @@ vec_free
 
 If you change `mem_free`, those four functions are the ones to retest. (The graph is built from the source text, so it shows calls that exist, not calls that will happen. Calls through a register, as in Chapter 25's `call rax`, are invisible to it, and the program has none.)
 
-Chapters 5 to 21 explained each of these pieces one at a time. The program is 3,297 lines in all (the program, `cli.inc`, `persist.inc`, `debugcheck.inc`, and the library's `.inc` files), 73 functions, and an 8,276-byte `.text`. That a person can hold its structure in their head is the result of the habits of the earlier chapters: one job per function, pointers in `rdi`, results in `rax`, a comment above each function, a test for each claim.
+Chapters 5 to 21 explained each of these pieces one at a time. The program is <!-- expect: bash -c 'cd ../../projects/ose-character-manager/ch26-final && cat character.asm cli.inc persist.inc debugcheck.inc index.inc ../lib/io.inc ../lib/random.inc ../lib/character.inc ../lib/vec.inc ../lib/heap.inc ../lib/party.inc ../lib/file.inc ../lib/hash.inc ../lib/io_functions.inc ../lib/random_functions.inc ../lib/vec_functions.inc ../lib/heap_functions.inc ../lib/party_functions.inc ../lib/file_functions.inc ../lib/hash_functions.inc | wc -l' | sed -e :a -e 's/\B[0-9]\{3\}\>/,&/;ta' => 4,796 -->4,796 lines in all (the program, `cli.inc`, `persist.inc`, `debugcheck.inc`, `index.inc`, and the library `.inc` files that it includes), <!-- expect: python3 -I ../../projects/ose-character-manager/ch26-final/tour/callgraph.py --count => 116 -->116 functions, and an 11,896-byte `.text`. That a person can hold its structure in their head is the result of the habits of the earlier chapters: one job per function, pointers in `rdi`, results in `rax`, a comment above each function, a test for each claim.
 
 ## 26.10 What is left, honestly
 
@@ -409,8 +431,8 @@ Two, in `debugging/broken/`.
 - Output must be checked like any other system call. `/dev/full`, `>&-`, and `| head -c 1` are the three tests. The program makes one place give up and says so in its exit status and on standard error.
 - A command line is `argc` and `argv` from the initial stack, a few conventions (`--help`, `--version`, `--`, exit status 2), and tests for each.
 - A function that does two jobs (`load_party`: ask, then load) is split when a second caller needs one of them.
-- The party's data lives in anonymous one-page blocks from the allocator (one per column since Chapter 16), with descriptors in `.bss`; capacity doubles by allocating a new block and freeing the old, which is why `current` is an index.
-- A change of data layout is a refactor like any other: the 27 session tests that existed passed unchanged (apart from three new menu lines in their expected output), and the audit, the tour, and the debug build were updated for the facts that really changed (seven blocks instead of one).
+- The party's data lives in anonymous one-page blocks from the allocator (one per column since Chapter 16, and one more for the name index since Chapter 17), with descriptors in `.bss`; capacity doubles by allocating a new block and freeing the old, which is why `current` is an index.
+- A change of data layout is a refactor like any other: the 27 session tests that existed passed unchanged (apart from three new menu lines in their expected output), and so did the whole suite when the hash index came in (apart from one more menu line; one test that used `x` as its example of an unknown command now uses `z`), and the audit, the tour, and the debug build were updated for the facts that really changed (seven blocks instead of one).
 - The call graph, read from the source, shows the layers; `--callers` shows the cost of changing a function.
 - State the limits you did not fix.
 

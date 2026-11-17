@@ -11,4 +11,8 @@ all: $(PROGS)
 clean:
 	rm -f $(PROGS) $(PROGS:%=%.o)
 
-.PHONY: all clean
+.PHONY: all clean prose
+
+# The prose is tested: listings, outputs and quoted numbers in README.md must be what the code does.
+prose: all
+	python3 -I ../../tools/check_prose.py chapters/09-functions

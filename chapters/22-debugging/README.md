@@ -80,6 +80,10 @@ $ lldb ./deposit                          # load the program; nothing is running
 
 A conditional breakpoint is a question asked of every pass of a loop. In `deposit`, which makes five deposits with `ecx` counting 5, 4, 3, 2, 1, stopping when `ecx == 2` leaves the program just before the fourth deposit:
 
+<!-- expect: printf 'breakpoint set -n deposit -K false -c "$ecx == 2"\nprocess launch\np/d $ecx\nx/dw &balance\nbt\nkill\n' > /tmp/p22.lldb; lldb -b -s /tmp/p22.lldb ./deposit 2>&1 => (unsigned int) 2 -->
+<!-- expect: printf 'breakpoint set -n deposit -K false -c "$ecx == 2"\nprocess launch\np/d $ecx\nx/dw &balance\nbt\nkill\n' > /tmp/p22.lldb; lldb -b -s /tmp/p22.lldb ./deposit 2>&1 => 0x00402000: 130 -->
+<!-- expect: printf 'breakpoint set -n deposit -K false -c "$ecx == 2"\nprocess launch\np/d $ecx\nx/dw &balance\nbt\nkill\n' > /tmp/p22.lldb; lldb -b -s /tmp/p22.lldb ./deposit 2>&1 => frame #0: 0x0000000000401020 deposit`deposit at deposit.asm:25 -->
+<!-- expect: printf 'breakpoint set -n deposit -K false -c "$ecx == 2"\nprocess launch\np/d $ecx\nx/dw &balance\nbt\nkill\n' > /tmp/p22.lldb; lldb -b -s /tmp/p22.lldb ./deposit 2>&1 => frame #1: 0x000000000040100f deposit`_start at deposit.asm:16 -->
 ```console
 (lldb) breakpoint set -n deposit -K false -c "$ecx == 2"
 (lldb) process launch
@@ -163,12 +167,15 @@ $ lldb -b -s ex1-watch-130.lldb ./deposit
 
 A crash is not a mystery; the CPU and the kernel tell you almost everything. File: [`crash.asm`](crash.asm). It stores to a table through a pointer that points at nothing:
 
+<!-- listing: crash.asm:13-15 -->
 ```gas
     mov   edi, 3                    # an index one past the end of a three-element table
     mov   rax, 0x7ffff0000000       # a pointer to nowhere (it should have been the address of `table`)
     mov   [rax + rdi*4], edi        # the store that faults: SIGSEGV
 ```
 
+<!-- expect: ./crash >/dev/null 2>&1; echo $? => 139 -->
+<!-- expect: ./trap >/dev/null 2>&1; echo $? => 133 -->
 ```console
 $ ./crash ; echo $?
 Segmentation fault
@@ -287,6 +294,9 @@ The program is Chapter 21's, plus [`debugcheck.inc`](../../projects/ose-characte
 
 To see the checks work, `make character_corrupt` builds the debug version with `--defsym CORRUPT=1`, which plants a bug in the "edit an ability score" action: it sets the current character's level to 0 afterwards. The test sends exactly the keystrokes that trigger it:
 
+<!-- expect: cd ../../projects/ose-character-manager/ch22-invariants && make -s character_corrupt >/dev/null 2>&1 && printf '2\n1\n10\n8\nq\n' | ./character_corrupt 2>&1; echo status $? => INVARIANT VIOLATED: level (character 1) -->
+<!-- expect: cd ../../projects/ose-character-manager/ch22-invariants && make -s character_corrupt >/dev/null 2>&1 && printf '2\n1\n10\n8\nq\n' | ./character_corrupt 2>&1; echo status $? => status 70 -->
+<!-- expect: ls ../../projects/ose-character-manager/ch22-invariants/tests/*.in | wc -l => 27 -->
 ```console
 $ printf '2\n1\n10\n8\nq\n' | ./character_corrupt ; echo $?
 ...

@@ -67,6 +67,10 @@ label:  mnemonic  destination, source      # comment
 | `stc` / `clc` / `cmc` | set / clear / complement `CF` | `stc` → `CF = 1` |
 | `bt d, n` | copy bit `n` of `d` into `CF` | `bt 0b100, 2` → `CF = 1` |
 | `bts d, n` / `btr d, n` / `btc d, n` | test bit `n` into `CF`, then set / reset / flip it | `bts 0, 5` → `32`; `btr 32, 5` → `0` (tested) |
+| `popcnt d, s` | count the 1 bits of `s` | `popcnt 0xF0F0` → `8` (tested) |
+| `bsf d, s` / `bsr d, s` | index of the lowest / highest 1 bit of `s`; if `s` is 0, `ZF = 1` and `d` is **left unchanged** (check `ZF`) | `bsf 0x28` → `3`; `bsr 0x28` → `5` (tested) |
+| `tzcnt d, s` | like `bsf`, but for 0 it gives the operand size (and sets `CF`) | `tzcnt 0x28` → `3`; `tzcnt` of 0 (32-bit) → `32` (tested) |
+| `andn d, a, b` | `d = (not a) and b` in one instruction (BMI1) | `andn 0b1100, 0b1010` → `2` (tested) |
 | `test a, b` | like `and`, **result discarded**, flags kept | `test eax, 1` → `ZF=1` if the low bit is 0 |
 
 ## B.5 Comparing, branching, and calling

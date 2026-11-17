@@ -97,6 +97,7 @@ A special register, the **instruction pointer** (called `rip` on the processors 
 
 Let us trace a real program by hand. It is only six instructions. You do not need to understand the notation yet; each line has a plain-English comment, and Chapters 2 and 4 explain the notation properly. The file is [`trace.asm`](trace.asm):
 
+<!-- listing: trace.asm:10-15 -->
 ```gas
     mov rax, 2              # put the number 2 in the register called rax
     mov rbx, 3              # put the number 3 in the register called rbx
@@ -122,6 +123,10 @@ Before it runs, the program sits in memory as numbers, like everything else. Thi
  0x40101b   0f 05                     syscall
 ```
 
+<!-- expect: objdump -d -M intel trace => 48 c7 c0 02 00 00 00 -->
+<!-- expect: objdump -d -M intel trace => 48 01 d8 -->
+<!-- expect: objdump -d -M intel trace => 0f 05 -->
+<!-- expect: readelf -h trace => 0x401000 -->
 Three things to see here:
 
 - **The instructions are just bytes.** `48 01 d8` *is* "add rax, rbx" as far as the CPU is concerned. The text form (assembly) exists for people. A program called an **assembler** converts it to these numbers.
@@ -146,6 +151,7 @@ Read the table down the page and you are doing what the CPU does. Step 3 is the 
 
 After Chapter 2 you can run it:
 
+<!-- run: ./trace; echo $? -->
 ```console
 $ make && ./trace; echo $?
 5

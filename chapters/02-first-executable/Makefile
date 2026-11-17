@@ -26,3 +26,9 @@ clean:
 	rm -f hello hello.o hello32 hello32.o cdecl32 cdecl32.o
 
 .PHONY: all run clean
+
+# Test the prose: the listings, outputs and numbers quoted in README.md must match what the code does.
+prose: all
+	cd ../.. && python3 -I tools/check_prose.py chapters/02-first-executable
+
+.PHONY: prose

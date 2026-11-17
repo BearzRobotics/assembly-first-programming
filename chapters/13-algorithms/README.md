@@ -28,8 +28,10 @@ File: [`chapters/13-algorithms/algos.asm`](algos.asm). Build and run it with `ma
 
 The simplest search: look at the elements one after another until you find the target or run out.
 
+<!-- listing: algos.asm:36-55 -->
 ```gas
 # linear_search(rdi = array, esi = count, edx = target) -> rax = index, or -1;  rdx = comparisons made
+# Look at every element in order until the target is found or the elements run out.
 linear_search:
     mov   r8d, edx                  # the target (edx is needed for the result)
     xor   ecx, ecx                  # i = 0
@@ -69,15 +71,17 @@ If the array is **sorted**, you can do far better. Look at the middle element. I
 
 Each step halves the range, so the number of steps is about log₂ *n*: how many times you can halve *n* before reaching 1. For a million elements that is 20.
 
+<!-- listing: algos.asm:57-88 -->
 ```gas
 # binary_search(rdi = array, esi = count, edx = target) -> rax = index, or -1;  rdx = comparisons made
 # The array must be SORTED (ascending, unsigned). Invariant: if the target is present, its index is in [lo, hi).
+# Each step looks at the middle of that range and throws half of it away.
 binary_search:
     mov   r8d, edx                  # the target
     xor   ecx, ecx                  # lo = 0
     mov   r9d, esi                  # hi = count (one past the last candidate)
     xor   r10d, r10d                # comparisons so far
-.Lbinary_search_again:
+binary_search_again:
     cmp   ecx, r9d
     jae   .Lbinary_search_missing   # the range [lo, hi) is empty: the target is not here
     mov   eax, r9d
@@ -90,10 +94,10 @@ binary_search:
     je    .Lbinary_search_found
     jb    .Lbinary_search_go_right  # array[mid] < target: the target can only be to the right
     mov   r9d, eax                  # array[mid] > target: hi = mid
-    jmp   .Lbinary_search_again
+    jmp   binary_search_again
 .Lbinary_search_go_right:
     lea   ecx, [rax + 1]            # lo = mid + 1
-    jmp   .Lbinary_search_again
+    jmp   binary_search_again
 .Lbinary_search_found:
     mov   edx, r10d
     ret
@@ -123,6 +127,7 @@ Notice the line `mid = lo + (hi − lo) / 2`. The obvious `(lo + hi) / 2` can **
 
 `algos` searches a sorted array of 1,000,000 numbers (0, 2, 4, … 1999998) for three targets:
 
+<!-- run: ./algos | head -10 -->
 ```console
 $ ./algos
 Searching 1000000 sorted numbers (0, 2, 4, ... 1999998):
@@ -135,7 +140,6 @@ target 1000000:
 target 7:
   linear search: not found, 1000000 comparisons
   binary search: not found, 20 comparisons
-...
 ```
 
 Look at the three cases. The **middle** element is binary search's lucky case: it looks at the middle first and is done in one comparison. The **last** element is the unlucky case for linear search, a million comparisons against 19. A **missing** target is the worst case for both: linear search checks everything, binary search halves down to nothing in 20 steps.
@@ -166,9 +170,11 @@ To **sort** is to rearrange the elements into order. There are many algorithms. 
  [ 3  4  7  9 ] 4 is dropped in (3 <= 4 stops)   [ 3  4  7  9 ] | 1  8
 ```
 
+<!-- listing: algos.asm:90-116 -->
 ```gas
 # insertion_sort(rdi = array, esi = count) -> rax = comparisons made
-# Invariant: before step i, array[0 .. i-1] is already sorted.
+# Invariant: before step i, array[0 .. i-1] is already sorted. Step i takes array[i] (the key) and slides it
+# left past every larger element until it fits, then drops it in.
 insertion_sort:
     xor   eax, eax                  # comparisons
     mov   ecx, 1                    # i = 1 (one element is trivially sorted)
@@ -201,6 +207,7 @@ The invariant: *before step i, `array[0 .. i-1]` is sorted.* At the start, `i = 
 
 `algos` sorts the same thousand numbers arranged three ways:
 
+<!-- run: ./algos | tail -7 -->
 ```console
 Insertion sort of 1000 numbers:
   already sorted: 999 comparisons
@@ -236,6 +243,7 @@ An algorithm that returns the wrong answer quickly is not useful. Two habits fro
 
 **Check the result with something independent.** `is_sorted` (in `algos.asm`) is not part of the sort; it is a separate loop that verifies the sort's output, so a bug in the sort cannot hide itself. And [`model.py`](model.py) is a second implementation of every algorithm, written in Python straight from the definitions, not from the assembly. `make test` runs both and demands that they print **exactly the same text**, every comparison count included:
 
+<!-- run: python3 -I model.py > m.out; ./algos | diff -q m.out - > /dev/null && echo 'pass  assembly output equals the Python model'; ./algos | diff -q expected.out - > /dev/null && echo 'pass  expected.out'; rm -f m.out -->
 ```console
 $ make test
 pass  assembly output equals the Python model
@@ -250,6 +258,7 @@ File: [`projects/ose-character-manager/ch13-search/character.asm`](../../project
 
 So far the program has had one character. To have something to search, the program now holds a **party** of four: an **array of records** (Chapter 12), declared with a small macro that fills each record and lets the assembler count the name's length (`.byte 3f - 2f` between two numeric labels):
 
+<!-- listing: ../../projects/ose-character-manager/ch13-search/character.asm:77-82 -->
 ```gas
 party:
 hero:                                   # the first record has two names: party[0] and `hero`
@@ -267,6 +276,9 @@ Options 1 to 5 still work on the first character (`hero`); Chapter 15 will let y
 | `find_by_name(first record, count, text, length)` | Linear search over records: step by `character_size`, stop at the first match. Returns the index (or −1) and how many records it examined. |
 | `find_character()` | The menu action: ask, search, show the sheet, report the cost. |
 
+<!-- expect: printf '6\nisolde verrane\nq\n' | ../../projects/ose-character-manager/ch13-search/character => Looked at 2 of 4 characters. -->
+<!-- expect: printf '6\nisolde verrane\nq\n' | ../../projects/ose-character-manager/ch13-search/character => Name:  Isolde Verrane -->
+<!-- expect: printf '6\nisolde verrane\nq\n' | ../../projects/ose-character-manager/ch13-search/character => Class: Cleric    Level: 2 -->
 ```console
 $ printf '6\nisolde verrane\nq\n' | ./character
 ...
@@ -330,6 +342,7 @@ Sort the party **by level**, lowest first, keeping characters with equal levels 
 - **Insertion sort** is O(n²) in the worst case (n(n−1)/2), O(n) in the best, and stable when it stops on "less than or equal".
 - Test the edges, and check results with something independent: a verifier and a second implementation.
 - Compare names by length first; fold case only for `A`–`Z`.
+- Searching by scanning is O(*n*) and binary search needs sorted data. A third way, **hashing**, finds a name in about one step without sorting (Chapter 17); and Chapter 20 adds faster sorts than insertion sort.
 
 ## 13.14 Transfer
 

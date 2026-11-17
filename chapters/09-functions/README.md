@@ -90,8 +90,10 @@ The ABI also requires that **`rsp + 8` is a multiple of 16 at the first instruct
 
 File: [`functions.asm`](functions.asm). Three functions, each with its contract written above it:
 
+<!-- listing: functions.asm:15-26 -->
 ```gas
 # sum_bytes(rdi = address, rsi = count)  ->  eax = total
+# A "leaf" function: it calls nothing, and uses only caller-saved registers.
 sum_bytes:
     xor   eax, eax
     xor   ecx, ecx
@@ -131,7 +133,7 @@ To see that the contract holds, `_start` plants marker values (`ebx = 0xBBBB`, `
 (unsigned long) 71
 ```
 
-Both markers came back unchanged. The program exits with 2: the six modifiers (0, 0, +1, 0, +1, 0) sum to 2.
+Both markers came back unchanged. <!-- expect: ./functions; echo $? => 2 -->The program exits with 2: the six modifiers (0, 0, +1, 0, +1, 0) sum to 2.
 
 ## 9.5 Stack frames and local variables
 
@@ -157,6 +159,7 @@ f:
 
 A function may call itself. Each call gets a new frame, so each has its own copy of its locals and saved registers. File: [`recursion.asm`](recursion.asm), `factorial(n) = n × factorial(n−1)`:
 
+<!-- run: ./recursion; echo $? -->
 ```console
 $ make && ./recursion; echo $?
 120

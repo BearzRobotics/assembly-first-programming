@@ -122,6 +122,11 @@ $ ls /nonexistent 2> err.txt   # only standard error goes to the file
 $ ./prog < input.txt       # standard input comes from a file instead of the keyboard
 ```
 
+<!-- expect: ./hello | wc -c => 14 -->
+<!-- expect: strace ./hello 2>&1 >/dev/null => write(1, "Hello, world!\n", 14)         = 14 -->
+<!-- expect: strace ./hello 2>&1 >/dev/null => exit(0)                                 = ? -->
+<!-- expect: readelf -h hello => 0x401000 -->
+
 You will use `<` and `|` constantly from Chapter 6 on, to feed a program its input in tests. (Each line above was run; `wc -c` counts bytes.)
 
 Three habits save time. **Tab completes** names: type `cd ass` and press Tab. **The up arrow** recalls the previous command. And a path that starts with `/` is **absolute** (from the root of the file system, for example `/home/you/assembly_book`); anything else is **relative** to where you are now. In WSL, your Windows files are under `/mnt/c/`, but work in your Linux home directory (`~`); it is much faster. Appendix E §E.7 has more commands (`grep`, `find`, and friends) for searching.
@@ -130,6 +135,7 @@ Three habits save time. **Tab completes** names: type `cd ass` and press Tab. **
 
 File: [`hello.asm`](hello.asm)
 
+<!-- listing: hello.asm:4-22 -->
 ```gas
 .intel_syntax noprefix
 
@@ -154,6 +160,7 @@ _start:
 
 ### Build and run
 
+<!-- run: rm -f hello hello.o; env -u MAKEFLAGS -u MAKELEVEL -u MFLAGS make --no-print-directory 2>&1; echo '$ ./hello'; ./hello -->
 ```console
 $ make
 llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o hello.o hello.asm
@@ -251,6 +258,7 @@ So an assembler that says nothing is not proof that the line means what you mean
 
 The assembler turned your readable text into numbers. See them:
 
+<!-- run: objdump -d -M intel hello | sed -n '/<_start>:/,$p' -->
 ```console
 $ objdump -d -M intel hello
 0000000000401000 <_start>:

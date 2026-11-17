@@ -61,4 +61,12 @@ clean:
 test: all misalign_ok misalign_bad
 	@python3 -I check_ffi.py
 	@echo "pass  (see check_ffi.py)"
+	@$(MAKE) --no-print-directory prose
 .PHONY: test
+
+# The prose tests: outputs quoted in README.md are checked against the programs (tools/check_prose.py).
+# (The ltrace blocks and the Windows section are not pinned: ltrace may be missing, and the Windows build needs lld.)
+prose: all misalign_ok misalign_bad
+	@python3 -I ../../tools/check_prose.py chapters/25-c-ffi
+
+.PHONY: prose

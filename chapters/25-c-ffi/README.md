@@ -52,6 +52,9 @@ Three things are new.
 
 **It is linked by the C compiler**, not by `ld` directly:
 
+<!-- expect: ./hello_puts => Hello from assembly, printed by libc's puts -->
+<!-- expect: ld -o /tmp/p25broken hello_puts.o 2>&1 => hello_puts.asm:13:(.text+0xc): undefined reference to `puts' -->
+<!-- expect: ld -o /tmp/p25broken hello_puts.o 2>&1 => warning: cannot find entry symbol _start; defaulting to 0000000000401000 -->
 ```console
 $ llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o hello_puts.o hello_puts.asm
 $ clang -o hello_puts hello_puts.o
@@ -67,6 +70,10 @@ hello_puts.asm:13:(.text+0xc): undefined reference to `puts'
 
 Plain `ld` knows neither where the C library is nor which start-up files to add. `clang` (and `gcc`: I linked the same object file with it and got the same result) is only a **driver**: it runs the linker for you with the right extra files. `clang -### hello_puts.o` prints the real linker command line. Among the arguments are `-pie`, `-dynamic-linker`, `Scrt1.o`, `crti.o`, `crtbeginS.o`, `-lc`, `crtendS.o`, and `crtn.o`: the start-up code, the C library, and the end-up code that Chapter 24's linker needs. The result is a dynamically linked, position-independent executable:
 
+<!-- expect: readelf -d hello_puts | grep NEEDED => Shared library: [libc.so.6] -->
+<!-- expect: LC_ALL=C nm hello_puts | grep -E ' _start| main| puts' => 0000000000001050 T _start -->
+<!-- expect: LC_ALL=C nm hello_puts | grep -E ' _start| main| puts' => 000000000000113c T main -->
+<!-- expect: LC_ALL=C nm hello_puts | grep -E ' _start| main| puts' => U puts@GLIBC_2.2.5 -->
 ```console
 $ readelf -d hello_puts | grep NEEDED
  0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
@@ -139,6 +146,8 @@ Local variables change the count too: a frame of `n` bytes is a multiple of 16 o
 
 [`misalign.asm`](misalign.asm) calls `printf` with a `double` twice: once with the stack aligned (`PAD = 8`), once not (`PAD = 0`). `make misalign_ok misalign_bad`:
 
+<!-- expect: make -s misalign_ok misalign_bad >/dev/null 2>&1; ./misalign_ok => 1.500000 -->
+<!-- expect: make -s misalign_ok misalign_bad >/dev/null 2>&1; ./misalign_bad >/dev/null 2>&1; echo $? => 139 -->
 ```console
 $ ./misalign_ok
 1.500000
@@ -175,6 +184,7 @@ File: [`printf_demo.asm`](printf_demo.asm):
     call  printf@PLT
 ```
 
+<!-- run: ./printf_demo -->
 ```console
 $ ./printf_demo
 Mira is level 3, with 2750 experience points
@@ -193,6 +203,7 @@ printf("average ability score: %.2f\n", 12.500000) = 29
 
 [`printf_noal.asm`](printf_noal.asm) is the second call above with `xor eax, eax` instead of `mov eax, 1`:
 
+<!-- run: ./printf_noal -->
 ```console
 $ ./printf_noal
 average ability score: 0.00
@@ -212,6 +223,7 @@ No crash, no warning, and the wrong number. `printf` was told there were no vect
     add   rsp, 16                   # the caller cleans up
 ```
 
+<!-- run: ./printf_many -->
 ```console
 $ ./printf_many
 1 2 3 4 5 6 7
@@ -239,6 +251,9 @@ Chapter 10 built `read_line` on the `read` system call. The C library offers the
     mov   byte ptr [rsp + rax], 0   # cut the string there
 ```
 
+<!-- expect: echo Zoe | ./readname => Name: Hello, Zoe! Your name has 3 characters. -->
+<!-- expect: printf nonewline | ./readname => Name: Hello, nonewline! Your name has 9 characters. -->
+<!-- expect: ./readname < /dev/null => Name: no input -->
 ```console
 $ echo Zoe | ./readname
 Name: Hello, Zoe! Your name has 3 characters.
@@ -255,6 +270,7 @@ Observe what the C library does that your `read_line` did by hand: `fgets` keeps
 
 **`sscanf`** reads values out of a string. It takes the *addresses* to store into, and returns how many conversions succeeded. File: [`scan_demo.asm`](scan_demo.asm) reads dice notation:
 
+<!-- run: ./scan_demo -->
 ```console
 $ ./scan_demo
 sscanf matched 3 items: 3 dice, 6 sides, bonus 2
@@ -285,6 +301,8 @@ Padding, again: `tm_isdst` ends at offset 36, and `tm_gmtoff` (8 bytes) starts a
 
 The program turns `time_t` 1,000,000,000 (a famous round number, 2001-09-09 01:46:40 UTC) into a `struct tm` with `gmtime_r` and prints it:
 
+<!-- expect: ./timefmt => tm: year field 101, month field 8, day 9, weekday 0, day of year 251 -->
+<!-- expect: ./timefmt => strftime: Sunday, 09 September 2001, 01:46:40 (35 bytes) -->
 ```console
 $ ./timefmt
 tm: year field 101, month field 8, day 9, weekday 0, day of year 251
@@ -323,6 +341,7 @@ compare_desc:
     call  qsort@PLT
 ```
 
+<!-- run: ./qsort_demo -->
 ```console
 $ ./qsort_demo
 18 17 14 12 9 8 3
@@ -339,12 +358,15 @@ The program also calls the comparator **through a register**: `call rax`, an *in
 
 Chapter 21 wrote files with `open`, `write`, and `close`. The library's version is `fopen`, `fprintf`, `fclose`, working on a `FILE *`. File: [`fileio.asm`](fileio.asm) writes three lines.
 
+<!-- expect: ./fileio; cat fileio.out => line 3 -->
+<!-- expect: strace -e trace=openat,write,close ./fileio 2>&1 | grep -A2 fileio.out => openat(AT_FDCWD, "fileio.out", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3 -->
+<!-- expect: strace -e trace=openat,write,close ./fileio 2>&1 | grep -A2 fileio.out => write(3, "line 1\nline 2\nline 3\n", 21) = 21 -->
 ```console
 $ ./fileio; cat fileio.out
 line 1
 line 2
 line 3
-$ strace -e trace=openat,write,close ./fileio 2>&1 | grep -v '\.so\|ENOENT'
+$ strace -e trace=openat,write,close ./fileio 2>&1 | grep -A2 fileio.out
 openat(AT_FDCWD, "fileio.out", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3
 write(3, "line 1\nline 2\nline 3\n", 21) = 21
 close(3)                                = 0
@@ -360,6 +382,7 @@ Three `fprintf` calls, **one** `write` system call, of all 21 bytes, which happe
 
 Standard output is buffered too, and *how* depends on where it goes:
 
+<!-- expect: strace -e trace=write ./printf_demo 2>&1 >/dev/null | grep -c '^write' => 1 -->
 ```console
 $ strace -e trace=write ./printf_demo 2>&1 >/dev/null | grep -c '^write'      # stdout is /dev/null (not a terminal)
 1
@@ -383,6 +406,10 @@ struct min_max min_max(const long *values, size_t count);
 size_t count_above(const int *values, size_t count, int limit);
 ```
 
+<!-- expect: ./use_mathlib => sum_ints      = 81 -->
+<!-- expect: ./use_mathlib => clamp(25,3,18) = 18, clamp(-4,3,18) = 3, clamp(10,3,18) = 10 -->
+<!-- expect: ./use_mathlib => min_max       = -7 .. 1000000000000 -->
+<!-- expect: ./use_mathlib => count_above(10) = 4 -->
 ```console
 $ clang -Wall -Wextra -g -o use_mathlib use_mathlib.c mathlib.o
 $ ./use_mathlib
@@ -411,6 +438,8 @@ unsigned abi_check(void *function, long a, long b, long c);
 
 It loads a distinctive value into each of `rbx rbp r12 r13 r14 r15`, calls `function(a, b, c)`, and returns a bit mask of the registers that changed (bit 0 = `rbx`, bit 1 = `rbp`, ... bit 5 = `r15`). A correct function gives 0. [`test_abi.c`](test_abi.c) uses it on every function in `mathlib.asm`, and also compares each function's results with a C implementation on 2,000 rounds of random data (including negative values and the whole range of `int`). Alongside is `bad_count.asm`, `count_above` without the `push rbx` and `pop rbx`:
 
+<!-- expect: ./test_abi => abi_check(count_above_bad) = mask 1 (bit 0 = rbx) -->
+<!-- expect: ./test_abi => all checks passed -->
 ```console
 $ make test_abi && ./test_abi
 abi_check(count_above_bad) = mask 1 (bit 0 = rbx)
@@ -556,6 +585,9 @@ It says: `hello_puts.o` contributes 0x14 = 20 bytes of `.text` at address 0x113c
 
 The OSE library's functions were written to the System V convention in Chapter 9, and linked as separate object files in Chapter 24. Now a C program can use them. File: [`ose_from_c.c`](ose_from_c.c), which declares the functions it needs and links `io.o` and `random.o`:
 
+<!-- expect: ./ose_from_c => parse_uint("4294967296") = 0, status 3 -->
+<!-- expect: ./ose_from_c => 3d6 twice from the same seed: 9 and 9 (same) -->
+<!-- expect: ./ose_from_c => 1000 d6 rolls average 3.44 -->
 ```console
 $ clang -Wall -g -o ose_from_c ose_from_c.c io.o random.o
 $ ./ose_from_c

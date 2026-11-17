@@ -45,6 +45,9 @@ A **manual page** is reference documentation that ships with the software and is
 
 **Finding a page.** You often do not know the name:
 
+<!-- expect: man -k 'copy files' => cp (1)               - copy files and directories -->
+<!-- expect: whatis write => write (2)            - write to a file descriptor -->
+<!-- expect: man -w 2 write | grep -c write => 1 -->
 ```console
 $ man -k 'copy files'              # search the one-line descriptions (same as: apropos)
 cp (1)               - copy files and directories
@@ -56,6 +59,8 @@ $ apropos -s 2 'file descriptor'   # only section 2
 close (2)            - close a file descriptor
 $ man -w 2 write                   # where is the page file? (useful when man says "no entry")
 ```
+
+(The `write (1)` line appears only where the `write` user command is installed; on a machine without it, `whatis write` lists just the section 2 page, as it did when this was tested again.)
 
 **Anatomy.** Pages use a conventional set of headings (`man 7 man-pages` lists them); knowing what each is for lets you jump to it:
 
@@ -79,6 +84,10 @@ int open(const char *path, int flags, ... /* mode_t mode */ );
 
 In the first line, everything before the `;` only *declares* `count` so that the array `buf[count]` can say "`count` bytes long"; the real parameters are the ones after it: `fd`, `buf`, `count`. In the second, `...` marks an optional argument of the C wrapper; the kernel call still has a third argument (`mode`, used only when creating a file). The tool [`syscallinfo.py`](syscallinfo.py) does this reading for you and prints the answer I would give by hand:
 
+<!-- expect: python3 -I syscallinfo.py write => write: system call number 1   (mov eax, 1) -->
+<!-- expect: python3 -I syscallinfo.py write => rdx = size_t count -->
+<!-- expect: python3 -I syscallinfo.py open => open: system call number 2   (mov eax, 2) -->
+<!-- expect: python3 -I syscallinfo.py open => rdx = mode_t mode   (optional in the C wrapper; the kernel reads the register) -->
 ```console
 $ python3 -I syscallinfo.py write
 write: system call number 1   (mov eax, 1)
@@ -104,6 +113,8 @@ open: system call number 2   (mov eax, 2)
 
 A manual page tells you *that* `open` takes flags. The **value** of a flag is in a header file, which is also the authority for system call numbers and error numbers, because the C compiler reads the same files:
 
+<!-- expect: grep -n 'define O_NONBLOCK' /usr/include/asm-generic/fcntl.h => #define O_NONBLOCK -->
+<!-- expect: grep -n -w __NR_write /usr/include/x86_64-linux-gnu/asm/unistd_64.h => 5:#define __NR_write 1 -->
 ```console
 $ grep -n 'define O_NONBLOCK' /usr/include/asm-generic/fcntl.h
 38:#define O_NONBLOCK	00004000
@@ -141,6 +152,7 @@ The instruction entries are in volume 2, ordered by name (the table of contents 
 
 **The notation of the opcode column** is explained once, in volume 2 at the start of chapter 3, in the section *Interpreting the Instruction Reference Pages* (3.1), and it is worth learning because it lets you decode bytes by hand: `/6` means "the ModRM byte's *reg* field is the digit 6, an opcode extension"; `/r` means the *reg* field holds a register operand; `ib`, `iw`, `id` are 1-, 2-, 4-byte immediates; `REX.W` is a REX prefix with its W bit set, which selects 64-bit operand size (the byte is `0x48` when, as here, no extra registers are used). Put these together and the entry predicts what the assembler produces. `div rcx` is `REX.W + F7 /6` with `rcx` (register code 1) as the `r/m` operand, so the bytes are `48` (REX.W), `F7`, and a ModRM byte of mod `11` (a register), reg `110` (the 6), r/m `001` (rcx): `11 110 001` = `F1`. Ask the assembler:
 
+<!-- run: ./bytes.sh 'div rcx' 'div ecx' 'mul rcx' -->
 ```console
 $ ./bytes.sh 'div rcx' 'div ecx' 'mul rcx'
 div rcx                -> 48 f7 f1
@@ -189,6 +201,7 @@ Every tool answers `--help`, and many have a manual. For this book's toolchain:
 
 Two practical points. First, on a default Ubuntu install the long GNU manuals (`info make`, `info as`, `info ld`) are **not installed**: `info --where make` here answers only `*manpages*`: there is no GNU manual to open. They are the packages `make-doc` and `binutils-doc` (`sudo apt install make-doc binutils-doc`), or you can use the same manuals online. The man pages (`man make`, `man ld`) are always present but shorter. Second, a manual and an experiment complement each other. For `make`'s automatic variables, read the manual *and* check:
 
+<!-- expect: d=$(mktemp -d) && cd $d && printf 'out.txt: a.txt b.txt\n\t@echo "target=$@ first=$< all=$^"\n' > Makefile && touch a.txt b.txt && make; cd /; rm -rf $d => target=out.txt first=a.txt all=a.txt b.txt -->
 ```console
 $ cat Makefile
 out.txt: a.txt b.txt
@@ -223,6 +236,7 @@ You are now on the other end: your code needs documentation, because in six mont
 
 A function comment states the **contract** (Chapter 14's word): what it needs, what it returns, what it destroys. Here is one from the library, in the shape that has been used since Chapter 9:
 
+<!-- listing: ../../projects/ose-character-manager/lib/file_functions.inc:41-43 -->
 ```gas
 # write_all(edi = fd, rsi = bytes, rdx = count) -> rax = 0 if EVERY byte was written, else -errno
 # write may write fewer bytes than asked; this keeps going from where it stopped.

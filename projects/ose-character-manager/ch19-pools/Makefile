@@ -31,6 +31,7 @@ test: character character_stalebug party_test fuzz
 	echo "--- dice sanity check"; ./tests/check_ranges.sh || fail=1; exit $$fail
 	@./tests/same_as_ch16.sh
 	@./tests/check_stale.sh
+	@./tests/check_oom.sh
 
 # Random add / remove / undo / choose, checked against a Python model of the party (Chapter 16's test, unchanged).
 # Then random add / remove / undo / list / graveyard / statistics, checked against a model of the party, the graveyard, the pool and the arena.

@@ -142,6 +142,7 @@ _start:
     syscall
 ```
 
+<!-- run: echo '$ ./scores; echo $?'; ./scores; echo $? -->
 ```console
 $ make
 $ ./scores; echo $?
@@ -171,6 +172,10 @@ $ lldb ./scores
 (unsigned int) 5
 ```
 
+<!-- expect: make -s lldb.out; cat lldb.out => (unsigned int) 71 -->
+<!-- expect: make -s lldb.out; cat lldb.out => (unsigned int) 11 -->
+<!-- expect: make -s lldb.out; cat lldb.out => (unsigned int) 5 -->
+
 71 ÷ 6 = 11 remainder 5, with `div` delivering both at once. (If your line numbers differ after edits, pick the line of `mov ecx, 6` from the source listing LLDB prints at each stop. In GDB the same session is `break 25`, `run`, `p $eax`, `stepi`, and `p $edx`.)
 
 ## 4.6 OSE Checkpoint A: a fixed character sheet
@@ -179,6 +184,7 @@ File: [`projects/ose-character-manager/checkpoint-a/sheet.asm`](../../projects/o
 
 The first milestone of the character manager just prints a hard-coded sheet using the `write` call you already know:
 
+<!-- run: make -s -C ../../projects/ose-character-manager/checkpoint-a >/dev/null && ../../projects/ose-character-manager/checkpoint-a/sheet -->
 ```console
 $ make && ./sheet
 === Character Sheet ===

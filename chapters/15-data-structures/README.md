@@ -34,6 +34,7 @@ A stack is a pile of plates: you add to the top and take from the top. You alrea
 
 To check a line, **push each opener**; at each closer, **pop** and see whether it is the opener that closer needs. If it is not, or if the stack is empty, or if anything is left over at the end, the line is wrong. File: [`brackets.asm`](brackets.asm). It reads lines and reports the first problem, by position:
 
+<!-- run: printf '([]{})\n([)]\n(\n' | ./brackets -->
 ```console
 $ printf '([]{})\n([)]\n(\n' | ./brackets
 balanced
@@ -74,6 +75,7 @@ slots:   [ 0 ][ 0 ][ 3 ][ 4 ][ 5 ][ 6 ][ 0 ][ 0 ]        head = 2, count = 4
 
 The "mod 8" is where the tricks of earlier chapters pay off. Taking a number modulo a power of two keeps only its low bits, so `mod 8` is `AND 7` (Chapter 5, `and` as a mask):
 
+<!-- listing: ring.asm:32-42 -->
 ```gas
 # enqueue(edi = value) -> eax = 1, or 0 if the queue is full
 enqueue:
@@ -90,6 +92,7 @@ enqueue:
 
 One `and` instead of a division. Keeping `count` separately also solves an old puzzle: with only a head and a tail index, a full ring and an empty ring look the same (the two indexes are equal). With `count`, empty is `count = 0` and full is `count = SLOTS`.
 
+<!-- run: printf 'e 5\ne 6\nd\ne 7\np\n' | ./ring -->
 ```console
 $ printf 'e 5\ne 6\nd\ne 7\np\n' | ./ring
 enqueued 5
@@ -130,6 +133,7 @@ The insert and remove costs are the same observation as the queue's: items sit s
 
 [`vec_test.asm`](vec_test.asm) checks each promise the table makes, and prints `ok` or `FAIL` for each:
 
+<!-- run: ./vec_test -->
 ```console
 $ ./vec_test
 ok    100 pushes: length 100, capacity 128 (4, 8, 16, ... doubling)
@@ -137,7 +141,11 @@ ok    elements come back in the order they were pushed
 ok    get with an index past the end returns 0
 ok    pop returns the last element; pop with no destination discards it
 ok    remove(0) slides everything down: 2, 3, 4, ...
-...
+ok    removing the last element works; removing past the end fails
+ok    insert(0, x) puts x first and slides the rest up, in order
+ok    insert(length, x) appends
+ok    insert past the end fails and changes nothing
+ok    insert in the middle keeps both halves in order
 ok    52-byte records: push, get, remove, and insert copy whole records
 ok    pop on an empty vec returns 0
 ok    vec_free empties the vec; it can be used again
@@ -155,6 +163,7 @@ A vec keeps its items side by side. A **linked list** does the opposite: each it
 
 built, like every record since Chapter 12, from named offsets:
 
+<!-- listing: lists.asm:22-24 -->
 ```gas
 .equ node.next, 0
 .equ node.value, node.next + 8
@@ -172,6 +181,7 @@ The list itself is nothing but `head`, the address of the first node (0 for an e
 
 No other node moves, however long the list is. Removing is as cheap once you have found the node: rewrite one link so the previous node skips it. The price is **reaching** a node. There is no arithmetic that jumps to the *n*-th one; you start at `head` and follow *n* links. The program reports how far it walked (`ok (walked 2 nodes)`), so the cost can be seen:
 
+<!-- run: printf 'f 1\nf 2\nb 3\np\nv\np\nr 2\np\n' | ./lists -->
 ```console
 $ printf 'f 1\nf 2\nb 3\np\nv\np\nr 2\np\n' | ./lists
 ok
@@ -186,6 +196,7 @@ list: 3 1
 
 (`f` pushes at the front, `b` appends at the back, which must first walk to the end; `r N` removes the first node holding *N*, and `v` reverses the list.) **Reversing in place** shows what a list can do that an array cannot do cheaply: it changes every link once, with no copying of values:
 
+<!-- listing: lists.asm:188-200 -->
 ```gas
 reverse:
     xor   eax, eax                  # prev = 0
@@ -244,7 +255,8 @@ The party is now a **vec of 52-byte character records**, and the program gains t
 $ printf '9\n2\n1\nr\nPip Underbough\n8\nu\n8\nq\n' | ./character
 ```
 
-That session makes Isolde Verrane current, shows her sheet, removes Pip Underbough ("The party now has 3 characters."), lists the party, undoes the removal, and lists it again with Pip back in third place. Removing two characters and then undoing twice restores them last-removed-first, as a stack must: I removed Pip and then Isolde, and the two undos brought back Isolde first, then Pip, each in her or his original place.
+<!-- expect: printf '9\n2\n1\nr\nPip Underbough\n8\nu\n8\nq\n' | ../../projects/ose-character-manager/ch15-collection/character => The party now has 3 characters. -->
+<!-- expect: ls ../../projects/ose-character-manager/ch15-collection/tests/*.in | wc -l => 25 -->That session makes Isolde Verrane current, shows her sheet, removes Pip Underbough ("The party now has 3 characters."), lists the party, undoes the removal, and lists it again with Pip back in third place. Removing two characters and then undoing twice restores them last-removed-first, as a stack must: I removed Pip and then Isolde, and the two undos brought back Isolde first, then Pip, each in her or his original place.
 
 **Tests.** `make test` runs 25 input/expected-output tests (`add-grows`, `remove-edge`, `remove-undo`, `undo-after-change`, `choose-current`, and the earlier ones) and **8 random-session tests**: for each seed, `fuzz_party.py` generates 400 random commands (add, remove, undo, choose) together with the party a Python model says should result, and the program's party listing must equal the model's. With the dice sanity check, 33 checks pass.
 
@@ -280,6 +292,7 @@ One more decision worth reading in the source: an undo entry is a *copy* of the 
 - A **linked list** gives O(1) insertion and removal at a known place and reversal without copying, but O(*n*) to reach the *n*-th item, and costs one pointer per item. Nodes from a **pool** with a **free list** avoid a system call per node.
 - Measure before you decide: here, doubling *N* made the quadratic cases four times slower, and the array and the list were each fast exactly where the other was slow.
 - Checkpoint D: the OSE party has a current character (by index), removal by name, and an undo stack, with 33 passing checks.
+- There are more structures to come. Chapter 17 builds the hash table (map and set), Chapter 18 trees and heaps, Chapter 19 allocators, Chapter 20 sorting and bitsets; Chapter 16 first asks how the data should be laid out.
 
 ## 15.13 Transfer
 

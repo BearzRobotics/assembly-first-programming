@@ -15,6 +15,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > === Character Sheet ===
 Name:  Brannoc Thistledown
@@ -44,6 +45,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Name to remove: Removed Zenobar the Grey. The party now has 3 characters.
 
@@ -63,6 +65,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > 1. Brannoc Thistledown (level 1)  <- current
 2. Isolde Verrane (level 2)
@@ -84,6 +87,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > === Character Sheet ===
 Name:  Brannoc Thistledown
@@ -113,6 +117,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Name to remove: Removed Pip Underbough. The party now has 2 characters.
 
@@ -132,6 +137,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Name to remove: Removed Isolde Verrane. The party now has 1 characters.
 
@@ -151,6 +157,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > 1. Brannoc Thistledown (level 1)  <- current
 
@@ -170,6 +177,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Name to remove: Removed Brannoc Thistledown. The party now has 0 characters.
 
@@ -189,6 +197,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > 
 1) Show character sheet
@@ -207,6 +216,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > The party is empty.
 
@@ -226,6 +236,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > The party is empty.
 
@@ -245,6 +256,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > The party is empty.
 
@@ -264,6 +276,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > The party is empty.
 
@@ -283,6 +296,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > The party is empty.
 
@@ -302,6 +316,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Restored Brannoc Thistledown. The party now has 1 characters.
 
@@ -321,6 +336,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > 1. Brannoc Thistledown (level 1)  <- current
 
@@ -340,6 +356,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Restored Isolde Verrane. The party now has 2 characters.
 
@@ -359,6 +376,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > 1. Brannoc Thistledown (level 1)
 2. Isolde Verrane (level 2)  <- current
@@ -379,6 +397,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Restored Pip Underbough. The party now has 3 characters.
 
@@ -398,6 +417,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > 1. Brannoc Thistledown (level 1)
 2. Isolde Verrane (level 2)
@@ -419,6 +439,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Restored Zenobar the Grey. The party now has 4 characters.
 
@@ -438,6 +459,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > 1. Brannoc Thistledown (level 1)
 2. Isolde Verrane (level 2)
@@ -460,6 +482,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Nothing to undo.
 
@@ -479,5 +502,6 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Goodbye.

@@ -40,11 +40,12 @@ where *base* is the address of element 0. That one formula is all arrays are. In
 | `.long` | 4 bytes | doubleword |
 | `.quad` | 8 bytes | quadword |
 
+<!-- listing: arrays.asm:8-11 -->
 ```gas
-bytes:  .byte 10, 20, 30
-words:  .word 1000, 2000, 3000
-dwords: .long 100000, 200000, 300000
-qwords: .quad 5000000000, 6000000000, 7000000000
+bytes:  .byte 10, 20, 30                # 3 elements of 1 byte
+words:  .word 1000, 2000, 3000          # 3 elements of 2 bytes
+dwords: .long 100000, 200000, 300000    # 3 elements of 4 bytes
+qwords: .quad 5000000000, 6000000000, 7000000000 # 3 elements of 8 bytes
 ```
 
 `.fill N, 1, 0` repeats a byte *N* times, which is handy for tables. The assembler can count elements for you: after a `.long` array, `(. - dwords) / 4` is the number of 4-byte elements (`.` means "the current position"). Prefer that to a typed-in number, because a typed number goes stale when the array changes (Chapter 2's lesson, again).
@@ -81,10 +82,11 @@ Because it is just arithmetic, `lea` is also used for small multiplications: `le
 
 File: [`arrays.asm`](arrays.asm). It sums a `dd` array and a `dq` array with scaled indexing:
 
+<!-- listing: arrays.asm:19-24 -->
 ```gas
 .L_start_next:
-    add   eax, [dwords + rcx*4]
-    add   rbx, [qwords + rcx*8]
+    add   eax, [dwords + rcx*4]         # scale 4: each element is 4 bytes
+    add   rbx, [qwords + rcx*8]         # scale 8: each element is 8 bytes
     inc   ecx
     cmp   ecx, offset count
     jb    .L_start_next
@@ -92,6 +94,18 @@ File: [`arrays.asm`](arrays.asm). It sums a `dd` array and a `dq` array with sca
 
 Stop just before the exit (a breakpoint on the `mov edi, ecx` line, `breakpoint set -f arrays.asm -l 26`) and look:
 
+<!-- expect: make -s lldb.out; cat lldb.out => (unsigned int) 600000 -->
+<!-- expect: make -s lldb.out; cat lldb.out => (unsigned long) 18000000000 -->
+<!-- expect: make -s lldb.out; cat lldb.out => 0x00402000: 0x0a 0x14 0x1e -->
+<!-- expect: make -s lldb.out; cat lldb.out => 0x00402003: 1000 -->
+<!-- expect: make -s lldb.out; cat lldb.out => 0x00402005: 2000 -->
+<!-- expect: make -s lldb.out; cat lldb.out => 0x00402007: 3000 -->
+<!-- expect: make -s lldb.out; cat lldb.out => 0x00402009: 100000 -->
+<!-- expect: make -s lldb.out; cat lldb.out => 0x0040200d: 200000 -->
+<!-- expect: make -s lldb.out; cat lldb.out => 0x00402011: 300000 -->
+<!-- expect: make -s lldb.out; cat lldb.out => 0x00402015: 5000000000 -->
+<!-- expect: make -s lldb.out; cat lldb.out => 0x0040201d: 6000000000 -->
+<!-- expect: make -s lldb.out; cat lldb.out => 0x00402025: 7000000000 -->
 ```console
 (lldb) p/d $eax
 (unsigned int) 600000
@@ -169,6 +183,7 @@ For each ability the loop does: load the score, convert to a table index (`score
     lea   r15, [names + r12*4]              # address of this ability's name
 ```
 
+<!-- run: make -s -C ../../projects/ose-character-manager/ch07-abilities >/dev/null && ../../projects/ose-character-manager/ch07-abilities/abilities -->
 ```console
 $ make && ./abilities
 STR modifier  0

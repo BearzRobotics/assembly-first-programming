@@ -34,10 +34,11 @@ Something to keep straight: the *number* 5 and the *character* `'5'` (the number
 
 A **string** is a sequence of characters in memory. Memory does not mark where a string ends, so a program needs a convention. File: [`strings.asm`](strings.asm) shows two.
 
+<!-- listing: strings.asm:10-12 -->
 ```gas
-zstr:   .asciz "Brannoc"        # zero-terminated: the text, then a 0 byte
+zstr:   .asciz "Brannoc"                # zero-terminated: 8 bytes in memory
 pstr:   .byte 7
-        .ascii "Brannoc"        # length-prefixed: a length byte, then the text
+        .ascii "Brannoc"                # length-prefixed: 1 + 7 = 8 bytes in memory
 ```
 
 In the debugger (`x/8xb`, in both LLDB and GDB) the two look like this:
@@ -76,6 +77,7 @@ File: [`upper.asm`](upper.asm). Converting to uppercase is arithmetic on ASCII c
 .L_start_skip:
 ```
 
+<!-- run: ./upper -->
 ```console
 $ make && ./upper
 BRANNOC THISTLEDOWN, LEVEL 1
@@ -113,6 +115,7 @@ Everything so far moved one byte at a time in a loop you wrote. The CPU has a fa
     dec   rcx                       # drop the 0: rcx = 12, the length
 ```
 
+<!-- run: ./blocks -->
 ```console
 $ make && ./blocks
 ----------------
@@ -142,8 +145,9 @@ A terminal is itself a program that reads bytes. Most bytes it shows as characte
 | `ESC [ 2 J` and `ESC [ H` | clear the screen / cursor to the top-left |
 | `ESC [ 12 ; 40 H` | cursor to row 12, column 40 |
 
-The program prints `ABC`, moves the cursor left two places, prints `X` over the `B`, moves right two, and prints `|`; on a terminal you see `AXC |`. What you see is not what was *sent*, which is why a program that writes escape sequences into a file or pipe leaves unreadable junk behind. Ask `cat -v` to make the bytes visible (`script -qc ./ansi /dev/null | cat -v` runs the program as if on a terminal):
+The program prints `ABC`, moves the cursor left two places, prints `X` over the `B`, moves right two, and prints `|`; on a terminal you see `AXC |`. What you see is not what was *sent*, which is why a program that writes escape sequences into a file or pipe leaves unreadable junk behind. Ask `cat -v` to make the bytes visible (`script -qc ./ansi /dev/null | cat -v` runs the program as if on a terminal; the terminal layer also adds a `^M`, a carriage return, at the end of each line, which is left out below):
 
+<!-- run: script -qc ./ansi /dev/null | cat -v | sed 's/\^M$//' -->
 ```text
 ^[[1;31mRED AND BOLD^[[0m, then ^[[32mgreen^[[0m, then normal.
 ABC^[[2DX^[[2C|
@@ -167,6 +171,14 @@ ASCII has no `é`, `€`, or `日`. **Unicode** assigns a number (a *code point*
 | U+10000 – U+10FFFF | 4 | `11110xxx 10xxxxxx 10xxxxxx 10xxxxxx` |
 
 > **Look it up.** The definition is [RFC 3629, §3 *UTF-8 definition*](https://www.rfc-editor.org/rfc/rfc3629.html#section-3); the table above is its table. On your machine: `man 7 utf-8` and `man 7 unicode` ([utf-8(7)](https://man7.org/linux/man-pages/man7/utf-8.7.html), [unicode(7)](https://man7.org/linux/man-pages/man7/unicode.7.html)). Unicode itself is specified by the [Unicode Standard](https://www.unicode.org/versions/latest/).
+
+<!-- expect: make -s lldb.out; cat lldb.out => 0x00402000: 0x42 0x72 0x61 0x6e 0x6e 0x6f 0x63 0x00 -->
+<!-- expect: make -s lldb.out; cat lldb.out => 0x00402008: 0x07 0x42 0x72 0x61 0x6e 0x6e 0x6f 0x63 -->
+<!-- expect: printf 'ï' | od -An -tx1 => c3 af -->
+<!-- expect: bash -c "printf 'na\xc3' | iconv -f utf-8 -t utf-8 2>&1" => iconv: incomplete character or shift sequence at end of buffer -->
+<!-- expect: ./utf8; echo $? => 13 -->
+<!-- expect: python3 -c 's="naïve café €5"; print(len(s))' => 13 -->
+<!-- expect: python3 -c 's="naïve café €5"; print(len(s.encode()))' => 17 -->
 
 So `ï` (U+00EF) is two bytes, `0xC3 0xAF`. You can check: `printf 'ï' | od -An -tx1` prints ` c3 af`.
 
@@ -212,6 +224,7 @@ The remainders come out **last digit first**. So the program fills a buffer from
 
 The loop tests *after* the first pass (a do-while), so the number 0 still produces the digit `0`. The length printed is `buf_end - rdi`.
 
+<!-- run: ./itoa -->
 ```console
 $ make && ./itoa
 0
@@ -242,6 +255,7 @@ scores: .byte 10, 12, 14, 9, 15, 11
 
 The name is stored length-prefixed and the class zero-terminated on purpose, so both appear in one program. The code to print a number, a zero-terminated string, and a block of bytes repeats many times, so it is wrapped in three **macros**: `print`, `print_num`, and `print_z`. Macros are pasted in by the assembler; they are still *not* functions (Chapter 9 turns them into real ones and removes this repetition). The macro `print_z` needs jump labels that don't collide when it is pasted several times, so it uses **macro-local labels** (`.Lscan\@`, `.Lfound\@`): `\@` is replaced by a counter that goes up with every use of the macro, so each copy gets its own labels ([Macro](https://sourceware.org/binutils/docs/as/Macro.html)).
 
+<!-- run: make -s -C ../../projects/ose-character-manager/ch08-sheet >/dev/null && ../../projects/ose-character-manager/ch08-sheet/sheet -->
 ```console
 $ make && ./sheet
 === Character Sheet ===

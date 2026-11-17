@@ -75,6 +75,7 @@ From Chapter 3: the bits `0xFFFFFFFF` are 4,294,967,295 unsigned but −1 signed
     ...
 ```
 
+<!-- run: ./cmpdemo; echo $? -->
 ```console
 $ make && ./cmpdemo; echo $?
 1
@@ -119,6 +120,15 @@ and eax, 0x0F   →  0b00001100  (12)
 or  ebx, 0x0F   →  0b11001111  (207)
 xor ecx, 0xFF   →  0b00110011  (51)
 ```
+
+<!-- expect: bash -c 'echo $((0xCC & 0x0F))' => 12 -->
+<!-- expect: bash -c 'echo $((0xCC | 0x0F))' => 207 -->
+<!-- expect: bash -c 'echo $((0xCC ^ 0xFF))' => 51 -->
+<!-- expect: bash -c 'echo $((5 << 3))' => 40 -->
+<!-- expect: bash -c 'echo $((40 >> 2))' => 10 -->
+<!-- expect: bash -c 'printf "%X\n" $((0xFFFFFFF0 >> 2))' => 3FFFFFFC -->
+<!-- expect: make -s lldb.out; cat lldb.out => rflags = 0x0000000000000246 -->
+<!-- expect: make -s lldb.out; cat lldb.out => rflags = 0x0000000000000282 -->
 
 `test esi, 1` checks the lowest bit: for 7 (odd) the result is non-zero, `ZF` is clear, and `jz` is not taken; for 8 (even) `ZF` is set. The program exits 1 for odd, 0 for even. (This is also how `xor eax, eax` clears a register: every bit is the same as itself, so every bit becomes 0.)
 
@@ -166,6 +176,7 @@ The program reads one score from memory, picks a message with two comparisons, a
     ...                      # otherwise 9..12
 ```
 
+<!-- run: make -s -C ../../projects/ose-character-manager/ch05-modifier >/dev/null && ../../projects/ose-character-manager/ch05-modifier/modifier -->
 ```console
 $ make && ./modifier
 Modifier: +1

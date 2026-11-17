@@ -72,6 +72,10 @@ Everything new:
 
 ### Build, run, look
 
+<!-- expect: make -s clean; env -u MAKEFLAGS make hello_boot.bin 2>&1 => llvm-mc -filetype=obj -triple=i386-unknown-none -g -o hello_boot.o hello_boot.asm -->
+<!-- expect: make -s clean; env -u MAKEFLAGS make hello_boot.bin 2>&1 => ld -m elf_i386 -Ttext=0x7C00 --oformat=binary -o hello_boot.bin hello_boot.o -->
+<!-- expect: make -s hello_boot.bin >/dev/null 2>&1; wc -c < hello_boot.bin => 512 -->
+<!-- expect: make -s hello_boot.bin >/dev/null 2>&1; xxd hello_boot.bin | tail -1 => 000001f0: 0000 0000 0000 0000 0000 0000 0000 55aa  ..............U. -->
 ```console
 $ make hello_boot.bin
 llvm-mc -filetype=obj -triple=i386-unknown-none -g -o hello_boot.o hello_boot.asm
@@ -97,6 +101,9 @@ Hello from a boot sector!
 
 Disassembling the *final* file is a little different from disassembling an object file, because nothing says where it will be loaded:
 
+<!-- expect: make -s hello_boot.bin >/dev/null 2>&1; objdump -D -b binary -m i8086 -M intel --adjust-vma=0x7c00 hello_boot.bin | sed -n 7,22p => 7c00:	fa                   	cli -->
+<!-- expect: make -s hello_boot.bin >/dev/null 2>&1; objdump -D -b binary -m i8086 -M intel --adjust-vma=0x7c00 hello_boot.bin | sed -n 7,22p => 7c0d:	be 21 7c             	mov    si,0x7c21 -->
+<!-- expect: make -s hello_boot.bin >/dev/null 2>&1; objdump -D -b binary -m i8086 -M intel --adjust-vma=0x7c00 hello_boot.bin | sed -n 7,22p => 7c10:	ac                   	lods   al,BYTE PTR ds:[si] -->
 ```console
 $ objdump -D -b binary -m i8086 -M intel --adjust-vma=0x7c00 hello_boot.bin | sed -n 7,22p
     7c00:	fa                   	cli
@@ -121,6 +128,9 @@ In real mode:
 
 **What protected mode forbids.** The Linux programs in Chapters 2 to 25 ran in **protected mode** (in 64-bit form, "long mode"), at the lowest privilege level, "ring 3". The kernel runs in ring 0. Several of the instructions used in this chapter are forbidden to ring 3 and make the processor raise a fault. I tried three on a Linux program ([`privileged.asm`](privileged.asm)):
 
+<!-- expect: make -s priv1 priv2 priv3 >/dev/null 2>&1; ./priv1 >/dev/null 2>&1; echo $? => 139 -->
+<!-- expect: make -s priv1 priv2 priv3 >/dev/null 2>&1; ./priv2 >/dev/null 2>&1; echo $? => 139 -->
+<!-- expect: make -s priv1 priv2 priv3 >/dev/null 2>&1; ./priv3 >/dev/null 2>&1; echo $? => 139 -->
 ```console
 $ make priv1 priv2 priv3 && ./priv1; echo $?          # hlt
 Segmentation fault
@@ -178,6 +188,7 @@ I checked several entries of this table on the QEMU machine by reading its memor
 
 In real mode the instructions you know still work, in their 16-bit form: `mov ax, bx`, `add`, `cmp`, `jb` and the conditional jumps (Chapter 5), `imul bx, bx, 10`, `div bx` (which divides `dx:ax` by `bx` and returns the quotient in `ax` and the remainder in `dx`). The 32-bit registers are available too, through an **operand-size prefix** (`0x66`) that the assembler adds when a 32-bit register appears:
 
+<!-- expect: make -s segments.o >/dev/null 2>&1; objdump -d -M i8086,intel segments.o | grep 12345678 => 5e:	66 b8 78 56 34 12    	mov    eax,0x12345678 -->
 ```console
 $ objdump -d -M i8086,intel segments.o | grep 12345678
   5e:	66 b8 78 56 34 12    	mov    eax,0x12345678

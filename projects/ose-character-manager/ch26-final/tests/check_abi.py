@@ -28,7 +28,7 @@ def audit(name, a=0, b=0, c=0, expect=0):
 devnull = os.open(os.devnull, os.O_WRONLY); saved = os.dup(1)
 text = ctypes.create_string_buffer(b"1234")
 buf = ctypes.create_string_buffer(256)
-vec = ctypes.create_string_buffer(64); elem = ctypes.create_string_buffer(8)
+vec = ctypes.create_string_buffer(64); hm = ctypes.create_string_buffer(64); elem = ctypes.create_string_buffer(8)
 path = ctypes.create_string_buffer(os.path.join(tmp, "x.txt").encode())
 open(os.path.join(tmp, "x.txt"), "w").write("hello\n")
 blk = so.mem_alloc(100)
@@ -56,6 +56,13 @@ try:
     for name, x in (("vec_push", (ctypes.addressof(vec), ctypes.addressof(elem), 0)), ("vec_push", (ctypes.addressof(vec), ctypes.addressof(elem), 0)),
                     ("vec_get", (ctypes.addressof(vec), 0, 0)), ("vec_insert", (ctypes.addressof(vec), 0, ctypes.addressof(elem))),
                     ("vec_remove", (ctypes.addressof(vec), 0, 0)), ("vec_pop", (ctypes.addressof(vec), 0, 0)), ("vec_free", (ctypes.addressof(vec), 0, 0))):
+        out.append((name, so.abi_check(fn(name), *x)))
+    # hash (Chapter 17): the functions that take at most three arguments, in the order a table is used
+    out.append(("hash_fnv1a", so.abi_check(fn("hash_fnv1a"), ctypes.addressof(text), 4, 0)))
+    out.append(("hash_fnv1a_fold", so.abi_check(fn("hash_fnv1a_fold"), ctypes.addressof(text), 4, 0)))
+    for name, x in (("hmap_init", (ctypes.addressof(hm), fn("strlen"), 0)), ("hmap_reserve", (ctypes.addressof(hm), 5, 0)),
+                    ("hmap_insert", (ctypes.addressof(hm), 12345, 0)), ("hmap_insert", (ctypes.addressof(hm), 777, 1)),
+                    ("hmap_shift", (ctypes.addressof(hm), 1, 1)), ("hmap_clear", (ctypes.addressof(hm), 0, 0)), ("hmap_free", (ctypes.addressof(hm), 0, 0))):
         out.append((name, so.abi_check(fn(name), *x)))
     bad = so.abi_check(fn("deliberately_bad"), 0, 0, 0)
 finally:

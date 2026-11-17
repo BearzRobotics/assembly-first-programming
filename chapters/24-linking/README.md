@@ -51,6 +51,10 @@ print_greeting:                                           call  print_greeting
 
 > **Look it up.** [`.globl`](https://sourceware.org/binutils/docs/as/Global.html) in the GNU assembler manual. `llvm-mc` treats any name that is used but not defined as imported, so `.extern` documents your intent rather than changing the result.
 
+<!-- expect: make -s clean; env -u MAKEFLAGS make 2>&1 => ld -o greeter main.o greet.o -->
+<!-- expect: make -s clean; env -u MAKEFLAGS make 2>&1 => llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o greet.o greet.asm -->
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; ./greeter | wc -l => 2 -->
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; ./greeter >/dev/null; echo $? => 2 -->
 ```console
 $ make
 llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -o main.o main.asm
@@ -76,6 +80,12 @@ Each `.asm` file was assembled **without ever seeing the other**. Yet `main.asm`
 
 A **symbol** is a name with an address (or with the note "address unknown"). Every label (except the private `.L` ones), every `.globl`, and every `.extern` becomes an entry in the object file's **symbol table**. The tool `nm` lists it:
 
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; LC_ALL=C nm main.o => 0000000000000000 T _start -->
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; LC_ALL=C nm main.o =>                  U greeting_count -->
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; LC_ALL=C nm greet.o => 0000000000000019 D greeting_count -->
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; LC_ALL=C nm greet.o => 0000000000000019 a greeting_len -->
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; LC_ALL=C nm greet.o => 0000000000000000 d greeting -->
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; LC_ALL=C nm greet.o => 0000000000000000 T print_greeting -->
 ```console
 $ nm main.o
 0000000000000000 T _start
@@ -109,6 +119,7 @@ Read `main.o`: "I define `_start`. I need `greeting_count` and `print_greeting` 
 
 Look at the machine code of `main.o`. `objdump -dr` shows the code **and** the notes for the linker, called **relocations**:
 
+<!-- run: make -s clean; make -s greeter >/dev/null 2>&1; objdump -dr -M intel main.o | sed -n '/<_start>:/,$p' -->
 ```console
 $ objdump -dr -M intel main.o
 0000000000000000 <_start>:
@@ -116,7 +127,7 @@ $ objdump -dr -M intel main.o
 			1: R_X86_64_PLT32	print_greeting-0x4
    5:	e8 00 00 00 00       	call   a <_start+0xa>
 			6: R_X86_64_PLT32	print_greeting-0x4
-   a:	8b 3d 00 00 00 00    	mov    edi,DWORD PTR [rip+0x0]
+   a:	8b 3d 00 00 00 00    	mov    edi,DWORD PTR [rip+0x0]        # 10 <_start+0x10>
 			c: R_X86_64_PC32	greeting_count-0x4
   10:	b8 3c 00 00 00       	mov    eax,0x3c
   15:	0f 05                	syscall
@@ -124,6 +135,7 @@ $ objdump -dr -M intel main.o
 
 The `call` instruction is `e8` followed by four bytes: the distance to the target. The assembler has written **zeros**, because it has no idea where `print_greeting` is. Below each blank is a relocation: *"at byte 1, put the distance to `print_greeting`, adjusted by −4"*. After linking:
 
+<!-- run: make -s clean; make -s greeter >/dev/null 2>&1; objdump -d -M intel greeter | sed -n '/401000:/,/40100a:/p' -->
 ```console
 $ objdump -d -M intel greeter
   401000:	e8 13 00 00 00       	call   401018 <print_greeting>
@@ -169,6 +181,7 @@ The ABI defines the symbols: S is "the value of the symbol", A "the addend used 
 
 Since Chapter 4, every variable in this book has been written `[rip + name]`, and I promised an explanation. Here is the experiment, [`rel_yes.asm`](rel_yes.asm) against [`rel_no.asm`](rel_no.asm): the **same load** of a variable from `.data`, written `mov eax, [rip + x]` and `mov eax, [x]`. Run `make rel`:
 
+<!-- run: make -s clean; make -s rel 2>&1 -->
 ```console
 --- rel_yes.o ([rip + x])
    0:	8b 05 00 00 00 00    	mov    eax,DWORD PTR [rip+0x0]        # 6 <f+0x6>
@@ -211,6 +224,7 @@ The linker is *not* creative: it does not compile or change your instructions, o
 
 **The entry point.** By default `ld` starts the program at the symbol **`_start`**; that is why we write `.globl _start` in every program. You can name it differently with `-e`:
 
+<!-- expect: make -s entry >/dev/null 2>&1; ./entry; echo $? => 7 -->
 ```console
 $ ld -e begin -o entry entry.o      # entry.asm defines 'begin' instead of _start
 $ ./entry; echo $?
@@ -225,6 +239,8 @@ All three were reproduced. Learn to recognize them.
 
 **1. `undefined reference`: a name was used but never exported.** Remove `.globl print_greeting` from `greet.asm`:
 
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; ld -o /tmp/x24 main.o 2>&1 => main.asm:11:(.text+0x1): undefined reference to `print_greeting' -->
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; ld -o /tmp/x24 main.o 2>&1 => main.asm:12:(.text+0x6): undefined reference to `print_greeting' -->
 ```text
 ld: main.o: in function `_start':
 main.asm:11:(.text+0x1): undefined reference to `print_greeting'
@@ -242,6 +258,7 @@ dup.asm:5: multiple definition of `_start'; main.o:main.asm:11: first defined he
 
 **3. `cannot find entry symbol _start`: only a warning.**
 
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; ld -o /tmp/x24 greet.o 2>&1 => warning: cannot find entry symbol _start; defaulting to 0000000000401000 -->
 ```text
 ld: warning: cannot find entry symbol _start; defaulting to 0000000000401000
 ```
@@ -252,6 +269,11 @@ This one is dangerous. The link *succeeds*, and the program begins at the start 
 
 `ld` writes an **ELF** file (Executable and Linkable Format). Everything you have built since Chapter 2 is one. `readelf` shows its structure. First the **header**, for the two-file program:
 
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; readelf -h greeter => Entry point address:               0x401000 -->
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; readelf -h greeter => Start of section headers:          9248 (bytes into file) -->
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; readelf -h greeter => Number of section headers:         10 -->
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; readelf -h greeter => Number of program headers:         3 -->
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; readelf -h greeter => Machine:                           Advanced Micro Devices X86-64 -->
 ```console
 $ readelf -h greeter
   Magic:   7f 45 4c 46 02 01 01 00 ...
@@ -261,9 +283,9 @@ $ readelf -h greeter
   Machine:                           Advanced Micro Devices X86-64
   Entry point address:               0x401000
   Start of program headers:          64 (bytes into file)
-  Start of section headers:          8712 (bytes into file)
+  Start of section headers:          9248 (bytes into file)
   Number of program headers:         3
-  Number of section headers:         6
+  Number of section headers:         10
 ```
 
 The first four bytes are the magic number `7f 45 4c 46`: `7f` and the letters `ELF`. The header says it is 64-bit, little-endian, for x86-64, and where the entry point is.
@@ -276,51 +298,62 @@ An ELF file has **two tables**, for two different readers:
 | Describes | the *logical pieces*: `.text`, `.data`, `.symtab` ... | *what to copy into memory*, and with which permissions |
 | Command | `readelf -S` | `readelf -l` |
 
+<!-- run: make -s clean; make -s greeter >/dev/null 2>&1; readelf -S -W greeter | sed -n '4,13p' -->
 ```console
 $ readelf -S -W greeter
-  [Nr] Name      Type      Address          Off    Size   Flg
-  [ 1] .text     PROGBITS  0000000000401000 001000 000042 AX
-  [ 2] .data     PROGBITS  0000000000402000 002000 00001d WA
-  [ 3] .symtab   SYMTAB    0000000000000000 002020 000108
-  [ 4] .strtab   STRTAB    0000000000000000 002128 0000b5
-  [ 5] .shstrtab STRTAB    0000000000000000 0021dd 000027
+  [Nr] Name              Type            Address          Off    Size   ES Flg Lk Inf Al
+  [ 0]                   NULL            0000000000000000 000000 000000 00      0   0  0
+  [ 1] .text             PROGBITS        0000000000401000 001000 000037 00  AX  0   0  4
+  [ 2] .data             PROGBITS        0000000000402000 002000 00001d 00  WA  0   0  1
+  [ 3] .debug_aranges    PROGBITS        0000000000000000 00201d 000060 00      0   0  1
+  [ 4] .debug_info       PROGBITS        0000000000000000 00207d 000142 00      0   0  1
+  [ 5] .debug_abbrev     PROGBITS        0000000000000000 0021bf 000042 00      0   0  1
+  [ 6] .debug_line       PROGBITS        0000000000000000 002201 000085 00      0   0  1
+  [ 7] .symtab           SYMTAB          0000000000000000 002288 0000f0 18      8   4  8
+  [ 8] .strtab           STRTAB          0000000000000000 002378 00004c 00      0   0  1
 ```
 
-`.text` is code (flags `A`lloc, e`X`ecute); `.data` is writable (`W`) data. `.symtab` and `.strtab` hold the symbols `nm` showed: they are for tools, with no address, and **are not loaded** when the program runs. (A `.bss` section appears only if the program has uninitialized data.)
+`.text` is code (flags `A`lloc, e`X`ecute); `.data` is writable (`W`) data. The four `.debug_*` sections exist because the Makefile assembles with `-g`: they map addresses back to source lines for the debugger. `.symtab` and `.strtab` hold the symbols `nm` showed. Sections with address 0 are for tools and **are not loaded** when the program runs. (A `.bss` section appears only if the program has uninitialized data.)
 
+<!-- run: make -s clean; make -s greeter >/dev/null 2>&1; readelf -l -W greeter | sed -n '/Program Headers/,/^$/p' -->
 ```console
 $ readelf -l -W greeter
-  Type  Offset   VirtAddr           FileSiz  MemSiz   Flg Align
-  LOAD  0x000000 0x0000000000400000 0x0000e8 0x0000e8 R   0x1000
-  LOAD  0x001000 0x0000000000401000 0x000042 0x000042 R E 0x1000
-  LOAD  0x002000 0x0000000000402000 0x00001d 0x00001d RW  0x1000
+Program Headers:
+  Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align
+  LOAD           0x000000 0x0000000000400000 0x0000000000400000 0x0000e8 0x0000e8 R   0x1000
+  LOAD           0x001000 0x0000000000401000 0x0000000000401000 0x000037 0x000037 R E 0x1000
+  LOAD           0x002000 0x0000000000402000 0x0000000000402000 0x00001d 0x00001d RW  0x1000
 ```
 
+<!-- expect: cd ../../projects/ose-character-manager/ch24-linked && make -s >/dev/null 2>&1; readelf -l -W character | grep RW | awk '{print $5, $6}' | sed 's/0x0*/0x/g' => 0x382 -->
+<!-- expect: cd ../../projects/ose-character-manager/ch24-linked && make -s >/dev/null 2>&1; readelf -l -W character | grep RW | awk '{print $5, $6}' | sed 's/0x0*/0x/g' => 0x3a0 -->
 Three `LOAD` segments: read-only (the headers), read and execute (the code), read and write (the data). Never writable *and* executable: that is a safety property you get from the layout. For a program with a `.bss` the third segment has `MemSiz` larger than `FileSiz`: for the character manager it is `0x382` bytes in the file and `0x3a0` in memory, and the difference is the zero-filled `.bss`, which costs no file space.
 
 ```text
-   the FILE  greeter  (9096 bytes)                         the PROCESS (after the kernel loads it)
+   the FILE  greeter  (9888 bytes)                         the PROCESS (after the kernel loads it)
 
    0x0000  +----------------------+                         0x400000  +----------------+  r--
            | ELF header (64 B)    |   segment 1 ------------>         | headers        |
            | program headers      |   (offset 0, 0xe8 B)              +----------------+
            |  3 x 56 B            |
    0x1000  +----------------------+                         0x401000  +----------------+  r-x
-           | .text  (0x42 bytes)  |   segment 2 ------------>         | your code      |
+           | .text  (0x37 bytes)  |   segment 2 ------------>         | your code      |
    0x2000  +----------------------+                         0x402000  +----------------+  rw-
            | .data  (0x1d bytes)  |   segment 3 ------------>         | your data      |
-   0x2020  +----------------------+                                   +----------------+
-           | .symtab .strtab      |   NOT loaded: for tools           (then, far away:)
-           | .shstrtab            |                         0x7ffff...  [vdso], [stack]
-   0x2208  +----------------------+
+   0x201d  +----------------------+                                   +----------------+
+           | .debug_* (4 of them) |   NOT loaded: for the debugger    (then, far away:)
+   0x2288  +----------------------+                         0x7ffff...  [vdso], [stack]
+           | .symtab .strtab      |   NOT loaded: for tools
+           | .shstrtab            |
+   0x2420  +----------------------+
            | section headers      |   NOT loaded: for the linker and debuggers
-           | (6 x 64 B)           |
-   0x2388  +----------------------+  end of file
+           | (10 x 64 B)          |
+   0x26a0  +----------------------+  end of file
 ```
 
 The **kernel** does the rest. When you run `./greeter`, `execve` (Chapter 1) reads the program headers and maps each `LOAD` segment into a new address space at its `VirtAddr` with its permissions, sets up a stack, and jumps to the entry point. You can see the result in a live process: in LLDB, `process launch --stop-at-entry` and then `memory region 0x400000`, `memory region 0x401000`, and `memory region 0x402000` show exactly three file-backed ranges, with the permissions `r--`, `r-x`, and `rw-` and the names `PT_LOAD[0]`, `PT_LOAD[1]`, and `PT_LOAD[2]` (the program-header entries they came from). In GDB, `starti` then `info proc mappings` lists the same three (as `r--p`, `r-xp`, `rw-p`), plus the kernel's `[vdso]` and the `[stack]`.
 
-**Why is a file with 66 bytes of code 9,096 bytes long?** Look at the offsets: the segments start at multiples of `0x1000` (a memory page), so the file is mostly padding between them. Each segment must begin on a page boundary, because permissions are set a page at a time. `strip` removes the symbol tables (`strip prog` took one test program from 9,000 to 8,504 bytes, `nm` then says `no symbols`, and the program still runs): the symbols were never needed for running, only for tools.
+**Why is a file with 55 bytes of code 9,888 bytes long?** Look at the offsets: the segments start at multiples of `0x1000` (a memory page), so the file is mostly padding between them (and the debug and symbol tables). Each segment must begin on a page boundary, because permissions are set a page at a time. `strip` removes the symbol tables (`strip prog` took one test program from 9,000 to 8,504 bytes, `nm` then says `no symbols`, and the program still runs): the symbols were never needed for running, only for tools.
 
 > **Look it up.** `man 5 elf` ([elf(5)](https://man7.org/linux/man-pages/man5/elf.5.html)) describes the header, section headers, and program headers field by field; and `man strip` ([strip](https://sourceware.org/binutils/docs/binutils/strip.html)).
 

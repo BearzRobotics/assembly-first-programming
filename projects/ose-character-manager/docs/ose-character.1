@@ -19,7 +19,8 @@ ose-character \- manage a small party of tabletop role-playing characters
 is the running project of the book
 .IR "Assembly-First Programming" .
 It keeps a party of characters in memory and lets you show, edit, roll, add, remove, rest, hurt, total, save, and load them.
-Inside, the party is stored as columns (one array per field), so the whole-party commands read only the columns they need.
+Inside, the party is stored as columns (one array per field), so the whole-party commands read only the columns they need,
+and a hash table on the names (an index) lets a search by name go straight to the right character.
 It reads one command per line from standard input and writes its menu and results to standard output,
 so it can be used interactively or driven by a script:
 .PP
@@ -104,6 +105,9 @@ Danger: every character takes 1 damage. Hit points never go below 0.
 .TP
 .B t
 Party totals: how many characters there are, their total XP, and their total hit points out of the total maximum.
+.TP
+.B x
+Show the statistics of the name index (how many names it holds, how full it is, how many places the last search read) and check it against the party.
 .TP
 .B s
 Save the party to a file. You are asked for a file name.

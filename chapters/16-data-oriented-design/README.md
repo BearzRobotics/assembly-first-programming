@@ -63,6 +63,7 @@ Every record contributes 4 useful bytes, and the processor fetches about one lin
 
 [`dod.asm`](dod.asm) builds a million characters four ways (it fills every layout from the same pseudo-random numbers, outside the timed part) and then runs one job on one layout. `MODE 0` totals `xp` over an array of the real 52-byte records, with `character.xp` and `character_size` from `character.inc`:
 
+<!-- listing: dod.asm:135-139 -->
 ```gas
 .Lloop:
     add   eax, [rdi + character.xp]         # one 4-byte field out of every 52 bytes
@@ -94,6 +95,7 @@ structure of arrays (SoA), one array per field:
 
 The change in the code is small. The address of field *f* of character *i* was `aos + i*52 + offset_f`; now it is `column_f + i*size_f`. The loop for `MODE 2`:
 
+<!-- listing: dod.asm:151-155 -->
 ```gas
 .Lloop:
     add   eax, [rdi]                        # every byte fetched is a byte we use
@@ -133,6 +135,7 @@ A column of numbers is exactly what the processor's **vector** instructions want
 
 The sum of a column, four values at a time (`MODE 3`):
 
+<!-- listing: dod.asm:159-168 -->
 ```gas
     pxor  xmm1, xmm1                        # four running sums, one per 32-bit lane
 .Lloop:
@@ -144,8 +147,6 @@ The sum of a column, four values at a time (`MODE 3`):
     pshufd xmm0, xmm1, 0x0E                 # fold the four sums into one: lanes 2,3 onto 0,1 ...
     paddd xmm1, xmm0
     pshufd xmm0, xmm1, 0x01                 # ... then lane 1 onto lane 0
-    paddd xmm1, xmm0
-    movd  eax, xmm1
 ```
 
 `movdqu` loads 16 bytes from any address (the `u` is for *unaligned*), `paddd` adds four pairs of 32-bit numbers in one instruction (each lane wraps around on its own, with no carry between lanes), and the three folding instructions at the end add the four lane sums together: `pshufd` rearranges the lanes, with the pattern in its last operand. The loop runs a quarter as many times, and each time does the work of four.
@@ -158,6 +159,7 @@ A structure of arrays is what makes this possible. With 52-byte records the four
 
 The same idea works for a job with a decision in it. **Heal** every character: if `hp_cur < hp_max`, add one to `hp_cur`. With records (`MODE 4`) that is a compare and a branch per character. With columns, `MODE 6` does **eight** characters in five instructions and **no branch**:
 
+<!-- listing: dod.asm:210-219 -->
 ```gas
 .Lloop:
     movdqu xmm0, [rdi]                      # eight hp_cur values
@@ -179,7 +181,8 @@ The same idea works for a job with a decision in it. **Heal** every character: i
 | 5 | two columns, compare and branch | 26 ms |
 | 6 | two columns, eight at a time, no branch | 1 ms |
 
-(Every mode prints the same checksum, 23502052: the sum of everyone's `hp_cur` afterwards, checked against the Python model.) One millisecond is at the limit of what this clock call can resolve; read it as "roughly twenty-five times faster than mode 5", not as a precise ratio.
+<!-- expect: (./dod_4; ./dod_5; ./dod_6) | grep -c 'checksum 23502052' => 3 -->
+<!-- expect: ./dod_4 | head -1 => 23502052 -->(Every mode prints the same checksum, 23502052: the sum of everyone's `hp_cur` afterwards, checked against the Python model.) One millisecond is at the limit of what this clock call can resolve; read it as "roughly twenty-five times faster than mode 5", not as a precise ratio.
 
 Three conditions hide in this code, and a comment or a test should hold each one:
 
@@ -193,6 +196,7 @@ Chapter 15 (§15.4) taught you to keep an **index** to an element of a growable 
 
 [`columns.asm`](columns.asm) is a small command-line program (the same style as `ring.asm`) that keeps the OSE party this way:
 
+<!-- run: printf 'a 100 8 5 1\na 250 12 12 2\na 7 9 3 3\nx 0\np\nh\nt\n' | ./columns -->
 ```console
 $ printf 'a 100 8 5 1\na 250 12 12 2\na 7 9 3 3\nx 0\np\nh\nt\n' | ./columns
 added as index 0
@@ -207,17 +211,31 @@ total xp 257
 
 Adding appends one value to each column. **Removal** is interesting. Chapter 15's `vec_remove` slides every later element down one place: it costs O(*n*) and *all* the indexes after the hole change. If the order does not matter, there is a much cheaper way, **swap-remove**: copy the **last** element into the hole and shrink the count by one. It is O(1), and only one character changes index (the last one, which is now called *i*). It is exactly what the `x` command does, in every column:
 
+<!-- listing: columns.asm:97-119 -->
 ```gas
-remove_character:                   # edi = the index to remove
+remove_character:
     mov   eax, [rip + count]
     cmp   edi, eax
     jae   .Lremove_character_none
     dec   eax                       # eax = the index of the last character
     mov   [rip + count], eax
     lea   r8, [rip + xp_col]
-    mov   ecx, [r8 + rax*4]         # the last character's xp ...
-    mov   [r8 + rdi*4], ecx         # ... goes into the hole
-    ...                             # the same for hp_max, hp_cur, and level
+    mov   ecx, [r8 + rax*4]
+    mov   [r8 + rdi*4], ecx
+    lea   r8, [rip + hpmax_col]
+    movzx ecx, word ptr [r8 + rax*2]
+    mov   [r8 + rdi*2], cx
+    lea   r8, [rip + hpcur_col]
+    movzx ecx, word ptr [r8 + rax*2]
+    mov   [r8 + rdi*2], cx
+    lea   r8, [rip + level_col]
+    movzx ecx, byte ptr [r8 + rax]
+    mov   [r8 + rdi], cl
+    mov   eax, 1
+    ret
+.Lremove_character_none:
+    xor   eax, eax
+    ret
 ```
 
 This is the layout's price, and it is the real danger of columns: a character exists only because every column agrees. **Every operation that adds, removes, or moves a character must update every column.** Forget one and the characters scramble silently, because nothing in the program says "these four values belong together". The broken program of §16.11 does exactly that.
@@ -261,6 +279,7 @@ Two details are worth reading in the source. The heal kernel flips the top bit o
 
 **Behavior did not change.** This is checked, not assumed. The 25 session tests of Chapter 15 give the same output as before, except for the three new menu lines (I removed those lines from the new output and compared byte for byte), and the 8 random sessions against the Python model still pass. Then the stage adds three whole-party commands that use the columns:
 
+<!-- run: printf 't\nd\nd\nt\nh\nt\nq\n' | ../../projects/ose-character-manager/ch16-columns/character | sed -n 's/^> //p' -->
 ```console
 $ printf 't\nd\nd\nt\nh\nt\nq\n' | ./character | sed -n 's/^> //p'
 Party totals - characters: 4, XP: 0, HP: 27/27

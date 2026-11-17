@@ -58,6 +58,9 @@ read(0, "\n", 1)                        = 1
 
 File: [`readline.asm`](readline.asm) asks for a name with a 16-byte buffer:
 
+<!-- expect: printf 'Mira\n' | ./readline => Name: Hello, Mira! -->
+<!-- expect: printf 'Bartholomew the Magnificent\n' | ./readline => Name: Hello, Bartholomew the ! -->
+<!-- expect: printf 'Bartholomew the Magnificent\n' | ./readline => (your name was longer than 16 characters, so it was cut) -->
 ```console
 $ printf 'Mira\n' | ./readline
 Name: Hello, Mira!
@@ -91,16 +94,18 @@ Chapter 8 turned a number into text by dividing by 10. Going back is the reverse
 "407":  0 → 0×10+4 = 4 → 4×10+0 = 40 → 40×10+7 = 407
 ```
 
+<!-- listing: ../../projects/ose-character-manager/lib/io_functions.inc:194-203 -->
 ```gas
-.L_next:
+    mov   r8d, 0xFFFFFFFF           # the largest value we accept
+.Lparse_uint_next:
     movzx edx, byte ptr [rdi + rcx]
-    sub   edx, '0'              # digit value, or a huge number if the byte was below '0'
+    sub   edx, '0'                  # digit value, or a huge number if below '0'
     cmp   edx, 9
-    ja    .L_not_digit          # unsigned compare: rejects anything but '0'..'9'
+    ja    .Lparse_uint_not_digit    # unsigned compare catches < '0' and > '9'
     imul  rax, rax, 10
     add   rax, rdx
-    cmp   rax, r8               # r8 = 4294967295
-    ja    .L_too_big            # checked at every digit
+    cmp   rax, r8
+    ja    .Lparse_uint_too_big      # checked at every digit, so rax never overflows 64 bits
 ```
 
 The `sub`/`cmp`/`ja` pair is the one-compare range check from Chapter 7. Checking against the limit **after every digit**, not just at the end, matters: a 30-digit number would otherwise overflow the register silently and might wrap around to a small, valid-looking value. (That is exactly the bug in Chapter 3, with typed input as the cause.)
@@ -177,6 +182,7 @@ write_hex:
 
 Trace `0x1ED` by hand: the value starts at 0; `1` gives `0x1`; shifting left 4 gives `0x10` and `E` (14) gives `0x1E`; shifting again gives `0x1E0` and `D` (13) gives `0x1ED` = 493. Going back, `0x1ED AND 0xF` = 13 → `d`, `>> 4` leaves `0x1E`; `AND 0xF` = 14 → `e`, `>> 4` leaves `1`; `1` → `1`. The digits come out last first, so the buffer is filled from its end, exactly as in Chapter 8's `itoa`.
 
+<!-- run: printf '493\n0x1ED\n255\n0xff\n4294967296\n0xg1\n' | ./convert -->
 ```console
 $ make && printf '493\n0x1ED\n255\n0xff\n4294967296\n0xg1\n' | ./convert
 Number (decimal, or hex with 0x):   = 0x1ed
@@ -185,7 +191,10 @@ Number (decimal, or hex with 0x):   = 0xff
 Number (decimal, or hex with 0x):   = 255
 Number (decimal, or hex with 0x):   error: does not fit in 32 bits
 Number (decimal, or hex with 0x):   error: not a digit in that base
+Number (decimal, or hex with 0x): 
 ```
+
+The last prompt is the program asking again; the input has ended, so it stops there.
 
 I checked it against Python on 624 values (each of 312 numbers in both directions, including 0, 255, 65535, and 4294967295; upper- and lowercase input): no mismatches. `make test` repeats a short version.
 
@@ -236,6 +245,7 @@ So at `_start`, `[rsp]` is `argc` (this is the number `1` that Chapter 9's `x/2g
     call  write_z
 ```
 
+<!-- run: env -i A=1 B=2 C=3 ./args one "two words" three -->
 ```console
 $ env -i A=1 B=2 C=3 ./args one "two words" three
 argc = 4
@@ -260,6 +270,9 @@ File: [`projects/ose-character-manager/checkpoint-b/character.asm`](../../projec
 
 > **Simplified rule** (this book's own, not the OSE table): 3–8 → −1, 9–12 → 0, 13–18 → +1.
 
+<!-- expect: printf '1\nq\n' | ../../projects/ose-character-manager/checkpoint-b/character => STR 10  (mod  0) -->
+<!-- expect: printf '1\nq\n' | ../../projects/ose-character-manager/checkpoint-b/character => DEX  9  (mod  0) -->
+<!-- expect: printf '1\nq\n' | ../../projects/ose-character-manager/checkpoint-b/character => Name:  Brannoc Thistledown -->
 ```text
 1) Show character sheet
 2) Edit an ability score
@@ -284,6 +297,7 @@ Options 2 and 3 use the validated input functions. Editing a name shows **valida
 
 An interactive program can still be tested: feed it a script on standard input and compare its output with a saved, reviewed copy.
 
+<!-- run: make -s --no-print-directory -C ../../projects/ose-character-manager/checkpoint-b test -->
 ```console
 $ make test
 pass  tests/edit-name-length.in

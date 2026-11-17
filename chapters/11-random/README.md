@@ -78,22 +78,23 @@ Two warnings. First, not every CPU (and not every virtual machine) has `rdrand`;
 
 File: [`lib/random.inc`](../../projects/ose-character-manager/lib/random.inc). The generator is **xorshift64\***: a 64-bit state, three shift-and-exclusive-or steps, then a multiplication.
 
+<!-- listing: ../../projects/ose-character-manager/lib/random_functions.inc:68-83 -->
 ```gas
 rng_next32:
     mov   rax, [rip + rng_state]
     mov   rdx, rax
     shr   rdx, 12
-    xor   rax, rdx              # x ^= x >> 12
+    xor   rax, rdx
     mov   rdx, rax
     shl   rdx, 25
-    xor   rax, rdx              # x ^= x << 25
+    xor   rax, rdx
     mov   rdx, rax
     shr   rdx, 27
-    xor   rax, rdx              # x ^= x >> 27
-    mov   [rip + rng_state], rax # the new state
+    xor   rax, rdx
+    mov   [rip + rng_state], rax    # the new state
     mov   rdx, 0x2545F4914F6CDD1D
-    imul  rax, rdx              # scramble
-    shr   rax, 32               # the output: the high 32 bits
+    imul  rax, rdx
+    shr   rax, 32                   # the output is the HIGH 32 bits (they are the best mixed)
     ret
 ```
 
@@ -112,6 +113,7 @@ Now we need a number from 0 to 5 (a d6) from a random 32-bit value. The obvious 
 
 A byte has 256 values, and 256 = 6 × 42 + 4. Divide the values among six results: each gets 42, and four values are left over, which go to results 0, 1, 2, and 3. Those four results come up slightly more often. File: [`bias.asm`](bias.asm) counts it exactly. No randomness is needed: if each byte value is equally likely, these counts *are* the odds.
 
+<!-- run: ./bias -->
 ```console
 $ ./bias
 byte mod 6, over all 256 byte values:
@@ -124,25 +126,29 @@ byte mod 6, over all 256 byte values:
 byte mod 6, but only bytes below 252 (a multiple of 6) accepted:
   result 0: 42
   result 1: 42
-  ...all six results: 42
+  result 2: 42
+  result 3: 42
+  result 4: 42
+  result 5: 42
 ```
 
 Results 0–3 are 43/42 = 2.4% more likely than 4 and 5. That is **modulo bias**. For 32-bit values the effect is far smaller (2³² = 6 × 715,827,882 + 4, so four results get one extra value out of about 716 million, a relative bias of roughly 1 in 10⁹), but it is not zero, and it grows when `n` is large relative to the range: for `n` just over 2³¹, `mod` makes the lowest results *twice* as likely as the others.
 
 **The fix is rejection sampling.** Throw away the leftover values and draw again. Only the largest multiple of `n` that fits is used. This is the method of `rng_uniform`:
 
+<!-- listing: ../../projects/ose-character-manager/lib/random_functions.inc:95-105 -->
 ```gas
     mov   eax, ebx
-    neg   eax                   # 2^32 - n  (as an unsigned 32-bit number)
+    neg   eax                       # 2^32 - n  (as an unsigned 32-bit number)
     xor   edx, edx
-    div   ebx                   # edx = (2^32 - n) mod n = 2^32 mod n
-    mov   r12d, edx             # threshold: draws below it are rejected
+    div   ebx                       # edx = (2^32 - n) mod n = 2^32 mod n
+    mov   r12d, edx                 # r12 = threshold: draws below it are rejected
 .Lrng_uniform_again:
     call  rng_next32
     cmp   eax, r12d
-    jb    .Lrng_uniform_again   # too low: draw again
+    jb    .Lrng_uniform_again       # too low: draw again
     xor   edx, edx
-    div   ebx                   # edx = eax mod n
+    div   ebx                       # edx = eax mod n
 ```
 
 Rejecting draws below `2^32 mod n` leaves exactly a multiple of `n` values, so every result is equally likely. The expected number of draws is barely above 1 for small `n`. The technique is described in Lemire's paper ([Fast Random Integer Generation in an Interval](https://arxiv.org/abs/1805.10941)), whose abstract describes a method that "avoids integer divisions with high probability" and notes that popular language libraries include a ranged generator for this reason. Ours favors being easy to read over being fast.
@@ -162,16 +168,17 @@ Statistical tests of the *quality* of a generator are a field of their own; what
 
 `roll_dice(count, sides)` rolls `count` dice of `sides` sides and returns the sum, i.e. the "3d6" of tabletop games:
 
+<!-- listing: ../../projects/ose-character-manager/lib/random_functions.inc:124-132 -->
 ```gas
-.Lrng_uniform_next:
+.Lroll_dice_next:
     test  ebx, ebx
-    jz    .Lrng_uniform_done
-    mov   edi, r12d             # sides
-    call  rng_uniform           # 0 .. sides-1
-    inc   eax                   # 1 .. sides
+    jz    .Lroll_dice_done
+    mov   edi, r12d
+    call  rng_uniform               # 0 .. sides-1
+    inc   eax                       # 1 .. sides
     add   r13d, eax
     dec   ebx
-    jmp   .Lrng_uniform_next
+    jmp   .Lroll_dice_next
 ```
 
 Note `inc eax`: `rng_uniform` returns `0 … n−1`, and a die shows `1 … n`. That off-by-one is the same boundary error as in Chapters 6 and 7, so it is worth writing down.
@@ -180,6 +187,7 @@ Note `inc eax`: `rng_uniform` returns `0 … n−1`, and a die shows `1 … n`. 
 
 With three dice there are 6 × 6 × 6 = 216 equally likely outcomes. Only one gives a sum of 3 (1+1+1), three give 4, and so on, peaking at 27 outcomes for sums of 10 and 11. File: [`histogram.asm`](histogram.asm) rolls 21,600 times (216 × 100), so each sum is expected `ways × 100` times:
 
+<!-- run: ./histogram -->
 ```console
 $ ./histogram
 sum  observed  expected
@@ -222,7 +230,7 @@ At startup it calls `rng_seed_system`, so every run rolls differently; if the ke
 
 > **Rules note.** "Roll 3d6 in order" is the method this book uses as its simplified rule; the modifier table is also this book's own (3–8: −1, 9–12: 0, 13–18: +1). Consult the actual game rules before playing with them.
 
-With seed 12345 the six rolls are STR 11, INT 10, WIS 13, DEX 15, CON 11, CHA 11, and the Python model produces exactly those six numbers.
+<!-- expect: printf '5\n12345\n4\n1\nq\n' | ../../projects/ose-character-manager/checkpoint-c/character => STR 11 --><!-- expect: printf '5\n12345\n4\n1\nq\n' | ../../projects/ose-character-manager/checkpoint-c/character => INT 10 --><!-- expect: printf '5\n12345\n4\n1\nq\n' | ../../projects/ose-character-manager/checkpoint-c/character => WIS 13 --><!-- expect: printf '5\n12345\n4\n1\nq\n' | ../../projects/ose-character-manager/checkpoint-c/character => DEX 15 --><!-- expect: printf '5\n12345\n4\n1\nq\n' | ../../projects/ose-character-manager/checkpoint-c/character => CON 11 --><!-- expect: printf '5\n12345\n4\n1\nq\n' | ../../projects/ose-character-manager/checkpoint-c/character => CHA 11 -->With seed 12345 the six rolls are STR 11, INT 10, WIS 13, DEX 15, CON 11, CHA 11, and the Python model produces exactly those six numbers.
 
 ### Testing a random program
 

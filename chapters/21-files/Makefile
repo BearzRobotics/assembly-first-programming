@@ -20,5 +20,13 @@ clean:
 test: countfile copyfile
 	@python3 -I check_files.py
 	@echo "pass  (see check_files.py)"
+	@$(MAKE) --no-print-directory prose
 
 .PHONY: test
+
+# The prose tests: listings, outputs and numbers quoted in README.md are checked against the programs (tools/check_prose.py).
+prose: $(PROGS)
+	@$(MAKE) -s -C ../../projects/ose-character-manager/ch21-persistence
+	@python3 -I ../../tools/check_prose.py chapters/21-files
+
+.PHONY: prose

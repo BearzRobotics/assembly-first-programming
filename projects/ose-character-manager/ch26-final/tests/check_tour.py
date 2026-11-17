@@ -3,6 +3,8 @@
   * the party is seven columns (vecs); each column's storage is one page-sized block from the allocator (header of 16 bytes,
     so the pointer ends in 0x010), in an anonymous read-write mapping, away from the program's own sections and from the stack;
   * party: 4 characters, capacity 4 in every column (element sizes 4, 2, 2, 33, 1, 1, 6); adding a fifth doubles every capacity to 8;
+  * the name index (Chapter 17) is one more block from the allocator: 4 entries in 16 slots of 8 bytes at the start, still 16 after a
+    fifth character, doubling to 32 slots when the thirteenth entry would make it more than three quarters full;
   * the undo stack is empty (no storage at all) until something is removed, then holds 56-byte entries;
   * the call graph read from the source has the edges the chapter draws."""
 import os, subprocess, sys
@@ -32,6 +34,10 @@ check(len(set(pages)) == 7 and pages[-1] - pages[0] == 6,
       "...the seven columns are seven different pages; the kernel merged the seven neighbouring one-page mappings into one region", str(pages))
 stack = [r for r in rg if r[3] == "[stack]"][0]
 check(all(not (h[0] <= sym["_start"] < h[1]) and h != stack and d < 0x7ffe00000000 for h, d in homes), "...none of them in the program's sections or the stack")
+ix = vecs["index"]
+ixhome = [r for r in rg if r[0] <= ix[1] < r[1]][0]
+check(ix[2:] == (4, 16, 8) and ix[1] & 0xfff == 0x010 and ixhome[2] == "rw-p" and ixhome[3] == "" and (ix[1] - 16) // 4096 not in pages,
+      "the name index: 4 entries in 16 slots of 8 bytes, in its own page of the allocator (an eighth page, in an anonymous rw mapping)", str(ix))
 check(vecs["undo"][1] == 0 and vecs["undo"][2] == 0 and vecs["undo"][4] == 56, "the undo stack starts empty with no storage, entries of 56 bytes", str(vecs["undo"]))
 check(all(sym[s] < 0x10000000 for s in ("party", "undo", "choice")), "party, undo and choice are in the program's own .bss (low, fixed addresses)")
 text = [r for r in rg if r[0] <= sym["_start"] < r[1]][0]
@@ -39,7 +45,11 @@ check(text[2] == "r-xp", "the code is mapped read+execute, not writable", str(te
 
 maps, sym, vecs = memmap.snapshot(prog, ["7", "Pip"])
 check([vecs[c][2:4] for c in COLS] == [(5, 8)] * 7, "after adding a fifth character every column's capacity doubled to 8", str([vecs[c] for c in COLS]))
+check(vecs["index"][2:] == (5, 16, 8), "...and the name index has 5 entries in the same 16 slots", str(vecs["index"]))
+maps, sym, vecs = memmap.snapshot(prog, sum([["7", f"Adventurer {i}"] for i in range(1, 10)], []))
+check(vecs["index"][2:] == (13, 32, 8) and vecs["index"][1] != 0, "after the thirteenth character the name index has doubled to 32 slots (13 entries is more than three quarters of 16)", str(vecs["index"]))
 maps, sym, vecs = memmap.snapshot(prog, ["r", "Pip Underbough"])
+check(vecs["index"][2] == 3, "...and 3 entries in the name index")
 check(all(vecs[c][2] == 3 for c in COLS) and vecs["undo"][2:] == (1, 4, 56) and vecs["undo"][1] != 0, "after removing one: every column has 3, the undo stack 1 entry (storage appeared)", str(vecs))
 
 funcs, calls, order = callgraph.parse()

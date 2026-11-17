@@ -29,6 +29,13 @@ show: greeter
 	@echo; echo "=== readelf -l -W greeter (segments: what the kernel loads)"; readelf -l -W greeter | sed -n '/Program Headers/,/Section to Segment/p'
 
 clean:
-	rm -f greeter entry *.o
+	rm -f greeter entry *.o /tmp/x24
 
 .PHONY: all rel show entry clean
+
+# The prose tests: outputs and numbers quoted in README.md are checked against the tools (tools/check_prose.py).
+prose:
+	@$(MAKE) -s -C ../../projects/ose-character-manager/ch24-linked
+	@python3 -I ../../tools/check_prose.py chapters/24-linking
+
+.PHONY: prose

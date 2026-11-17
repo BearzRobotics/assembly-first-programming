@@ -14,7 +14,7 @@ $ make
 $ ./character            # or: ./character party.ini     ./character --help
 ```
 
-`make test` runs that stage's tests (some also need `python3`, `strace`, and `lldb`). The finished program is in `ch26-final/`; it builds `character` (the program), `character_debug` (the same program with invariant checks), and two test-only builds, each with a deliberately planted bug that a check must catch: `character_corrupt` (a bad level) and `character_leak` (a forgotten free). `make test` there also runs the **audit** (below).
+`make test` runs that stage's tests (some also need `python3`, `strace`, and `lldb`). The finished program is in `ch26-final/`; it builds `character` (the program), `character_debug` (the same program with invariant checks), and four test-only builds, each with a deliberately planted bug that a check must catch: `character_corrupt` (a bad level), `character_columnbug` (a column that loses an element), `character_indexbug` (an index that misses a removal), and `character_leak` (a forgotten free). `make test` there also runs the **audit** (below).
 
 The user manual is a manual page. Read it without installing anything:
 
@@ -35,16 +35,16 @@ $ man -l docs/ose-character.1
 | `ch14-heap` | 14 | the party on the heap (it can grow) |
 | `ch15-collection` | 15 | the party as a growable array (`vec`), a current character, removal by name, undo |
 | `ch16-columns` | 16 | the party stored as **columns** (a structure of arrays) instead of an array of records; whole-party commands `h` (rest), `d` (damage), `t` (totals) that read only the columns they need |
-| `ch17-hashindex` | 17 | A hash index on the party's names (`lib/hash.inc`, `index.inc`): `6` and `r` look names up through it; add, remove, undo, and rename keep it true; new command `x` prints and checks it. 32 session tests, the fuzz tests, a differential fuzz test against `ch16-columns`, and a control. The finished program (`ch26-final`) does not use it. |
+| `ch17-hashindex` | 17 | A hash index on the party's names (`lib/hash.inc`, `index.inc`): `6` and `r` look names up through it; add, remove, undo, and rename keep it true; new command `x` prints and checks it. 32 session tests, the fuzz tests, a differential fuzz test against `ch16-columns`, and a control. The finished program (`ch26-final`) adopts it, and a load rebuilds it. |
 | `ch18-initiative` | 18 | The Chapter 16 program plus `i` (initiative: a turn order from a priority queue, ties by party number) and `n` (names in alphabetical order from a binary search tree whose comparator reads the name column). A side branch: the later stages are unchanged. 27 of ch16's session tests (new menu lines removed), 7 new sessions, 8 random sessions against a model with its own copy of the random-number generator, 2 controls, `party_test` |
-| `ch19-pools` | 19 | The removed characters live in a pool (generational handles); listings are built in a scratch arena; commands g and k. A branch off ch16-columns: same behavior, 32 session tests (27 are Chapter 16's, unchanged apart from two menu lines), 16 random sessions, a stale-handle control build. |
+| `ch19-pools` | 19 | The removed characters live in a pool (generational handles); listings are built in a scratch arena; commands g and k. A branch off ch16-columns: same behavior, 32 session tests (27 are Chapter 16's, unchanged apart from two menu lines), 16 random sessions, a stale-handle control build, and an out-of-memory sweep (`ulimit -v`) that checks the program refuses and carries on. |
 | `ch20-sorted-views` | 20 | from `ch16-columns`: **`o`** orders the party by name, level, xp, or hit points as an argsort over one column (the data does not move); **`m`** / **`M`** mark and list characters with a **bitset** that follows add, remove, and undo. A branch: the later stages do not build on it |
 | `ch21-persistence` | 21 | save and load, in a documented text format |
 | `ch22-invariants` | 22 | a debug build that checks the party's invariants |
 | `ch24-linked` | 24 | the Chapter 12 program built from separate object files and linked |
-| `ch26-final` | 26 | the finished program: command line (`FILE`, `--help`, `--version`), checked output, one current header, an audit, and the Chapter 16 columns |
+| `ch26-final` | 26 | the finished program: command line (`FILE`, `--help`, `--version`), checked output, one current header, an audit, the Chapter 16 columns, and the Chapter 17 name index (`x`; a load builds the new party's index beside the old one and swaps both) |
 
-The stages from Chapter 21 to Chapter 24 keep the record-based party of Chapter 15, so that each chapter changes one thing; the finished program takes the Chapter 16 layout (a **hybrid**: columns in memory, whole records at the edges, where a save file is read and written). The end-of-book challenge in Chapter 26 asks you to take it all the way, and `example-dod/` is one solution.
+The stages from Chapter 21 to Chapter 24 keep the record-based party of Chapter 15, so that each chapter changes one thing; the finished program takes the Chapter 16 layout (a **hybrid**: columns in memory, whole records at the edges, where a save file is read and written). The end-of-book challenge in Chapter 26 asks you to take it all the way, and `example-dod/` is one solution. (The finished program also keeps the hash index of Chapter 17. The stages of Chapters 18 to 20 stay side branches of `ch16-columns`, and `example-dod/` has no index: it answers the Chapter 16 question, not the Chapter 17 one.)
 
 ## How it is built
 

@@ -26,4 +26,10 @@ growth_doubling.o: growth.asm $(LIB)/io.inc $(LIB)/heap.inc $(LIB)/heap_function
 clean:
 	rm -f $(PROGS) $(PROGS:%=%.o)
 
-.PHONY: all clean
+.PHONY: all clean prose
+
+# The prose is tested: listings, outputs and quoted numbers in README.md must be what the code does.
+STAGE := ../../projects/ose-character-manager/ch14-heap
+prose: all
+	@$(MAKE) -s -C $(STAGE) >/dev/null
+	@python3 -I ../../tools/check_prose.py chapters/14-dynamic-memory; rc=$$?; $(MAKE) -s -C $(STAGE) clean; exit $$rc

@@ -25,7 +25,7 @@ stride_%.o: stride.asm $(LIB)/io.inc
 clean:
 	rm -f $(PROGS) $(PROGS:%=%.o)
 
-.PHONY: all clean test bench
+.PHONY: all clean prose test bench
 
 # Tests: every layout and every kernel must give the checksum of an independent Python model (small sizes, so it is quick).
 test: columns
@@ -37,7 +37,14 @@ test: columns
 	  diff -u /tmp/fuzz_columns.py.out /tmp/fuzz_columns.asm || exit 1; \
 	done; echo "pass  8 random sessions of 1500 commands: assembly equals the Python model"
 	python3 -I check_dod.py
+	@$(MAKE) --no-print-directory prose
 
 # Timings: best of five runs of each program, as a table.
 bench: all
 	python3 -I check_dod.py --bench
+
+# The prose is tested: listings, outputs and quoted numbers in README.md must be what the code does.
+STAGE := ../../projects/ose-character-manager/ch16-columns
+prose: all
+	@$(MAKE) -s -C $(STAGE) >/dev/null
+	@python3 -I ../../tools/check_prose.py chapters/16-data-oriented-design; rc=$$?; $(MAKE) -s -C $(STAGE) clean; exit $$rc

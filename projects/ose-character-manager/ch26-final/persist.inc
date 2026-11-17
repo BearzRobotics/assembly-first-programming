@@ -847,6 +847,15 @@ load_path:
     call  vec_free
     test  ebx, ebx
     jz    .Lload_path_nomem
+    mov   rdi, offset index_new     # the index of the new party, built beside the old one (Chapter 17)
+    lea   rsi, [rip + ps_new]
+    call  index_build
+    test  eax, eax
+    jnz   .Lload_path_replace
+    lea   rdi, [rip + ps_new]       # no memory for the index: give the new columns back; party and index are unchanged
+    call  party_free
+    jmp   .Lload_path_nomem
+.Lload_path_replace:
     mov   rdi, offset party         # and only now replace the party
     call  party_free
     lea   rsi, [rip + ps_new]
@@ -854,6 +863,7 @@ load_path:
     mov   ecx, party_size
     cld
     rep movsb                       # the new party's descriptors become the party
+    call  index_swap_in             # ... and its index becomes the index
     mov   rdi, offset undo          # old undo entries mention positions in the OLD party: forget them
     call  vec_free
     mov   rdi, offset undo

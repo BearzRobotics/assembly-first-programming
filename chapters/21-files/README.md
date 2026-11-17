@@ -71,6 +71,9 @@ File: [`countfile.asm`](countfile.asm). It opens the file named on the command l
 
 Three outcomes are possible, and the code handles each: a **negative** result is an error; **zero** means the end of the file (not an error: you have read it all); a **positive** result is the number of bytes now in the buffer, **which may be less than `BUFSZ`**. The buffer is only 16 bytes on purpose, so even a short file needs several reads.
 
+<!-- expect: printf 'one\ntwo\nthree\n' | ./countfile /dev/stdin => 14 bytes, 3 lines -->
+<!-- expect: printf 'one\ntwo\nthree\n' | strace -e trace=read ./countfile /dev/stdin 2>&1 => read(3, "one\ntwo\nthree\n", 16)        = 14 -->
+<!-- expect: printf 'one\ntwo\nthree\n' | strace -e trace=read ./countfile /dev/stdin 2>&1 => read(3, "", 16)                         = 0 -->
 ```console
 $ printf 'one\ntwo\nthree\n' > c.txt
 $ ./countfile c.txt
@@ -84,6 +87,7 @@ read(3, "", 16)                         = 0
 
 **`read` may return less than you asked for even when more is coming.** The manual says so in plain words: "It is not an error if this number is smaller than the number of bytes requested; this may happen for example because fewer bytes are actually available right now (maybe because we were close to end-of-file, or because we are reading from a pipe, or from a terminal), or because `read()` was interrupted by a signal" (`man 2 read`). A pipe makes it visible. This sends three bytes, waits, then sends four more:
 
+<!-- expect: printf 'abcdef\n' | ./countfile /dev/stdin => 7 bytes, 1 lines -->
 ```console
 $ (printf 'abc'; sleep 0.3; printf 'def\n') | strace -e trace=read ./countfile /dev/stdin
 7 bytes, 1 lines
@@ -144,6 +148,7 @@ write_all:
 
 **`close` can fail, and then the data may be lost.** On some file systems a write error is only reported when the file is closed, so `copyfile` closes the destination first and checks the result (`test rax, rax / js`). Ignoring a failed `close` is the file-I/O version of ignoring a failed `read`.
 
+<!-- expect: head -c 10000 /dev/urandom > /tmp/p21a.bin && ./copyfile /tmp/p21a.bin /tmp/p21b.bin && cmp /tmp/p21a.bin /tmp/p21b.bin && echo identical; rm -f /tmp/p21a.bin /tmp/p21b.bin => identical -->
 ```console
 $ head -c 10000 /dev/urandom > a.bin
 $ ./copyfile a.bin b.bin && cmp a.bin b.bin && echo identical
@@ -156,6 +161,11 @@ identical
 
 Every call in this chapter can fail, and each of these is a failure I made `copyfile` produce:
 
+<!-- expect: ./copyfile /nonexistent out 2>&1 => copyfile: cannot open /nonexistent: No such file or directory -->
+<!-- expect: ./copyfile countfile.asm /nonexistent/dir/x 2>&1 => copyfile: cannot create /nonexistent/dir/x: No such file or directory -->
+<!-- expect: ./copyfile countfile.asm /dev/full 2>&1 => copyfile: cannot write /dev/full: No space left on device -->
+<!-- expect: ./copyfile countfile.asm /proc/version 2>&1 => copyfile: cannot create /proc/version: Permission denied -->
+<!-- expect: ./copyfile 2>&1 => usage: copyfile SOURCE DESTINATION -->
 ```console
 $ ./copyfile /nonexistent out
 copyfile: cannot open /nonexistent: No such file or directory
@@ -247,12 +257,15 @@ The recipe (it is `file_save` in the library) is: **write a new file next to the
 
 `rename` is the key. `man 2 rename`: "If newpath already exists, it will be atomically replaced, so that there is no point at which another process attempting to access newpath will find it missing." In one step the name `party.ini` stops meaning the old contents and starts meaning the new ones. If anything fails before step 4, `party.ini` is exactly as it was; if it succeeds, it is the complete new file. There is no moment when it is half of each. `strace` shows the sequence the program really makes:
 
+<!-- expect: rm -f /tmp/p.ini /tmp/p.ini.tmp /tmp/p21.st; printf 's\n/tmp/p.ini\nq\n' | strace -e trace=open,fsync,rename -o /tmp/p21.st ../../projects/ose-character-manager/ch21-persistence/character > /dev/null; grep -E 'p.ini|fsync|rename' /tmp/p21.st; rm -f /tmp/p.ini /tmp/p21.st => open("/tmp/p.ini.tmp", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3 -->
+<!-- expect: rm -f /tmp/p.ini /tmp/p.ini.tmp /tmp/p21.st; printf 's\n/tmp/p.ini\nq\n' | strace -e trace=open,fsync,rename -o /tmp/p21.st ../../projects/ose-character-manager/ch21-persistence/character > /dev/null; grep -E 'p.ini|fsync|rename' /tmp/p21.st; rm -f /tmp/p.ini /tmp/p21.st => fsync(3)                                = 0 -->
+<!-- expect: rm -f /tmp/p.ini /tmp/p.ini.tmp /tmp/p21.st; printf 's\n/tmp/p.ini\nq\n' | strace -e trace=open,fsync,rename -o /tmp/p21.st ../../projects/ose-character-manager/ch21-persistence/character > /dev/null; grep -E 'p.ini|fsync|rename' /tmp/p21.st; rm -f /tmp/p.ini /tmp/p21.st => rename("/tmp/p.ini.tmp", "/tmp/p.ini")  = 0 -->
 ```console
-$ printf 's\n/tmp/p.ini\nq\n' | strace -f -e trace=openat,fsync,close,rename -o st.txt ./character
+$ printf 's\n/tmp/p.ini\nq\n' | strace -e trace=open,fsync,rename -o st.txt ./character
 $ grep -E 'p.ini|fsync|rename' st.txt
-openat(AT_FDCWD, "/tmp/p.ini.tmp", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3
+open("/tmp/p.ini.tmp", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3
 fsync(3)                                = 0
-rename("/tmp/p.ini.tmp", "/tmp/p.ini") = 0
+rename("/tmp/p.ini.tmp", "/tmp/p.ini")  = 0
 ```
 
 (The tests check this order automatically, with `strace`.) If the write or the `fsync` fails, `file_save` removes the half-written `.tmp` file with `unlink` and passes the error up; the tests confirm that a failed save leaves an existing file byte-for-byte unchanged (the directory was made read-only so the temporary file could not be created) and that no `.tmp` file is left behind.
@@ -310,6 +323,9 @@ Two new menu choices:
 - **s) Save the party to a file.** Asks for a file name (1 to 200 printable characters; a bad name or end of input is refused with a message), serializes the party into a byte `vec`, and calls `file_save`. It reports "Saved N characters to FILE." or why it could not.
 - **l) Load a party from a file.** Asks for a file name, reads and checks the whole file as in §21.8, and reports "Loaded N characters from FILE." or why not.
 
+<!-- expect: cd /tmp && printf 's\nparty.ini\nr\nPip Underbough\nl\nparty.ini\n8\nq\n' | $OLDPWD/../../projects/ose-character-manager/ch21-persistence/character 2>&1; rm -f /tmp/party.ini => Saved 4 characters to party.ini. -->
+<!-- expect: cd /tmp && printf 's\nparty.ini\nr\nPip Underbough\nl\nparty.ini\n8\nq\n' | $OLDPWD/../../projects/ose-character-manager/ch21-persistence/character 2>&1; rm -f /tmp/party.ini => Removed Pip Underbough. The party now has 3 characters. -->
+<!-- expect: cd /tmp && printf 's\nparty.ini\nr\nPip Underbough\nl\nparty.ini\n8\nq\n' | $OLDPWD/../../projects/ose-character-manager/ch21-persistence/character 2>&1; rm -f /tmp/party.ini => Loaded 4 characters from party.ini. -->
 ```console
 $ printf 's\nparty.ini\nr\nPip Underbough\nl\nparty.ini\n8\nq\n' | ./character
 ...
@@ -322,7 +338,10 @@ File name to load from: Loaded 4 characters from party.ini.
 4. Zenobar the Grey (level 3)
 ```
 
-Pip was removed after the save, and loading the saved file brought the party back. All of Chapter 15's behavior is unchanged (the 25 old input/output tests pass with only the two new menu lines different), and the new tests are, in the order the Makefile runs them:
+<!-- expect: ls ../../projects/ose-character-manager/ch15-collection/tests/*.in | wc -l => 25 -->
+<!-- expect: ls ../../projects/ose-character-manager/ch21-persistence/tests/*.in | wc -l => 27 -->
+<!-- expect: cd ../../projects/ose-character-manager/ch21-persistence && python3 -I tests/check_load.py 2>&1 | head -1 => 37 -->
+Pip was removed after the save, and loading the saved file brought the party back. All of Chapter 15's behavior is unchanged (the 25 old input/output tests pass with only the two new menu lines different, and with the two new session tests the directory holds 27), and the new tests are, in the order the Makefile runs them:
 
 - **A bad-file corpus.** 37 deliberately wrong files, one for each way the specification can be violated (a missing `format=1`, CRLF line ends, a duplicate key, a level of 15, a 33-character name, a lower-case class, a missing key in the second character, `current` beyond the party, and so on). Each must be rejected with the right line number and message, *and* the party listed afterwards must still be the starting party. Four unusual but **valid** files must load: keys in another order with comments and blank lines, an empty party, a file with no `current` line, and a file with no newline at the end. A missing file, a directory, and a file over 1 MiB must be reported.
 - **A round-trip fuzz test.** For six seeds, 100 random parties each (0 to 20 characters, names of random printable characters including `=`, `#`, `[`, and spaces at the edges, and every field at its extremes): Python writes the party in the canonical format, the program loads it and lists it, and then **saves it again**. The listing must match Python's expectation, and the file the program writes must be **byte for byte identical** to the one Python wrote. 600 parties pass. That test is why I trust the table-driven writer and reader agree.

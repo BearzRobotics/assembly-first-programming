@@ -5,7 +5,9 @@ reads /proc/PID/maps (the memory map) and /proc/PID/mem (the memory itself) and 
   * every memory region: address, size, permissions, and what is in it,
   * the party and the undo stack: the `vec` descriptors at the program's own symbols `party` (seven of them in a row, one per
     column: xp, hp_max, hp_cur, name, class, level, scores) and `undo` (found with nm), and which region each vec's storage
-    pointer points into.
+    pointer points into;
+  * the name index (Chapter 17), the hash table at the symbol `index`: shown in the same table as a pseudo-vec whose `length` is the
+    number of entries, `capacity` the number of slots, and `element size` 8 (one slot: hash and row).
 Usage:  python3 -I tour/memmap.py ./character          python3 -I tour/memmap.py ./character 7 Pip 8"""
 import os, re, struct, subprocess, sys, time
 
@@ -43,6 +45,8 @@ def snapshot(prog, lines):
         vecs["party." + col] = (addr, data, length, cap, elem)
     data, length, cap, elem = struct.unpack("<QIII", read(sym["undo"], 20))
     vecs["undo"] = (sym["undo"], data, length, cap, elem)
+    slots, mask, count = struct.unpack("<QII", read(sym["index"], 16))      # the hash table (lib/hash_functions.inc: slots, mask, count)
+    vecs["index"] = (sym["index"], slots, count, (mask + 1) if slots else 0, 8)
     result = (maps, sym, vecs)
     p.kill(); p.wait()
     return result

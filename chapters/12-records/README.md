@@ -93,19 +93,19 @@ GCC 15.2 and Clang 21.1 both report offsets `a@0 b@4 c@8 d@12`, size 16 for the 
 
 Counting offsets by hand is exactly the job a human should not do. Each field gets a constant whose value is its offset, written as *the previous field's offset plus the previous field's size*; the assembler computes every number. (NASM has a `struc` directive that does this bookkeeping; `llvm-mc` does not, but a chain of `.equ` lines is short and shows the arithmetic.) Where a 4-byte field must start at a multiple of 4, we round up with `(x + 3) & ~3`:
 
+<!-- listing: layout.asm:10-15 -->
 ```gas
 # layout of careless: each field is a constant holding its byte offset
 .equ careless.a, 0
-        # size rounded up to a multiple of 4 # skip to the next multiple of 4
-.equ careless.b, ((careless.a + 1) + 3) & ~3
+.equ careless.b, ((careless.a + 1) + 3) & ~3   # rounded up to a multiple of 4: a 4-byte field must start at a multiple of 4: skip to the next one
 .equ careless.c, careless.b + 4
-        # size rounded up to a multiple of 4
-.equ careless.d, ((careless.c + 1) + 3) & ~3
+.equ careless.d, ((careless.c + 1) + 3) & ~3   # rounded up to a multiple of 4
 .equ careless_size, careless.d + 4  # defines careless_size
 ```
 
 `.equ` allocates nothing. It only defines **names for numbers**: `careless.a` is 0, `careless.b` is 4, `careless.c` is 8, `careless.d` is 12, and `careless_size` is 16. The expression `(x + 3) & ~3` clears the low two bits after adding 3, which rounds `x` up to the next multiple of 4 (`~3` is every bit set except the lowest two; Chapter 3's bit operations). File: [`layout.asm`](layout.asm) prints what the assembler computed:
 
+<!-- run: ./layout -->
 ```console
 $ make && ./layout
 careless
@@ -156,18 +156,18 @@ hero:
 
 The OSE character manager's record is defined in [`projects/ose-character-manager/lib/character.inc`](../../projects/ose-character-manager/lib/character.inc):
 
+<!-- listing: ../../projects/ose-character-manager/lib/character.inc:26-35 -->
 ```gas
 # layout of character: each field is a constant holding its byte offset
-.equ character.xp, 0                # experience points
-.equ character.hp_max, character.xp + 4 # hit points, maximum
-.equ character.hp_cur, character.hp_max + 2 # hit points, current
-.equ character.name_len, character.hp_cur + 2 # length-prefixed name: the length byte ...
-.equ character.name, character.name_len + 1 # ... immediately followed by up to 32 characters
-.equ character.class_id, character.name + NAME_MAX # index into a table of class names
+.equ character.xp, 0
+.equ character.hp_max, character.xp + 4
+.equ character.hp_cur, character.hp_max + 2
+.equ character.name_len, character.hp_cur + 2
+.equ character.name, character.name_len + 1
+.equ character.class_id, character.name + NAME_MAX
 .equ character.level, character.class_id + 1
-.equ character.scores, character.level + 1 # STR INT WIS DEX CON CHA
-               # size rounded up to a multiple of 4
-.equ character_size, ((character.scores + ABILITY_COUNT) + 3) & ~3
+.equ character.scores, character.level + 1
+.equ character_size, ((character.scores + ABILITY_COUNT) + 3) & ~3   # rounded up to a multiple of 4
 ```
 
 Here is its layout, 16 bytes per row. (`len` is `name_len`, `cls` is `class_id`, `lvl` is `level`; the dotted cells are padding.)
@@ -354,6 +354,8 @@ This is a **refactor**: restructure the code without changing what it does. The 
 
 With the data in a record, a new feature is cheap. The record already holds `hp_max`, `hp_cur`, and `xp`, so the sheet now shows them:
 
+<!-- expect: printf '1\nq\n' | ../../projects/ose-character-manager/ch12-records/character => HP: 8/8   XP: 0 -->
+<!-- expect: printf '1\nq\n' | ../../projects/ose-character-manager/ch12-records/character => WIS 14  (mod +1) -->
 ```console
 $ printf '1\nq\n' | ./character
 ...
@@ -370,7 +372,7 @@ CON 15  (mod +1)
 CHA 11  (mod  0)
 ```
 
-That was the *only* change to the output. I regenerated the expected output of the tests and compared old to new: the entire difference was one added line, `HP: 8/8   XP: 0`, once per sheet in each of the 12 tests, with nothing removed. (Reviewing that kind of diff, instead of accepting new expected output blindly, is the point of having tests.)
+That was the *only* change to the output. I regenerated the expected output of the tests and compared old to new: the entire difference was one added line, `HP: 8/8   XP: 0`, once per sheet in <!-- expect: ls ../../projects/ose-character-manager/ch12-records/tests/*.in | wc -l => 12 -->each of the 12 tests, with nothing removed. (Reviewing that kind of diff, instead of accepting new expected output blindly, is the point of having tests.)
 
 ## 12.8 Guided exercises
 

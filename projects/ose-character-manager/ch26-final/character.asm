@@ -25,6 +25,7 @@
 .include "party.inc"                # Chapter 16: the party as columns
 .include "file.inc"                 # Chapter 21: open, write_all, file_load, file_save (and errno_name)
 .include "cli.inc"                  # Chapter 26: options, usage, die, output_failed
+.include "index.inc"                # Chapter 17: a hash index on the names (find by name asks it)
 
 
 .data
@@ -40,7 +41,7 @@ defstr nl, "\n"
 defstr space, " "
 defstr mid, "  (mod "
 defstr close, ")\n"
-defstr menu, "\n1) Show character sheet\n2) Edit an ability score\n3) Edit the name\n4) Roll new ability scores (3d6, in order)\n5) Set the random seed (repeatable rolls)\n6) Find a character by name\n7) Add a character\n8) List the party\n9) Choose the current character\nr) Remove a character by name\nu) Undo the last removal\nh) Rest: everyone heals 1 hit point\nd) Danger: everyone takes 1 damage\nt) Party totals\ns) Save the party to a file\nl) Load a party from a file\nq) Quit\n> "
+defstr menu, "\n1) Show character sheet\n2) Edit an ability score\n3) Edit the name\n4) Roll new ability scores (3d6, in order)\n5) Set the random seed (repeatable rolls)\n6) Find a character by name\n7) Add a character\n8) List the party\n9) Choose the current character\nr) Remove a character by name\nu) Undo the last removal\nh) Rest: everyone heals 1 hit point\nd) Danger: everyone takes 1 damage\nt) Party totals\ns) Save the party to a file\nl) Load a party from a file\nx) Name index statistics\nq) Quit\n> "
 defstr unknown, "Unknown choice.\n"
 defstr bye, "Goodbye.\n"
 defstr updated, "Updated.\n"
@@ -411,13 +412,13 @@ find_character:
     test  rax, rax
     jz    .Lfind_character_none     # empty
     mov   rbx, rax
-    mov   rdi, offset party
-    lea   rsi, [rsp]
-    mov   edx, ebx
-    call  party_find_name           # searches the name column only
-    mov   r12d, edx                 # how many characters were examined
+    lea   rdi, [rsp]
+    mov   esi, ebx
+    call  index_find                # asks the hash index: the lowest row with that name, or -1
+    mov   r12d, [rip + party + vec.len] # "looked at": a miss looked at every character, as the linear search of Chapter 16 did ...
     cmp   rax, -1
     je    .Lfind_character_not_found
+    lea   r12d, [rax + 1]           # ... and a hit at row i looked at i + 1 (the index really read far fewer: see x)
     mov   rdi, offset party
     mov   esi, eax
     lea   rdx, [rip + cur_rec]
@@ -467,11 +468,17 @@ add_character:
     test  eax, eax
     jz    .Ladd_character_out       # input ended: edit_name already said so
     mov   r12d, [rip + party + vec.cap] # remember the capacity, to notice if the push grows it
+    call  index_reserve             # room in the index first, so that nothing can fail after the party has changed
+    test  eax, eax
+    jz    .Ladd_character_oom
     mov   rdi, offset party
     lea   rsi, [rsp]
     call  party_push                # commit: scatter the finished record into the columns
     test  eax, eax
     jz    .Ladd_character_oom
+    mov   esi, [rip + party + vec.len]
+    dec   esi                       # the new character's row
+    call  index_add_row             # ... and its entry in the index
     mov   eax, [rip + party + vec.cap]
     cmp   eax, r12d
     je    .Ladd_character_added
@@ -608,10 +615,9 @@ remove_character:
     test  rax, rax
     jz    .Lremove_character_none
     mov   rbx, rax
-    mov   rdi, offset party
-    lea   rsi, [rsp]
-    mov   edx, ebx
-    call  party_find_name
+    lea   rdi, [rsp]
+    mov   esi, ebx
+    call  index_find
     cmp   rax, -1
     je    .Lremove_character_none
     mov   r12d, eax                 # the index of the character to remove
@@ -628,6 +634,8 @@ remove_character:
     say   removed_a
     lea   rdi, [rsp + 32 + character.name_len]
     call  write_p
+    mov   esi, r12d
+    call  index_drop_row            # the index: this row's entry goes, and every later row moves down one
     mov   rdi, offset party
     mov   esi, r12d
     call  party_remove              # later characters slide down one place, in every column
@@ -684,12 +692,17 @@ undo_remove:
     jbe   .Lundo_remove_place
     mov   ebx, [rip + party + vec.len] # the party shrank since: put it at the end instead
 .Lundo_remove_place:
+    call  index_reserve             # room in the index first
+    test  eax, eax
+    jz    .Lundo_remove_oom
     mov   rdi, offset party
     mov   esi, ebx
     lea   rdx, [rsp]
     call  party_insert              # scatters the record (the first 52 bytes of the entry) into the columns
     test  eax, eax
     jz    .Lundo_remove_oom
+    mov   esi, ebx
+    call  index_open_row            # the index: later rows moved up one place, and the restored character is entered
     mov   [rip + current], ebx
     say   restored_a
     lea   rdi, [rsp + character.name_len]
@@ -790,6 +803,7 @@ _start:
     mov   r15, rax                  # r15 = the FILE to load, or 0 (callee-saved: it survives everything below)
     mov   rdi, offset party
     call  party_init
+    call  index_init
     mov   rdi, offset undo
     mov   esi, offset UNDO_SIZE
     call  vec_init
@@ -801,6 +815,8 @@ _start:
     call  party_push
     test  eax, eax
     jz    .L_start_startup_failed
+    mov   esi, ebx
+    call  index_add_row
     inc   ebx
     cmp   ebx, offset PARTY_START
     jb    .L_start_seed_party
@@ -877,6 +893,8 @@ _start:
     je    .L_start_save
     cmp   bl, 'l'
     je    .L_start_load
+    cmp   bl, 'x'
+    je    .L_start_index
     cmp   bl, 'q'
     je    .L_start_quit
     cmp   bl, 'Q'
@@ -913,9 +931,23 @@ _start:
     call  load_current
     test  rax, rax
     jz    .L_start_party_empty
-    mov   rdi, rax
+    mov   r12, rax                  # the working record
+    lea   rdi, [r12 + character.name]
+    movzx esi, byte ptr [r12 + character.name_len]
+    call  hash_fnv1a_fold
+    mov   r13d, eax                 # the hash of the OLD name
+    mov   rdi, r12
     call  edit_name
+    mov   r14d, eax                 # 1 if the name was changed
     call  store_current             # scatter the changed working record back into the columns
+    test  r14d, r14d
+    jz    .L_start_main_loop
+    mov   rdi, offset index         # the name changed: its entry in the index must change too
+    mov   esi, r13d
+    mov   edx, [rip + current]
+    call  hmap_remove
+    mov   esi, [rip + current]
+    call  index_add_row             # (the entry just removed made room, so this cannot run out of memory)
     jmp   .L_start_main_loop
 .L_start_roll:
     call  load_current
@@ -961,12 +993,17 @@ _start:
 .L_start_load:
     call  load_party
     jmp   .L_start_main_loop
+.L_start_index:
+    call  index_stats
+    jmp   .L_start_main_loop
 .L_start_party_empty:
     say   empty_party
     jmp   .L_start_main_loop
 .L_start_quit:
     mov   rdi, offset party         # give the storage back (the system would anyway at exit; tidy habits matter)
     call  party_free
+    mov   rdi, offset index
+    call  hmap_free
     mov   rdi, offset undo
     call  vec_free
     say   bye

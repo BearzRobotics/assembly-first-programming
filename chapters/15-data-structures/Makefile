@@ -43,5 +43,12 @@ test: vec_test brackets ring lists
 	timeout 20 ./lists < /tmp/fuzz_lists.in > /tmp/fuzz_lists.asm
 	python3 -I model_lists.py < /tmp/fuzz_lists.in > /tmp/fuzz_lists.py.out
 	diff -u /tmp/fuzz_lists.py.out /tmp/fuzz_lists.asm && echo "pass  6000 random commands: assembly equals the Python model"
+	@$(MAKE) --no-print-directory prose
 
-.PHONY: all clean test
+.PHONY: all clean prose test
+
+# The prose is tested: listings, outputs and quoted numbers in README.md must be what the code does.
+STAGE := ../../projects/ose-character-manager/ch15-collection
+prose: all
+	@$(MAKE) -s -C $(STAGE) >/dev/null
+	@python3 -I ../../tools/check_prose.py chapters/15-data-structures; rc=$$?; $(MAKE) -s -C $(STAGE) clean; exit $$rc

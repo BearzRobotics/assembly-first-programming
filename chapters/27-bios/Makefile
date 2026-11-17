@@ -42,5 +42,13 @@ clean:
 
 test: all
 	@python3 -I check_bios.py
+	@$(MAKE) --no-print-directory prose
 .PHONY: all clean show test run-disk
 .PRECIOUS: %.o
+
+# The prose tests: the build output, byte dumps, disassembly and exit statuses quoted in README.md are checked here
+# (tools/check_prose.py). What the programs show on the emulated screen is checked by check_bios.py, which drives QEMU.
+prose: all
+	@python3 -I ../../tools/check_prose.py chapters/27-bios
+
+.PHONY: prose

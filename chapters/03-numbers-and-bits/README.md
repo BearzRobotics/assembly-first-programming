@@ -133,6 +133,34 @@ Some shortcuts worth memorising:
 
 > **Practice.** Do these by hand, then check with `printf '%X\n' $((0x...))`: `0x3A + 0x2B`, `0xC8 - 0x5A`, `0xFF + 0x01` (as a byte), `0x1000 - 0x1`, `0x7FFFFFFF + 1`. If you plan to debug a lot of assembly or read compiler output, this skill pays for itself quickly.
 
+<!-- expect: printf '%X\n' 200 => C8 -->
+<!-- expect: printf '%o\n' 200 => 310 -->
+<!-- expect: bash -c 'echo $((2#11001000))' => 200 -->
+<!-- expect: python3 -c 'print(f"{2**16-1:,}")' => 65,535 -->
+<!-- expect: python3 -c 'print(f"{2**32-1:,}")' => 4,294,967,295 -->
+<!-- expect: python3 -c 'print(f"{2**64-1:,}")' => 18,446,744,073,709,551,615 -->
+<!-- expect: python3 -c 'print(bin(493), oct(493), hex(493))' => 0b111101101 0o755 0x1ed -->
+<!-- expect: printf '%o %X\n' 493 493 => 755 1ED -->
+<!-- expect: bash -c 'echo $((16#1ED))' => 493 -->
+<!-- expect: printf '0x%X\n' $((0x3A + 0x2B)) => 0x65 -->
+<!-- expect: printf '0x%X\n' $((0xC8 - 0x5A)) => 0x6E -->
+<!-- expect: printf '0x%X\n' $((0x1ED * 0x10)) => 0x1ED0 -->
+<!-- expect: printf '0x%X\n' $((0x100 - 0x5A)) => 0xA6 -->
+<!-- expect: echo $((0x40100e - 0x401007)) => 7 -->
+<!-- expect: printf 'Hi!\n' | xxd => 00000000: 4869 210a                                Hi!. -->
+<!-- expect: bash -c "printf '\x01\x02\x03\x04' | xxd" => 00000000: 0102 0304                                .... -->
+<!-- expect: make -s lldb.out; cat lldb.out => (unsigned long) 0b0000000000000000000000000000000000000000000000000000000011001000 -->
+<!-- expect: make -s lldb.out; cat lldb.out => (unsigned long) 0b0000000000000000000000000000000000000000000000000000000001100100 -->
+<!-- expect: make -s lldb.out; cat lldb.out => (unsigned char) 44 -->
+<!-- expect: make -s lldb.out; cat lldb.out => rflags = 0x0000000000000203 -->
+<!-- expect: make -s lldb.out; cat lldb.out => (unsigned long) 0xffffffffffffffff -->
+<!-- expect: make -s lldb.out; cat lldb.out => (unsigned long) 18446744073709551615 -->
+<!-- expect: make -s lldb.out; cat lldb.out => (unsigned long) -1 -->
+<!-- expect: make -s lldb.out; cat lldb.out => (unsigned char) -128 -->
+<!-- expect: make -s lldb.out; cat lldb.out => (unsigned char) 128 -->
+<!-- expect: make -s lldb.out; cat lldb.out => 0x00402000: 0x78 0x56 0x34 0x12 -->
+<!-- expect: make -s lldb.out; cat lldb.out => 0x00402000: 0x12345678 -->
+
 ## 3.4 Signed numbers and two's complement
 
 So far every number was **unsigned** (zero or positive). To store negatives, computers use **two's complement**: the top bit counts as a *negative* place value.

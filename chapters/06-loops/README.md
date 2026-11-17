@@ -17,6 +17,7 @@ A **loop** repeats instructions by jumping back to an earlier label while some c
 
 File: [`sumloop.asm`](sumloop.asm)
 
+<!-- listing: sumloop.asm:12-19 -->
 ```gas
     xor   eax, eax                  # total = 0
     xor   ecx, ecx                  # index = 0
@@ -28,6 +29,7 @@ File: [`sumloop.asm`](sumloop.asm)
     jb    .L_start_next             # repeat while index < 6
 ```
 
+<!-- run: ./sumloop; echo $? -->
 ```console
 $ make && ./sumloop; echo $?
 71
@@ -84,6 +86,14 @@ The most common loop bug is running one time too many or too few. Be precise abo
 - `cmp ecx, 6` / `jbe .next` runs for `ecx` = 0…6 → 7 passes. ✘
 
 Always check the **first** and **last** iteration by hand. See §6.9.
+
+<!-- expect: make -s lldb.out; cat lldb.out => rax = 0x0000000000000000 -->
+<!-- expect: make -s lldb.out; cat lldb.out => rax = 0x000000000000000a -->
+<!-- expect: make -s lldb.out; cat lldb.out => rax = 0x0000000000000016 -->
+<!-- expect: make -s lldb.out; cat lldb.out => rcx = 0x0000000000000001 -->
+<!-- expect: make -s lldb.out; cat lldb.out => rcx = 0x0000000000000002 -->
+<!-- expect: make -s -C ../../projects/ose-character-manager/ch06-menu >/dev/null; printf '1\n2\nx\n\nquit now\n' | ../../projects/ose-character-manager/ch06-menu/menu => Unknown choice. -->
+<!-- expect: make -s -C ../../projects/ose-character-manager/ch06-menu >/dev/null; ../../projects/ose-character-manager/ch06-menu/menu < /dev/null => Goodbye. -->
 
 ## 6.4 The main loop
 
@@ -203,7 +213,7 @@ Why read one byte at a time? A keyboard delivers a whole line per `read`, but a 
 $ printf '1\n2\nx\n\nquit now\n' | ./menu
 ```
 
-That prints the sheet (1), the strength modifier (2), "Unknown choice." for `x` and for the empty line, then quits on `quit now` (only the first letter counts). Run it with `./menu < /dev/null` to see end-of-input handling: it says goodbye and exits 0.
+That prints the sheet (1), the strength modifier (2), "Unknown choice." for `x` and for the empty line, then quits on `quit now` (only the first letter counts). Run it with `./menu < /dev/null` to see end-of-input handling: it prints `Goodbye.` and exits 0.
 
 *Rules note:* the menu's modifier line is fixed text (STR 10 → 0 under the book's simplified rule). Chapter 10 computes it from data.
 
@@ -243,15 +253,35 @@ Run `man 2 read` and find: (a) what the return value means, (b) what `EAGAIN` an
 
 `for`, `while`, and `do … while` all compile to this: a label, a body, a compare, and a conditional jump back. This is the C function `sum` (a `for` loop over an array) at `-O0`; the loop is the lines from `.L3` to `jl .L3`:
 
+<!-- listing: ../../projects/ose-character-manager/ch06-menu/menu.asm:54-80 -->
 ```gas
-        jmp   .L_L2                     # go to the test first
-.L_L3:  mov   eax, DWORD PTR [rbp-4]    # the body: total += a[i]
-# MANUAL: ...
-        ...
-        add   DWORD PTR [rbp-4], 1      # i += 1
-.L_L2:  mov   eax, DWORD PTR [rbp-4]
-        cmp   eax, DWORD PTR [rbp-28]   # i < n ?
-        jl    .L_L3                     # yes: jump back
+.L_start_main_loop:
+    print menu, menu_len
+
+    read1
+    cmp   rax, 0
+    jle   .L_start_quit         # end of input or error: stop
+    movzx ebx, byte ptr [rip + buf] # ebx = the first character: the choice
+# (syscall preserves rbx; it clobbers rax, rcx, r11)
+
+    cmp   bl, 10                # an empty line? nothing to discard
+    je    .L_start_dispatch
+.L_start_discard:               # inner loop: throw away the rest of the line
+    read1
+    cmp   rax, 0
+    jle   .L_start_dispatch     # input ended mid-line: act on what we have
+    cmp   byte ptr [rip + buf], 10 # newline ends the line
+    jne   .L_start_discard
+
+.L_start_dispatch:
+    cmp   bl, '1'
+    je    .L_start_show_sheet
+    cmp   bl, '2'
+    je    .L_start_show_mod
+    cmp   bl, 'q'
+    je    .L_start_quit
+    print bad, bad_len
+    jmp   .L_start_main_loop
 ```
 
 An infinite loop is a jump to itself: C's `while (1) { }` compiled at `-O2` to `.L2: jmp .L2`, and Rust's `loop {}` to `.LBB1_1: jmp .LBB1_1`.
