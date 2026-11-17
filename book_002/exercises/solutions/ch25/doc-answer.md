@@ -1,0 +1,5 @@
+# Chapter 25, documentation exercise
+
+1. ATmega328P datasheet, the USART0 register description: `UDR0` is at data-space address `0xC6`, `UBRR0L`/`UBRR0H` at `0xC4`/`0xC5`, and the normal-speed baud formula is `UBRR = f_osc / (16 x baud) - 1`. `iom328p.h` has `#define UDR0 _SFR_MEM8(0xC6)`. In `out/avr_fw.bin`, `sts 0x00C6, r24` appears in the transmit routine and after the receive wait (disassembly in section 25.6). The formula against the numbers: 16 MHz / (16 x 104) = 9615.
+2. `binwalk -E` computes and **plots** entropy, which needs a plotting library (matplotlib) and a display or a file output; `entropy.py` gives the numbers in a table in the terminal, per fixed block size, and does not find the *edges* of regions automatically. What you give up: the plot's overview, and the tool's own block size choice.
+3. `python3 chapters/30-riscv/dtb.py` (Book 1, Chapter 30) lists `serial@10000000` and `test@100000` for the `virt` machine, and the boot loader's code builds `0x10000000` with `lui a0, 0x10000` (checked in `check_ch25.py`).

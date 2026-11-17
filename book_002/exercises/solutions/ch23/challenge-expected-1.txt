@@ -1,0 +1,16 @@
+string 'sensor-7'
+uint 300
+bool True
+list (16 bytes)
+  string 'lat'
+  uint 52
+  string 'lon'
+  uint 13
+bytes deadbeef
+list (29 bytes)
+  list (6 bytes)
+    uint 1
+    uint 2
+  list (3 bytes)
+    uint 3
+  string 'end of list é'

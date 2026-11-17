@@ -120,3 +120,60 @@ Try the investigations first. Every answer here was produced by running the comm
 | ch13 challenge | the complete interface table of `unknown2`: `TOOL_CONF` (default `./tool.conf`), keys `log` (default `tool.log`) and `peer`, TCP to `127.0.0.1:PEER` with `ping\n`, `uname`, 10 ms `nanosleep`, exit statuses 0, 4, 5 ([`challenge-table.md`](ch13/challenge-table.md)); every row re-derived by `check_ch13.py` |
 | ch13 doc | `strace -y` shows `socket:[inode]`, `-yy` both ends of the TCP socket; `O_CLOEXEC`; `SIGKILL` and `SIGSTOP` cannot be caught, `SIGCHLD` is ignored by default ([`doc-answers.md`](ch13/doc-answers.md)) |
 *Build note for ch13 files:* `python3 -I ch13/check_ch13.py` (run `make` in `chapters/13-system-and-library-interfaces` first, and build the case study: `make -C case-study`). The two Ghidra analyses of the static program take about a minute each the first time.
+
+| ch14 ex1 | `elfdemo_nopie`: four `LOAD` segments, image 0x400000-0x404160 (16,736 bytes), 0x128 zero-filled bytes = `.bss` 0x120 + 8 alignment; `ex1-answer.md` |
+| ch14 ex2 | `elfdemo` needs `libgreet.so` and `libc.so.6`, `RUNPATH $ORIGIN`; without the library the loader says "error while loading shared libraries: libgreet.so: cannot open shared object file"; `ex2-answer.md` |
+| ch14 ex3 | `tp`'s `RELATIVE` addend 0x4018 = `&table[2]`; the `greet` `JUMP_SLOT` is entry 3 of `.got`; `ex3-answer.md` |
+| ch14 ex4 | `elfparse.py` and `readelf -l` agree on curl and libgreet.so; both have `R`, `R E`, `R`, `RW` LOAD segments; `ex4-compare-phdrs.py`, `ex4-answer.md` |
+| ch14 ex5 | `elfdemo_nosections`: same dynamic section and 13 relocations as the stripped file; `readelf -r` needs `--use-dynamic`; `ex5-answer.md` |
+| ch14 ex6 | `ex6-survey.py DIR`: kind, NEEDED, RUNPATH/RPATH and executable-stack of every ELF file in a directory; `ex6-answer.md` |
+| ch14 challenge | `out/plugin`: soname `libplug.so.3`, needs libm and libc, `RUNPATH /opt/plug/lib`, six versioned exports (`PLUG_1.0` x4, `PLUG_2.0` x2), two constructors and two destructors, `apply` not exported; `challenge-answer.md` |
+| ch14 doc | `STV_HIDDEN` becomes `LOCAL` at link time; `.dynsym`'s length from `DT_GNU_HASH` (`doc2-dynsym-count.py`); `DF_1_PIE` = 0x08000000; `doc-answers.md` |
+| ch16 ex1 | `libuser` has `RUNPATH`, `libuser_old` has `RPATH` (same `$ORIGIN/lib`): `LD_LIBRARY_PATH=out/alt` changes `libuser` to 63 but not `libuser_old` (42); `man ld.so` search order; `ex1-answer.md` |
+| ch16 ex2 | `lazy_now` (`-z now`): at `main` the GOT slot `0x403fe8` already points into libc; `pie_hello` has 5 `GLOB_DAT`, 1 `JUMP_SLOT`, 3 `RELATIVE`; `ex2-answer.md` |
+| ch16 ex3 | `greeter` reads `GREET_MODE` then `GREET_NAME` (found with the `getenv` shim); `loud`/`quiet`/other give `HELLO, world!` / `hello, world` / `hello world`; `ex3-answer.md` |
+| ch16 ex4 | static vs dynamic: 12,480 vs 816,880 bytes, 1 vs 0 `NEEDED`, 1 `JUMP_SLOT` vs 22 `IRELATIVE`, 1,925 `nm` symbols; the time shim changes `clock` (1970) but not `clock_static` (2026); `ex4-answer.md` |
+| ch16 challenge | `plughost`: `$PLUG_DIR/libNAME.so` (default `./out`), symbol `NAME_apply`, prints the result; `greet 5` is 16, `shout 5` is 25; own plugin `libdouble.c` gives `double 21` = 42; `challenge-findings.md`, `libdouble.c` |
+| ch16 doc | `man ld.so` `LD_BIND_NOW`: `ldorder.py out/lazy` says AFTER, with `LD_BIND_NOW=1` BEFORE; `doc-answers.md` |
+| ch17 ex1 | `Tally.class`: `weight` is `n < 0 ? 2*-n : n`, `label` maps total/100 to small/medium/large, total capped at 1000; `5 -7 20` is `39 small`, `600 450` is `1000 large`; `ex1-answer.md` |
+| ch17 ex2 | `ledger.pyc`: functions `parse`, `total`, `LIMIT` = 500; flags names with amount above (not equal to) the limit; `800 bob`, `500 -`; `ex2-answer.md` |
+| ch17 ex3 | `calc.wasm`: import `env.report`, exports `gcd`, `steps`, `calls`, memory; `gcd 48 18` = 6; `steps 6` = 8 reporting 6 3 10 5 16 8 4 2; data `calc v1` at 16; `ex3-answer.md` |
+| ch17 ex4 | `jit.sh`: `Hot.step` is compiled at tiers 3 and 4 by default, never with `-Xint`, tier 1 with `-XX:TieredStopAtLevel=1`; same output; `ex4-answer.md` |
+| ch17 challenge | three locks: `Vault.class` code `falcon`; `gate.pyc` codes `nnpplc` and `nnppls` (`solve_gate.py`); `lock.wasm` code 1702809823 (`solve_lock.py`); `challenge-findings.md` |
+| ch17 doc | JVMS: magic `0xCAFEBABE`, major 69 = Java SE 25, `ireturn` = 0xac (last byte of `weight`'s code); Python magic `2b0e0d0a`; `doc-answers.md` |
+| ch23 ex1 | the four unknown files: ZPK v2 (`5a504b02`), QSB (`file` says `data`), gzip (`1f8b08`), ELF (`7f454c46`); `ex1-answer.md` |
+| ch23 ex2 | `tiny.txt` entry decoded by hand: name 8, stored, raw 3 and stored 3 (big endian), CRC `7a7a6fed` LE = 0xed6f7a7a; `ex2-answer.md` |
+| ch23 ex3 | a changed stored byte fails the file checksum; with the entry CRC fixed it still does; with both fixed the altered archive is valid; `ex3-answer.md` |
+| ch23 ex4 | RLE is used only when strictly smaller; runs are cut at 255 (`ff 61 01 61` for 256 bytes); `ex4-answer.md` |
+| ch23 ex5 | `ZPK_MTIME` (found with `strings`) sets the 4 time bytes at offset 26; default 1700000000; `ex5-answer.md` |
+| ch23 ex6 | one `0xedb88320` immediate, in a 256 x 8 table-building loop; `ZPK` is invisible to `strings -n 5`, found with `-n 3`; `ex6-answer.md` |
+| ch23 ex7 | `wild.zpk` entry 1: 318 -> 63 bytes, zlib header `78 da` (level 9; levels 6 and 1 give `78 9c`, `78 01`); `ex7-answer.md` |
+| ch23 challenge | QSB: magic `d7 QSB 0d 0a`, version 3, TLV items with LEB128 lengths, trailer `ff 04` + Adler-32 LE; `challenge-spec.md`, `qsb_parse.py`, `challenge-expected-{1,2}.txt` |
+| ch23 doc | RFC 1950 CMF/FLG and the level hint, RFC 1952 gzip header, `file --mime-type`, `gzip -n`; `doc-answers.md` |
+| ch24 ex1 | the HELLO frame `01 01 00 07 4b5650 01 6b7663 3f` decoded: type, seq, big-endian length, payload, checksum 0x23f -> 0x3f; `ex1-answer.md` |
+| ch24 ex2 | GET `ab` seq 9 = `03 09 00 02 61 62 d1` (sum mod 256); `ex2-answer.md` |
+| ch24 ex3 | the server echoes seq and does not check it (seq 200 echoed, the same seq twice answered twice); `kvc` wraps modulo 256 (the 256th request has seq 0); `ex3-answer.md` |
+| ch24 ex4 | HELLO+SET+GET in one send get three answers; the client reads a 4-byte header, then length+1 bytes; `man 7 tcp` says no record boundaries; `ex4-answer.md` |
+| ch24 ex5 | values up to 64 bytes (65: ERROR 3), 8 keys (the 9th: ERROR 7; overwriting is still allowed); WELCOME announces only the first; `ex5-answer.md` |
+| ch24 ex6 | UDP: `sendto`/`recvfrom` with no `connect`; `KVP?` answered by `KVP1 tcp=PORT`; any other datagram gets no answer; `ex6-answer.md` |
+| ch24 challenge | `kvd2`: discovery says `KVP2`; HELLO version 2 enables 0x06 COUNT (answer 0x85, u16 BE) and 0x07 APPEND; found by scanning all 256 types (`kvp2_scan.py`); `challenge-kvp2.md` |
+| ch24 doc | `man 7 tcp`/`7 udp` on boundaries, `man 2 recv` `MSG_WAITALL`, RFCs 9293/768/9112 (not fetched); `doc-answers.md` |
+| ch25 ex1 | `unknown-1` = Cortex-M (vector table SP `0x20005000`, odd reset), `unknown-2` = RISC-V (`lui`, words ending in `11`), `unknown-3` = AVR (`0c94` jmp table); `binwalk -Y` was wrong for all three; `ex1-answer.md` |
+| ch25 ex2 | the squashfs section holds `etc/shadow-ish` with the operator's secret; `ex2-answer.md` |
+| ch25 ex3 | `debug_uart=disabled`, `service_pin=4711` (zlib section); 4711 also in the AVR string `service-code=4711`; `ex3-answer.md` |
+| ch25 ex4 | `main` writes `0xc5`, `0xc4` (UBRR0 = 103), `0xc1`; 16 MHz gives 9615 baud, i.e. 9600; `ex4-answer.md` |
+| ch25 ex5 | `key_ok`: h = 0x1505, four times rotl 5 plus byte, compare with `0x507195e6` (compiled to add, `clz`, shift); the capital-letter key is `ACME`; `ex5-answer.md` |
+| ch25 ex6 | flipping a header bit makes the loader print `bad header checksum`; repairing the sum boots (version 1.3); `ex6-answer.md` |
+| ch25 challenge | `device2.img`: `NOVA`, big-endian, 10-byte table entries, AVR code, gzip release notes, data XOR 90; maintenance password `ember-37`; `challenge-findings.md`, `challenge_solution.py` |
+| ch25 doc | `UDR0` = `0xC6` (datasheet, `iom328p.h`, the firmware's `sts`); formula 16 MHz/(16 x 104) = 9615; `virt` serial at `0x10000000` (`dtb.py`); `doc-answer.md` |
+*Build note for ch25 files:* `python3 -I ch25/check_ch25.py` builds the chapter (`make -C book_002/chapters/25-firmware-and-embedded-reverse-engineering`); `challenge_solution.py` sits next to the checker and is imported by it.
+| ch26 ex1 | stripped static `keycheck`: `main` = `0x4018a5` (from `_start`'s `mov rdi`), compared with `ember-37`, via the stub `0x401120` filled by an IRELATIVE relocation with the resolver `0x4130d0` (`strcmp`); `ex1-answer.md` |
+| ch26 ex2 | `sigmatch.py` names 45% of the functions with a different program as the reference and 98% with the unstripped twin; `ex2-answer.md` |
+| ch26 ex3 | `keycheck_bent` is packed (no sections, FileSiz 0x1000 / MemSiz 0xb7268, entropy 8.00, `upx -d` refuses); `unpack.gdb` dumps it at the first `write`; the key is `ember-37`; `ex3-answer.md` |
+| ch26 ex4 | stripped `antidebug_s`: the three calls of `main` (`0x4012c8`, `0x4013a1`, `0x401296`) made to return 0 under gdb print `clean: token=ZX-4711`; `ex4-answer.md` |
+| ch26 ex5 | `flat` state edges `0->1 1->2 1->8 2->3 2->4 3->6 4->5 4->8 5->6 6->7 7->1`; state 9 never reached (opaque predicate); `ex5-answer.md` |
+| ch26 ex6 | `selfmod` hash is `h*31+c`, target `0x8f6a7aff`; meet in the middle finds `igahadby` (and others); `ex6-answer.md`, `ex6_keygen.py` |
+| ch26 ex7 | `vm1`: eight equations `((c ^ a) + b) mod 256 == t`; key `mosaic-5`; `ex7-answer.md`, `ex7_solve.py` |
+| ch26 challenge | `vm2` (stripped, other numbering, a rotate): opcode map `0=eq,1=roli,2=end,3=addi,4=xori,5=loadin`; key `quartz-9`; `challenge-vm2.md`, `challenge_vm2.py` |
+| ch26 doc | `PTRACE_TRACEME` success makes the parent the tracer (`TracerPid` = parent pid), so `antidebug` calls it last; `upx -l` 735512 -> 265500, `-l`/`-t` refuse the bent file; which gdb script uses which command; `doc-answer.md` |
+*Build note for ch26 files:* `python3 -I ch26/check_ch26.py` builds the chapter (`make -C book_002/chapters/26-difficult-samples all out/keycheck.functions`) and needs Ghidra for the function list.

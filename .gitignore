@@ -74,3 +74,12 @@ book_002/chapters/11-reconstructing-data-structures/ghidra-curl/
 book_002/chapters/12-control-flow-and-program-state/out/
 book_002/chapters/13-system-and-library-interfaces/out/
 book_002/chapters/*/ghidra-project/
+
+# Book 2 Parts III-V build products
+book_002/chapters/14-elf-internals/out/
+book_002/chapters/16-linking-and-runtime-resolution/out/
+book_002/chapters/17-managed-and-vm-programs/out/
+book_002/chapters/23-reverse-engineering-binary-file-formats/out/
+book_002/chapters/24-reverse-engineering-network-protocols/out/
+book_002/chapters/25-firmware-and-embedded-reverse-engineering/out/
+book_002/chapters/26-difficult-samples/out/

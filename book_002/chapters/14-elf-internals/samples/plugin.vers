@@ -1,0 +1,7 @@
+PLUG_1.0 {
+  global: plug_open; plug_close; plug_run_old; plug_version;
+  local: *;
+};
+PLUG_2.0 {
+  global: plug_run; plug_calls;
+} PLUG_1.0;

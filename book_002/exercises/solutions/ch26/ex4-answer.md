@@ -1,0 +1,3 @@
+# Chapter 26, exercise 4: the stripped guard
+
+`main` of `antidebug_s` (found with `findmain.py out/antidebug_s`) begins with three calls, in source order: `0x4012c8` (`check_tracerpid`), `0x4013a1` (`check_parent`) and `0x401296` (`check_traceme`); the same addresses as in the unstripped twin (`nm out/antidebug`). Put a breakpoint on each, with `commands` / `silent` / `return (int)0` / `continue`, and run: the program prints `clean: token=ZX-4711`. Without the breakpoints it prints `watched (111): refusing to continue`. (`return` needs the cast `(int)0` because gdb has no type information for the function.) `check_ch26.py` writes the script from the three addresses it finds in `main`.

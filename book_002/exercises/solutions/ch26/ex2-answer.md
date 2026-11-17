@@ -1,0 +1,3 @@
+# Chapter 26, exercise 2: a better reference
+
+`python3 sigmatch.py out/keycheck out/keycheck.functions out/keycheck_sym` names **98%** of the 658 functions of 24 bytes or more; with `ref_sym` it is **45%**. The twin has the same code at the same addresses, so even the instructions that mention data (rip-relative `lea` and `mov`) are byte-identical; the only mismatches are tiny functions and functions whose size Ghidra and `nm` do not agree on. With a *different* program as the reference the library functions that touch library data are at different distances and do not match. In real work the reference is never the twin: this exercise shows the upper bound and why signature databases mask more carefully.

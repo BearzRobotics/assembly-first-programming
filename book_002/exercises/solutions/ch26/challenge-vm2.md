@@ -1,0 +1,8 @@
+# Chapter 26, independent challenge: `vm2`
+
+The key is **`quartz-9`** (`vm2 quartz-9` prints `vm: key accepted`). How, in the order a reader would do it:
+1. `vmtools.py find out/vm2`: bytecode at `0x402060`, handler table at `0x403dc0` (stripped: from the two `lea`s before `call [rbx+rax*8]` in `main`). `vmtools.py table out/vm2` gives six handlers: opcodes 0 to 5 at `0x40124f, 0x4011fb, 0x401280, 0x4011cb, 0x4011a7, 0x401176`.
+2. Read each (disassembly, as in section 26.8): `0x401280` stores 1 at `[rdi+0x14]` and returns: **end**; `0x40124f` compares the popped value with the operand and stores 1 at `[rdi+0x10]` on a difference: **eq**; `0x401176` reads the string at `[rdi+0x38]`: **loadin**; `0x4011a7` has `xor DWORD PTR [rdi+rax*4+0x18], edx`: **xori**; `0x4011cb` has `add dl, [rsi+rcx]` on a byte: **addi**; `0x4011fb` masks the operand with 7 (`and r8d, 7`) and shifts both ways: a rotate left of a byte, **roli** (the extra operation). Map: `0=eq,1=roli,2=end,3=addi,4=xori,5=loadin`.
+3. `vmtools.py dis out/vm2 0=eq,1=roli,2=end,3=addi,4=xori,5=loadin`: groups `loadin i; addi b; roli r; xori a; eq t`, so `rol((key[i] + b) mod 256, r) ^ a == t`.
+4. Undo in reverse for each position: `key[i] = (ror(t ^ a, r) - b) mod 256`; `vmsolve.py out/vm2 <map>` does it: **`quartz-9`**.
+Claims: eight independent equations, no loop, no dependence between positions (confirmed: the bytecode has 8 groups and no jumps, there is no jump opcode in the table); the opcode map (confirmed for each handler by reading it, and by the acceptance of the solved key); the *intent* of the protection (a licence check) is a guess. Not done: no automatic classification beyond the features in `challenge_vm2.py`, which the checker uses only to confirm the reading.

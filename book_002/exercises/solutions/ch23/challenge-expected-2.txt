@@ -1,0 +1,8 @@
+string 'x'
+uint 0
+uint 127
+uint 128
+uint 16384
+bool False
+bytes 
+list (0 bytes)

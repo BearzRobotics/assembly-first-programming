@@ -1,0 +1,6 @@
+# ACME node configuration (stored compressed in the image)
+hostname=acme-node-07
+uart0=115200,8N1
+debug_uart=disabled
+service_pin=4711
+sample_interval_s=60
