@@ -3,10 +3,10 @@
 #   * every key in the program's menu is documented as a menu key in the man page
 #   * every key of the save format (read from the program's own key_table) appears in the man page
 #   * the exit statuses the program really uses are documented
-# Usage: python3 -I docs/check_docs.py [STAGE]   (run from the project directory; STAGE defaults to ch22-final and must have
+# Usage: python3 -I docs/check_docs.py [STAGE]   (run from the project directory; STAGE defaults to ch26-final and must have
 #        `character` built; example-dod/ is the other stage with the same menu and manual page)
 import re, subprocess, sys
-STAGE = sys.argv[1].strip("/") if len(sys.argv) > 1 else "ch22-final"
+STAGE = sys.argv[1].strip("/") if len(sys.argv) > 1 else "ch26-final"
 fail = 0
 def check(ok, what, extra=""):
     global fail
@@ -41,5 +41,5 @@ opt_text = text.split("OPTIONS")[1].split("MENU")[0]
 check(all(o in opt_text for o in ["-h", "--help", "-V", "--version", "--", "FILE"]), "every command-line option (--help -h --version -V -- FILE) is documented under OPTIONS", opt_text[:300])
 check(all(w in usage for w in ["character [FILE]", "--help", "--version"]), "the usage printed by --help names FILE, --help, and --version", usage)
 readme = open("README.md").read()
-check(all(d in readme for d in ["ch17-persistence", "ch18-invariants", "ch22-final", "man -l docs/ose-character.1"]), "the README names the latest stages and how to read the manual page")
+check(all(d in readme for d in ["ch21-persistence", "ch22-invariants", "ch26-final", "man -l docs/ose-character.1"]), "the README names the latest stages and how to read the manual page")
 sys.exit(1 if fail else 0)

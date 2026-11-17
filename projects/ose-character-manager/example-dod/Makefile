@@ -72,7 +72,7 @@ debugtests: character_debug character_corrupt character_columnbug
 
 .PHONY: debugtests
 
-# The audit (Chapter 22): checks that look at the program from outside, each shown to work by a control.
+# The audit (Chapter 26): checks that look at the program from outside, each shown to work by a control.
 #   cli      command line, exit statuses, output that cannot be written, a reader that goes away
 #   abi      every library function preserves the callee-saved registers (a deliberately wrong function must be caught)
 #   leaks    strace: every mapping unmapped and every file closed at exit (character_leak, which forgets one free, must be caught)
@@ -87,7 +87,7 @@ audit: character character_debug character_leak
 
 .PHONY: audit
 
-# The manual page and README must still agree with this program (same menu, options, statuses as ch22-final).
+# The manual page and README must still agree with this program (same menu, options, statuses as ch26-final).
 docs: character
 	@cd .. && python3 -I docs/check_docs.py example-dod
 

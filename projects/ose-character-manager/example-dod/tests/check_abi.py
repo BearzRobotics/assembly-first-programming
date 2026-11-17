@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""check_abi.py - audit: does every function of the OSE library obey the System V convention (Chapters 9 and 21)?
-Each function is called through abi_check (chapters/21-c-ffi/abi_check.asm), which puts sentinel values in rbx, rbp,
+"""check_abi.py - audit: does every function of the OSE library obey the System V convention (Chapters 9 and 25)?
+Each function is called through abi_check (chapters/25-c-ffi/abi_check.asm), which puts sentinel values in rbx, rbp,
 r12-r15 and reports which of them the function changed. A deliberately wrong function must be reported (the control)."""
 import ctypes, os, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -9,7 +9,7 @@ LIB = os.path.join(HERE, "..", "..", "lib")
 tmp = tempfile.mkdtemp()
 def run(cmd): subprocess.run(cmd, check=True, capture_output=True)
 run(["llvm-mc", "-filetype=obj", "-triple=x86_64-linux-gnu", "-I", LIB, "-o", tmp + "/lib.o", HERE + "/abi_audit_lib.asm"])
-run(["llvm-mc", "-filetype=obj", "-triple=x86_64-linux-gnu", "-o", tmp + "/chk.o", ROOT + "/chapters/21-c-ffi/abi_check.asm"])
+run(["llvm-mc", "-filetype=obj", "-triple=x86_64-linux-gnu", "-o", tmp + "/chk.o", ROOT + "/chapters/25-c-ffi/abi_check.asm"])
 run(["clang", "-shared", "-o", tmp + "/libaudit.so", tmp + "/lib.o", tmp + "/chk.o"])
 so = ctypes.CDLL(tmp + "/libaudit.so")
 so.abi_check.restype = ctypes.c_uint

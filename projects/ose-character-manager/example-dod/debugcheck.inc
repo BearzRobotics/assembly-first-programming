@@ -1,4 +1,4 @@
-# debugcheck.inc - OSE character manager, Chapter 18: INVARIANT CHECKS for a debug build.
+# debugcheck.inc - OSE character manager, Chapter 22: INVARIANT CHECKS for a debug build.
 # Assemble with   --defsym DEBUG=1   and the program calls check_party before every menu prompt.
 # An invariant is something that must be true every time the program is idle (Chapter 6 used the word for loops). Here:
 #   every character: name length 1-32 and printable ASCII; class 0-3; level 1-14; each score 3-18; hp_max at least 1 and hp not above it;

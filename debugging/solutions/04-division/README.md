@@ -8,4 +8,4 @@ In LLDB: `run` stops with `stop reason = signal SIGFPE: integer divide by zero` 
 
 **Fix:** put `xor edx, edx` immediately before `div` (as in `scores.asm`, Chapter 4), or avoid using `edx` as scratch.
 
-**Lesson:** some instructions use registers *implicitly*. Always check the documentation for the instructions you use: Chapter 19 shows how.
+**Lesson:** some instructions use registers *implicitly*. Always check the documentation for the instructions you use: Chapter 23 shows how.

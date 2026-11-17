@@ -70,7 +70,7 @@ Name: Hello, Bartholomew the !
 
 > **Cheat sheet.** Appendix B §B.8 (directives: `.include`, `.macro`, and the rest).
 
-The helpers from Chapter 9 (`write_buf`, `write_num`, …) are now needed in several programs. Pasting them into each file would mean fixing every bug many times. Until Chapter 20 teaches real linking, we use **textual inclusion**: `.include "io.inc"` makes the assembler paste the file at that point. The Makefile tells `llvm-mc` where to look: `llvm-mc -I ../../projects/ose-character-manager/lib/ …`.
+The helpers from Chapter 9 (`write_buf`, `write_num`, …) are now needed in several programs. Pasting them into each file would mean fixing every bug many times. Until Chapter 24 teaches real linking, we use **textual inclusion**: `.include "io.inc"` makes the assembler paste the file at that point. The Makefile tells `llvm-mc` where to look: `llvm-mc -I ../../projects/ose-character-manager/lib/ …`.
 
 > **Look it up.** [Include](https://sourceware.org/binutils/docs/as/Include.html) in the GNU assembler manual, and `llvm-mc --help` for the `-I` include-path option.
 
@@ -250,7 +250,7 @@ Notice that the shell handled the quotes: `"two words"` arrived as **one** argum
 
 Two consequences. First, arguments are *text*: `./prog 42` gives the program the two characters `4` and `2`, which `parse_uint` (§10.4) turns into the number, with the same validation. Second, the size of the environment and arguments decides where the stack starts, which is one reason stack addresses differ from machine to machine and run to run (Chapter 9 said "your addresses will differ"; now you can see why).
 
-In C this is `int main(int argc, char **argv)`: the C runtime's `_start` finds `argc` and `argv` exactly as above and calls `main` with them (Chapter 21).
+In C this is `int main(int argc, char **argv)`: the C runtime's `_start` finds `argc` and `argv` exactly as above and calls `main` with them (Chapter 25).
 
 > **Look it up.** `man 2 execve` ([execve(2)](https://man7.org/linux/man-pages/man2/execve.2.html)): how a program is started, and how `argv` and `envp` are passed. The initial process stack is specified in the System V psABI ([x86-64 ABI](https://gitlab.com/x86-psabi/x86-64-abi), "Process Initialization").
 

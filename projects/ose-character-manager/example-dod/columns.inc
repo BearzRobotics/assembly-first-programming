@@ -1,4 +1,4 @@
-# columns.inc - the column helpers of the fully data-oriented version (the challenge solution of Chapter 22).
+# columns.inc - the column helpers of the fully data-oriented version (the challenge solution of Chapter 26).
 # Included after lib/party.inc. No function here, or anywhere in example-dod, takes or builds a 52-byte character record:
 # a character is an INDEX, and a "party" (seven vecs, lib/party.inc) is the only shape of storage for characters. The party,
 # the graveyard (the undo stack) and the file being loaded are all parties; the starting characters and the default

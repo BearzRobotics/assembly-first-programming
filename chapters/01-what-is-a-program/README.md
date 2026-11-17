@@ -177,7 +177,7 @@ You have now seen the same program in three forms. They are the stages of a chai
 - The **linker** (`ld`) combines object files into a single **executable** and decides where things go.
 - When you type `./trace`, the shell asks the kernel to run the file. The kernel copies it into memory and points `rip` at its first instruction. The running program is called a **process**. (On Linux the request is the system call `execve`: see `man 2 execve`, [execve(2)](https://man7.org/linux/man-pages/man2/execve.2.html).)
 
-Chapter 2 does this chain for real, and Chapter 20 opens up the object-file and executable formats.
+Chapter 2 does this chain for real, and Chapter 24 opens up the object-file and executable formats.
 
 ### Levels of language
 
@@ -243,7 +243,7 @@ The project grows in five **checkpoints**, each a complete working program:
   fixed            interactive menu,    dice rolls,       several characters,  save and load,
   character        ability modifiers,   editing fields,   stored with a        error handling,
   sheet            checked input        functions         documented layout    tests, final audit
-  (Ch. 4)          (Ch. 10)             (Ch. 11)          (Ch. 15)             (Ch. 22)
+  (Ch. 4)          (Ch. 10)             (Ch. 11)          (Ch. 15)             (Ch. 26)
 ```
 
 Not every chapter changes the project. Some chapters are independent exercises about a single idea.
@@ -415,7 +415,7 @@ A few more notes:
 - **Output is real.** Where the book shows the output of a program, it was produced by running it. Memory addresses and a few messages vary between computers and tool versions; the book says so where it matters, and Appendix A lists the versions the book was tested with.
 - **Copying code.** I want you to type the early examples, because typing is how the instructions stick. But when you do copy, the formatting should survive. Every example is a real file in the book's repository (the chapter folders); copy from those and nothing is lost. The book also comes as an HTML edition, which copies exactly. Some PDF viewers collapse runs of spaces when you copy, which squashes the indentation and the aligned comments; the PDF itself holds the correct text, and a different viewer (or `pdftotext -layout`) shows it.
 - **Hexadecimal** numbers start with `0x`. You will learn to read them in Chapter 3.
-- Instructions are written in **Intel syntax**: the destination comes first, as in `mov rax, 2` (put 2 *into* rax). Another notation, AT&T, writes it the other way round; we meet it in Chapter 21.
+- Instructions are written in **Intel syntax**: the destination comes first, as in `mov rax, 2` (put 2 *into* rax). Another notation, AT&T, writes it the other way round; we meet it in Chapter 25.
 
 ### Words to know
 

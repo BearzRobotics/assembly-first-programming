@@ -101,7 +101,7 @@ Ubuntu publishes images for several processor types. For the book you need the *
 
 ## A.4 Install the tools
 
-**The core tools** (everything you need for Chapters 1 to 19):
+**The core tools** (everything you need for Chapters 1 to 23):
 
 ```console
 $ sudo apt update
@@ -115,7 +115,7 @@ $ sudo apt install llvm make binutils lldb gdb gcc strace git
 | `binutils` | `ld` (linker), `objdump`, `readelf`, `nm` | Chapter 2 |
 | `lldb` | the debugger this book prefers (part of LLVM) | Chapter 2 |
 | `gdb` | the other common debugger; every GDB command in the book has an LLDB equivalent in Appendix E | Chapter 2 |
-| `gcc` | a C compiler (also the linker driver in Chapter 21) | Chapter 21, installed now for convenience |
+| `gcc` | a C compiler (also the linker driver in Chapter 25) | Chapter 25, installed now for convenience |
 | `strace` | shows a program's system calls | Chapter 2 §2.8 |
 | `git` | downloads the book's repository | now |
 
@@ -124,14 +124,14 @@ $ sudo apt install llvm make binutils lldb gdb gcc strace git
 | Package | What it is for | When |
 |---|---|---|
 | `lldb` | a second debugger (Appendix E §E.2) | optional; any time |
-| `clang` | a second C compiler (Chapter 21) | Chapter 21 |
-| `ltrace` | shows a program's library calls (Appendix E §E.6) | Chapter 21 |
-| `lld` | LLVM's linker, including `lld-link` for Windows programs (the optional Windows project) | Chapter 21, optional |
-| `wine` | runs the Windows program built in Chapter 21 | Chapter 21, optional |
+| `clang` | a second C compiler (Chapter 25) | Chapter 25 |
+| `ltrace` | shows a program's library calls (Appendix E §E.6) | Chapter 25 |
+| `lld` | LLVM's linker, including `lld-link` for Windows programs (the optional Windows project) | Chapter 25, optional |
+| `wine` | runs the Windows program built in Chapter 25 | Chapter 25, optional |
 | `qemu-system-x86` | runs the BIOS and UEFI programs and the RISC-V programs | Part V |
 | `poppler-utils`, `python3-reportlab`, `python3-markdown-it`, `python3-pygments` | build the book as PDF, text, Markdown and HTML (`make pdf`) | only if you build the book |
 
-**For the "other languages" examples** (optional; the Transfer sections and Chapter 20 compare the assembly with C, Rust, Zig, and Python, and every one of those examples can be rerun):
+**For the "other languages" examples** (optional; the Transfer sections and Chapter 24 compare the assembly with C, Rust, Zig, and Python, and every one of those examples can be rerun):
 
 | Tool | How to get it |
 |---|---|
@@ -195,7 +195,7 @@ Differences with other versions are usually cosmetic: disassembly formatting, wa
 | Builds are very slow | You may be working under `/mnt/c`. Move the project into your Linux home directory (§A.2). |
 | `ld: cannot find ...` or `Permission denied` running `./hello` | Check you are in the right directory (`pwd`, `ls`), and that `make` finished without errors. |
 
-If something here does not match what you see, read the exact error message first. Chapter 18 and Chapter 19 teach you how to investigate from there.
+If something here does not match what you see, read the exact error message first. Chapter 22 and Chapter 23 teach you how to investigate from there.
 
 ## A.7 Sources
 

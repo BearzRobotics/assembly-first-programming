@@ -42,8 +42,8 @@ PARTS = {
     1: "Part I — First Contact with the Machine",
     5: "Part II — Learning to Program",
     12: "Part III — Building Abstractions",
-    18: "Part IV — Seeing and Fixing What Happens",
-    23: "Part V — Beyond Linux",
+    22: "Part IV — Seeing and Fixing What Happens",
+    27: "Part V — Beyond Linux",
 }
 
 CSS = r"""
@@ -226,7 +226,7 @@ def build_html(docs, page_numbers, screen=False):
 <h1>{html.escape(TITLE)}</h1>
 <div class="sub">{html.escape(SUBTITLE)}</div>
 <div><span class="draft">DRAFT</span></div>
-<div class="meta">Chapters {first}–{last} of 27 · built {today}<br>
+<div class="meta">Chapters {first}–{last} of 31 · built {today}<br>
 All examples tested with LLVM {html.escape(v['llvm'])} and GDB {html.escape(v['gdb'])} on Ubuntu 26.04 (x86-64)<br>
 Source, examples, and solutions: the project repository</div>
 </section>""")
@@ -616,7 +616,7 @@ def story_for(docs):
     v = versions()
     s = [Spacer(1, 2.3 * inch), Paragraph(esc(TITLE, "Sans"), ST["title"]), Spacer(1, 8),
          Paragraph(esc(SUBTITLE, "Sans"), ST["sub"]), Spacer(1, 22), Paragraph("DRAFT", ST["draft"]), Spacer(1, 22),
-         Paragraph(f"Chapters {chapters[0][1]}–{chapters[-1][1]} of 27 · built {today}<br/>"
+         Paragraph(f"Chapters {chapters[0][1]}–{chapters[-1][1]} of 31 · built {today}<br/>"
                    f"All examples tested with LLVM {esc(v['llvm'])} and GDB {esc(v['gdb'])} on Ubuntu 26.04 (x86-64)<br/>"
                    "Source, examples, and solutions: the project repository", ST["meta"]), PageBreak()]
     toc = TableOfContents(dotsMinLevel=0)

@@ -10,8 +10,8 @@ OUT := out
 RUSTC := rustc --edition 2024
 ASM := -S -masm=intel -fno-asynchronous-unwind-tables
 
-.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17 ch18 ch19 ch21 ch22
-all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17 ch18 ch19 ch21 ch22
+.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch21 ch22 ch23 ch25 ch26
+all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch21 ch22 ch23 ch25 ch26
 
 # ---- Chapter 1: an interpreter is itself a machine-code program
 ch01:
@@ -168,41 +168,41 @@ ch16: | out
 > @zig build-exe ch16_soa.zig -O ReleaseFast -femit-bin=out/ch16_zig 2>&1 | head -3; out/ch16_zig 2>&1
 > @python3 -I ch16_soa.py
 
-# ---- Chapter 17: files in four languages, and the system calls underneath
-ch17: | out
-> @echo "######## ch17: files in other languages, and the system calls they make"
-> @gcc -O0 -o out/ch17_c ch17_files.c && strace -e trace=openat,read,write,close -o out/ch17_c.st out/ch17_c; echo "--- C, system calls on /tmp/ch17_c.txt (written with 10000 fputc calls, read with 10000 fgetc calls):"; grep -E 'ch17_c.txt|^(read|write)\(3, "[a-z]' out/ch17_c.st | cut -c1-90 | sed 's/^/   /'
-> @$(RUSTC) -O -o out/ch17_rs ch17_files.rs 2>&1 | grep -E '^error' | head -2; strace -e trace=openat,read,write,rename -o out/ch17_rs.st out/ch17_rs; echo "--- Rust, system calls on the file:"; grep -E 'ch17_rs|^(read|write)\(3, "[a-z]' out/ch17_rs.st | cut -c1-100 | sed 's/^/   /'
-> @strace -e trace=openat,fsync,rename -o out/ch17_py.st python3 -I ch17_files.py; echo "--- Python, system calls:"; grep -E 'ch17_py|fsync|rename' out/ch17_py.st | cut -c1-100 | sed 's/^/   /'
-> @zig build-exe ch17_files.zig -femit-bin=out/ch17_zig 2>&1 | head -3; out/ch17_zig 2>&1
+# ---- Chapter 21: files in four languages, and the system calls underneath
+ch21: | out
+> @echo "######## ch21: files in other languages, and the system calls they make"
+> @gcc -O0 -o out/ch21_c ch21_files.c && strace -e trace=openat,read,write,close -o out/ch21_c.st out/ch21_c; echo "--- C, system calls on /tmp/ch21_c.txt (written with 10000 fputc calls, read with 10000 fgetc calls):"; grep -E 'ch21_c.txt|^(read|write)\(3, "[a-z]' out/ch21_c.st | cut -c1-90 | sed 's/^/   /'
+> @$(RUSTC) -O -o out/ch21_rs ch21_files.rs 2>&1 | grep -E '^error' | head -2; strace -e trace=openat,read,write,rename -o out/ch21_rs.st out/ch21_rs; echo "--- Rust, system calls on the file:"; grep -E 'ch21_rs|^(read|write)\(3, "[a-z]' out/ch21_rs.st | cut -c1-100 | sed 's/^/   /'
+> @strace -e trace=openat,fsync,rename -o out/ch21_py.st python3 -I ch21_files.py; echo "--- Python, system calls:"; grep -E 'ch21_py|fsync|rename' out/ch21_py.st | cut -c1-100 | sed 's/^/   /'
+> @zig build-exe ch21_files.zig -femit-bin=out/ch21_zig 2>&1 | head -3; out/ch21_zig 2>&1
 
-# ---- Chapter 18: what each language's tools say about the same bugs
-ch18: | out
-> @echo "######## ch18: how do other languages report an assertion failure, an out-of-bounds index, and a crash?"
-> @gcc -g -fsanitize=address,undefined -o out/ch18_c ch18_bugs.c && echo "--- C, assert:" && (out/ch18_c 2>&1 | head -1 | cut -c1-110); echo "--- C, AddressSanitizer on table[3] = 99:"; out/ch18_c 1 2>&1 | grep -E 'ERROR|WRITE of|located in|SUMMARY' | cut -c1-110 | sed 's/^/   /'
-> @$(RUSTC) -C debuginfo=1 -o out/ch18_rs ch18_bugs.rs 2>&1 | grep -E '^error' | head -2; echo "--- Rust (debug build), index out of bounds / overflow / backtrace / debug_assert:"; out/ch18_rs 0 2>&1 | sed -n 2,3p; out/ch18_rs 1 2>&1 | sed -n 2,3p; RUST_BACKTRACE=1 out/ch18_rs 0 2>&1 | grep -E 'stack backtrace|ch18_bugs::main' | head -2; out/ch18_rs 2 2>&1 | sed -n 2,3p
-> @echo "--- Python, IndexError traceback, then faulthandler on a real SIGSEGV:"; python3 -I ch18_bugs.py 2>&1 | tail -4; python3 -X faulthandler ch18_bugs.py 1 2>&1 | head -4
-> @zig build-exe ch18_bugs.zig -femit-bin=out/ch18_zig 2>&1 | head -3; echo "--- Zig (Debug build):"; out/ch18_zig 2>&1 | head -3 | cut -c1-120
+# ---- Chapter 22: what each language's tools say about the same bugs
+ch22: | out
+> @echo "######## ch22: how do other languages report an assertion failure, an out-of-bounds index, and a crash?"
+> @gcc -g -fsanitize=address,undefined -o out/ch22_c ch22_bugs.c && echo "--- C, assert:" && (out/ch22_c 2>&1 | head -1 | cut -c1-110); echo "--- C, AddressSanitizer on table[3] = 99:"; out/ch22_c 1 2>&1 | grep -E 'ERROR|WRITE of|located in|SUMMARY' | cut -c1-110 | sed 's/^/   /'
+> @$(RUSTC) -C debuginfo=1 -o out/ch22_rs ch22_bugs.rs 2>&1 | grep -E '^error' | head -2; echo "--- Rust (debug build), index out of bounds / overflow / backtrace / debug_assert:"; out/ch22_rs 0 2>&1 | sed -n 2,3p; out/ch22_rs 1 2>&1 | sed -n 2,3p; RUST_BACKTRACE=1 out/ch22_rs 0 2>&1 | grep -E 'stack backtrace|ch22_bugs::main' | head -2; out/ch22_rs 2 2>&1 | sed -n 2,3p
+> @echo "--- Python, IndexError traceback, then faulthandler on a real SIGSEGV:"; python3 -I ch22_bugs.py 2>&1 | tail -4; python3 -X faulthandler ch22_bugs.py 1 2>&1 | head -4
+> @zig build-exe ch22_bugs.zig -femit-bin=out/ch22_zig 2>&1 | head -3; echo "--- Zig (Debug build):"; out/ch22_zig 2>&1 | head -3 | cut -c1-120
 
-# ---- Chapter 19: documentation that lives next to the code, and is tested
-ch19: | out
-> @echo "######## ch19: how do other languages attach documentation to code?"
-> @python3 -I ch19_docs.py | sed 's/^/   /' | head -8; echo "--- Python doctest (the example inside the docstring is run):"; python3 -m doctest -v ch19_docs.py 2>&1 | tail -3 | sed 's/^/   /'
-> @rm -rf out/rdoc && mkdir -p out/rdoc && rustdoc --edition 2024 --crate-name ch19_docs -o out/rdoc ch19_docs.rs 2>&1 | head -2; echo "--- Rust: rustdoc wrote HTML with the doc comment in it:"; ls out/rdoc/ch19_docs | head -3 | sed 's/^/   /'; grep -o 'Return <code>balance + amount</code>' out/rdoc/ch19_docs/fn.deposit.html | head -1 | sed 's/^/   found: /'
-> @$(RUSTC) --crate-type lib --crate-name ch19_docs -o out/libch18_docs.rlib ch19_docs.rs && rustdoc --edition 2024 --test --crate-name ch19_docs --extern ch19_docs=out/libch18_docs.rlib -L out ch19_docs.rs 2>&1 | grep -E '^test ' | sed 's/^/   /'
-> @(cd out && zig build-lib ../ch19_docs.zig -femit-docs -femit-bin=ch19_zig.a 2>&1 | head -2); echo "--- Zig: -femit-docs wrote:"; ls out/docs | tr '\n' ' '; echo; zig test ch19_docs.zig 2>&1 | tail -1 | sed 's/^/   /'
+# ---- Chapter 23: documentation that lives next to the code, and is tested
+ch23: | out
+> @echo "######## ch23: how do other languages attach documentation to code?"
+> @python3 -I ch23_docs.py | sed 's/^/   /' | head -8; echo "--- Python doctest (the example inside the docstring is run):"; python3 -m doctest -v ch23_docs.py 2>&1 | tail -3 | sed 's/^/   /'
+> @rm -rf out/rdoc && mkdir -p out/rdoc && rustdoc --edition 2024 --crate-name ch23_docs -o out/rdoc ch23_docs.rs 2>&1 | head -2; echo "--- Rust: rustdoc wrote HTML with the doc comment in it:"; ls out/rdoc/ch23_docs | head -3 | sed 's/^/   /'; grep -o 'Return <code>balance + amount</code>' out/rdoc/ch23_docs/fn.deposit.html | head -1 | sed 's/^/   found: /'
+> @$(RUSTC) --crate-type lib --crate-name ch23_docs -o out/libch18_docs.rlib ch23_docs.rs && rustdoc --edition 2024 --test --crate-name ch23_docs --extern ch23_docs=out/libch18_docs.rlib -L out ch23_docs.rs 2>&1 | grep -E '^test ' | sed 's/^/   /'
+> @(cd out && zig build-lib ../ch23_docs.zig -femit-docs -femit-bin=ch23_zig.a 2>&1 | head -2); echo "--- Zig: -femit-docs wrote:"; ls out/docs | tr '\n' ' '; echo; zig test ch23_docs.zig 2>&1 | tail -1 | sed 's/^/   /'
 > @echo "--- C: the documentation is a manual page plus the header:"; man -w 3 fopen; grep -n 'extern FILE \*fopen' /usr/include/stdio.h | cut -c1-80
 
-# ---- Chapter 21: the same assembly functions (mathlib.asm) called from Rust, Zig, and Python
-ch21: | out
-> @echo "######## ch21: can other languages call the same assembly functions?"
-> @llvm-mc -filetype=obj -triple=x86_64-linux-gnu -o $(OUT)/mathlib.o ../../chapters/21-c-ffi/mathlib.asm
-> @echo "--- Rust (extern \"C\" block, #[repr(C)] struct):"; $(RUSTC) -C opt-level=2 -C link-arg=$(OUT)/mathlib.o -o $(OUT)/ch21_rs ch21_call.rs && $(OUT)/ch21_rs | sed 's/^/   /'
-> @echo "--- Zig (extern fn, extern struct):"; zig build-exe ch21_call.zig $(OUT)/mathlib.o -lc -femit-bin=$(OUT)/ch21_zig && $(OUT)/ch21_zig 2>&1 | sed 's/^/   /'
-> @echo "--- Python (ctypes; the declarations are the contract):"; clang -shared -o $(OUT)/libmath.so $(OUT)/mathlib.o && python3 -I ch21_call.py $(OUT)/libmath.so | sed 's/^/   /'
+# ---- Chapter 25: the same assembly functions (mathlib.asm) called from Rust, Zig, and Python
+ch25: | out
+> @echo "######## ch25: can other languages call the same assembly functions?"
+> @llvm-mc -filetype=obj -triple=x86_64-linux-gnu -o $(OUT)/mathlib.o ../../chapters/25-c-ffi/mathlib.asm
+> @echo "--- Rust (extern \"C\" block, #[repr(C)] struct):"; $(RUSTC) -C opt-level=2 -C link-arg=$(OUT)/mathlib.o -o $(OUT)/ch25_rs ch25_call.rs && $(OUT)/ch25_rs | sed 's/^/   /'
+> @echo "--- Zig (extern fn, extern struct):"; zig build-exe ch25_call.zig $(OUT)/mathlib.o -lc -femit-bin=$(OUT)/ch25_zig && $(OUT)/ch25_zig 2>&1 | sed 's/^/   /'
+> @echo "--- Python (ctypes; the declarations are the contract):"; clang -shared -o $(OUT)/libmath.so $(OUT)/mathlib.o && python3 -I ch25_call.py $(OUT)/libmath.so | sed 's/^/   /'
 
-# ---- Chapter 22: what does each language do when standard output cannot be written?
-ch22: | out
-> @echo "######## ch22: what do the languages do when printing fails (/dev/full) or the reader goes away (| head -c 0)?"
-> @gcc -o $(OUT)/w_c ch22_write.c && $(RUSTC) -o $(OUT)/w_rs ch22_write.rs && zig build-exe ch22_write.zig -femit-bin=$(OUT)/w_zig 2>&1 | head -3
-> @for p in "$(OUT)/w_c" "$(OUT)/w_rs" "$(OUT)/w_zig" "python3 -I ch22_write.py"; do $$p > /dev/full 2>/dev/null; full=$$?; bash -c "for i in 1 2 3; do $$p; done 2>/dev/null | head -c 0; exit \$${PIPESTATUS[0]}"; pipe=$$?; printf '   %-28s /dev/full: status %-4s reader gone: status %s\n' "$$p" "$$full" "$$pipe"; done
+# ---- Chapter 26: what does each language do when standard output cannot be written?
+ch26: | out
+> @echo "######## ch26: what do the languages do when printing fails (/dev/full) or the reader goes away (| head -c 0)?"
+> @gcc -o $(OUT)/w_c ch26_write.c && $(RUSTC) -o $(OUT)/w_rs ch26_write.rs && zig build-exe ch26_write.zig -femit-bin=$(OUT)/w_zig 2>&1 | head -3
+> @for p in "$(OUT)/w_c" "$(OUT)/w_rs" "$(OUT)/w_zig" "python3 -I ch26_write.py"; do $$p > /dev/full 2>/dev/null; full=$$?; bash -c "for i in 1 2 3; do $$p; done 2>/dev/null | head -c 0; exit \$${PIPESTATUS[0]}"; pipe=$$?; printf '   %-28s /dev/full: status %-4s reader gone: status %s\n' "$$p" "$$full" "$$pipe"; done

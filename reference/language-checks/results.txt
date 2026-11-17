@@ -228,61 +228,61 @@ Python, remove from the front of 100000 items:  list.pop(0) 0.631 s   deque.popl
 Python, insert 20000 items at the front:   list.insert(0, x) 0.043 s   deque.appendleft(x) 0.001 s
 Python list as a stack: append 1,2,3 then pop -> 3 2 1
 
-######## ch17: files in other languages, and the system calls they make
+######## ch21: files in other languages, and the system calls they make
 C: read back 10000 bytes one fgetc at a time
 C: fopen("/no/such/file") = (nil), errno = 2 (No such file or directory)
---- C, system calls on /tmp/ch17_c.txt (written with 10000 fputc calls, read with 10000 fgetc calls):
-   openat(AT_FDCWD, "/tmp/ch17_c.txt", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3
+--- C, system calls on /tmp/ch21_c.txt (written with 10000 fputc calls, read with 10000 fgetc calls):
+   openat(AT_FDCWD, "/tmp/ch21_c.txt", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3
    write(3, "abcdefghijklmnopqrstuvwxyzabcdef"..., 4096) = 4096
    write(3, "opqrstuvwxyzabcdefghijklmnopqrst"..., 4096) = 4096
    write(3, "cdefghijklmnopqrstuvwxyzabcdefgh"..., 1808) = 1808
-   openat(AT_FDCWD, "/tmp/ch17_c.txt", O_RDONLY) = 3
+   openat(AT_FDCWD, "/tmp/ch21_c.txt", O_RDONLY) = 3
    read(3, "abcdefghijklmnopqrstuvwxyzabcdef"..., 4096) = 4096
    read(3, "opqrstuvwxyzabcdefghijklmnopqrst"..., 4096) = 4096
    read(3, "cdefghijklmnopqrstuvwxyzabcdefgh"..., 4096) = 1808
 Rust: read back 10000 bytes with read_to_string
-Rust: fs::write then fs::rename worked (note: fs::write does not call fsync; our file_save, Section 17.7, does)
+Rust: fs::write then fs::rename worked (note: fs::write does not call fsync; our file_save, Section 21.7, does)
 Rust: File::open("/no/such/file") -> NotFound; raw_os_error = Some(2); text: No such file or directory (os error 2)
 --- Rust, system calls on the file:
    read(3, "vclock]\n7135f4dd8000-7135f4dda00"..., 1024) = 818
-   openat(AT_FDCWD, "/tmp/ch17_rs.txt", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3
+   openat(AT_FDCWD, "/tmp/ch21_rs.txt", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3
    write(3, "abcdefghijklmnopqrstuvwxyzabcdef"..., 10000) = 10000
-   openat(AT_FDCWD, "/tmp/ch17_rs.txt", O_RDONLY|O_CLOEXEC) = 3
+   openat(AT_FDCWD, "/tmp/ch21_rs.txt", O_RDONLY|O_CLOEXEC) = 3
    read(3, "abcdefghijklmnopqrstuvwxyzabcdef"..., 10000) = 10000
-   openat(AT_FDCWD, "/tmp/ch17_rs.tmp", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3
+   openat(AT_FDCWD, "/tmp/ch21_rs.tmp", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3
    write(3, "abcdefghijklmnopqrstuvwxyzabcdef"..., 10000) = 10000
-   rename("/tmp/ch17_rs.tmp", "/tmp/ch17_rs2.txt") = 0
+   rename("/tmp/ch21_rs.tmp", "/tmp/ch21_rs2.txt") = 0
 Python: read back 10000 bytes with f.read()
-Python: write, flush, fsync, then os.replace (the save recipe of Section 17.7) worked
+Python: write, flush, fsync, then os.replace (the save recipe of Section 21.7) worked
 Python: open('/no/such/file') -> FileNotFoundError errno 2 ENOENT - No such file or directory
 --- Python, system calls:
-   openat(AT_FDCWD, "/tmp/ch17_py.txt", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3
-   openat(AT_FDCWD, "/tmp/ch17_py.txt", O_RDONLY|O_CLOEXEC) = 3
-   openat(AT_FDCWD, "/tmp/ch17_py.tmp", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3
+   openat(AT_FDCWD, "/tmp/ch21_py.txt", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3
+   openat(AT_FDCWD, "/tmp/ch21_py.txt", O_RDONLY|O_CLOEXEC) = 3
+   openat(AT_FDCWD, "/tmp/ch21_py.tmp", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 3
    fsync(3)                                = 0
-   rename("/tmp/ch17_py.tmp", "/tmp/ch17_py2.txt") = 0
+   rename("/tmp/ch21_py.tmp", "/tmp/ch21_py2.txt") = 0
 Zig: read back 10000 bytes with readFileAlloc
 Zig: openFile("/no/such/file") -> error.FileNotFound
 
-######## ch18: how do other languages report an assertion failure, an out-of-bounds index, and a crash?
+######## ch22: how do other languages report an assertion failure, an out-of-bounds index, and a crash?
 --- C, assert:
-ch18_c: ch18_bugs.c:9: main: Assertion `which != 0 && "an invariant that does not hold"' failed.
+ch22_c: ch22_bugs.c:9: main: Assertion `which != 0 && "an invariant that does not hold"' failed.
 --- C, AddressSanitizer on table[3] = 99:
    ==447211==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x78b479bf004c at pc 0x5feabd2846a0 bp 0x7
    WRITE of size 4 at 0x78b479bf004c thread T0
    Address 0x78b479bf004c is located in stack of thread T0 at offset 76 in frame
-   SUMMARY: AddressSanitizer: stack-buffer-overflow /home/dakota/assembly_book/reference/language-checks/ch18_bug
+   SUMMARY: AddressSanitizer: stack-buffer-overflow /home/dakota/assembly_book/reference/language-checks/ch22_bug
 --- Rust (debug build), index out of bounds / overflow / backtrace / debug_assert:
-thread 'main' (447240) panicked at ch18_bugs.rs:7:24:
+thread 'main' (447240) panicked at ch22_bugs.rs:7:24:
 index out of bounds: the len is 3 but the index is 3
-thread 'main' (447242) panicked at ch18_bugs.rs:8:66:
+thread 'main' (447242) panicked at ch22_bugs.rs:8:66:
 attempt to add with overflow
 stack backtrace:
-   3: ch18_bugs::main
-thread 'main' (447247) panicked at ch18_bugs.rs:9:16:
+   3: ch22_bugs::main
+thread 'main' (447247) panicked at ch22_bugs.rs:9:16:
 an invariant that does not hold
 --- Python, IndexError traceback, then faulthandler on a real SIGSEGV:
-  File "/home/dakota/assembly_book/reference/language-checks/ch18_bugs.py", line 6, in <module>
+  File "/home/dakota/assembly_book/reference/language-checks/ch22_bugs.py", line 6, in <module>
     print(table[3])                          # IndexError: the traceback names the line
           ~~~~~^^^
 IndexError: list index out of range
@@ -292,10 +292,10 @@ Current thread 0x000073ca12df31c0 [python3] (most recent call first):
   File "/usr/lib/python3.14/ctypes/__init__.py", line 621 in string_at
 --- Zig (Debug build):
 thread 447268 panic: index out of bounds: index 3, len 3
-/home/dakota/assembly_book/reference/language-checks/ch18_bugs.zig:7:10: 0x11e95ec in main (ch18_bugs.zig)
+/home/dakota/assembly_book/reference/language-checks/ch22_bugs.zig:7:10: 0x11e95ec in main (ch22_bugs.zig)
     table[i] = 99;                           // index out of bounds: panics in a Debug build
 
-######## ch19: how do other languages attach documentation to code?
+######## ch23: how do other languages attach documentation to code?
    Python Library Documentation: function deposit in module __main__
    
    deposit(balance, amount)
@@ -313,7 +313,7 @@ thread 447268 panic: index out of bounds: index 3, len 3
    fn.deposit.html
    index.html
    found: Return <code>balance + amount</code>
-   test ch19_docs.rs - deposit (line 11) ... ok
+   test ch23_docs.rs - deposit (line 11) ... ok
    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 --- Zig: -femit-docs wrote:
 index.html main.js main.wasm sources.tar 
@@ -324,7 +324,7 @@ index.html main.js main.wasm sources.tar
 296:extern FILE *fopen64 (const char *__restrict __filename,
 313:extern FILE *fopencookie (void *__restrict __magic_cookie,
 
-######## ch21: can other languages call the same assembly functions?
+######## ch25: can other languages call the same assembly functions?
 --- Rust (extern "C" block, #[repr(C)] struct):
    hello from Rust through libc
    sum_ints = 81
@@ -342,8 +342,8 @@ index.html main.js main.wasm sources.tar
    sum_ints of three 2e9 values, declared correctly: 6000000000
    ... with the default restype (int):  1705032704
 
-######## ch22: what do the languages do when printing fails (/dev/full) or the reader goes away (| head -c 0)?
+######## ch26: what do the languages do when printing fails (/dev/full) or the reader goes away (| head -c 0)?
    out/w_c                      /dev/full: status 0    reader gone: status 141
    out/w_rs                     /dev/full: status 101  reader gone: status 101
    out/w_zig                    /dev/full: status 1    reader gone: status 1
-   python3 -I ch22_write.py     /dev/full: status 120  reader gone: status 120
+   python3 -I ch26_write.py     /dev/full: status 120  reader gone: status 120

@@ -1,0 +1,87 @@
+.\" challenge-copyfile.1 - a manual page for chapters/21-files/copyfile (Chapter 23 challenge).
+.TH COPYFILE 1 "November 2026" "Assembly-First Programming" "User Commands"
+.SH NAME
+copyfile \- copy the contents of one file to another
+.SH SYNOPSIS
+.B copyfile
+.I SOURCE
+.I DESTINATION
+.SH DESCRIPTION
+.B copyfile
+copies the bytes of
+.I SOURCE
+to
+.IR DESTINATION .
+If
+.I DESTINATION
+does not exist it is created with mode 0644 (before the umask is applied); if it exists, its old contents are discarded.
+.PP
+The copy is made in pieces of up to 4096 bytes. Each piece is written completely before the next is read,
+and exactly as many bytes are written as were read.
+The destination is closed, and the result of closing it is checked, before the program reports success.
+.PP
+.B copyfile
+does not copy the permissions, owner, or times of the source, does not follow a request to copy a directory,
+and does not protect against
+.I SOURCE
+and
+.I DESTINATION
+being the same file: that case empties the file.
+.SH EXIT STATUS
+.TP
+.B 0
+Every byte was copied.
+.TP
+.B 1
+A file could not be opened, read, or written.
+.TP
+.B 2
+The wrong number of arguments was given.
+.SH DIAGNOSTICS
+Messages go to standard error. Each has the form
+.RS
+.PP
+.B copyfile: cannot ACTION NAME: REASON
+.RE
+.PP
+where
+.I ACTION
+is one of
+.B open
+(the source could not be opened),
+.B create
+(the destination could not be opened for writing),
+.B read
+(reading the source failed), or
+.B write
+(writing or closing the destination failed, such as a full disk),
+.I NAME
+is the file concerned, and
+.I REASON
+is the system's message, for example
+.IR "No such file or directory" ,
+.IR "Permission denied" ,
+.IR "Is a directory" ,
+or
+.IR "No space left on device" .
+.PP
+The usage message is
+.BR "usage: copyfile SOURCE DESTINATION" .
+.SH EXAMPLES
+.PP
+.RS
+.EX
+$ copyfile notes.txt backup.txt
+$ copyfile /dev/null empty.txt
+$ copyfile notes.txt /dev/full
+copyfile: cannot write /dev/full: No space left on device
+.EE
+.RE
+.SH BUGS
+A file is not copied atomically: if the program is interrupted, the destination may be left incomplete.
+.SH SEE ALSO
+.BR cp (1),
+.BR open (2),
+.BR read (2),
+.BR write (2),
+.BR close (2)

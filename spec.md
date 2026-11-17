@@ -101,7 +101,7 @@ A successful reader can:
 | Kernel interface | Linux x86-64 syscall ABI, taught as distinct from function calls |
 | Program format | ELF for main curriculum |
 | Main interface | Terminal/CLI |
-| Optional Windows project | `llvm-mc -triple=x86_64-pc-windows-msvc` (COFF output confirmed), PE/COFF, documented Win32 APIs, Microsoft x64 ABI; LLVM installed from the official release archive together with Visual Studio's Windows SDK and C/C++ headers and runtime (needed for C anyway); link command to be tested in Chapter 21 |
+| Optional Windows project | `llvm-mc -triple=x86_64-pc-windows-msvc` (COFF output confirmed), PE/COFF, documented Win32 APIs, Microsoft x64 ABI; LLVM installed from the official release archive together with Visual Studio's Windows SDK and C/C++ headers and runtime (needed for C anyway); link command to be tested in Chapter 25 |
 
 Pin and test a supported distribution/toolchain baseline before publication. Document any architecture-specific commands, output variability, and compatibility assumptions.
 
@@ -141,11 +141,11 @@ A progressively constructed command-line character sheet/manager for Old-School 
 - **Optional end-of-chapter bonus:** create a linker map (`-Wl,-Map=program.map` with a GCC-driven link), identify sections and symbols, and compare it to an assembler listing (`llvm-mc --show-encoding`). Explain that the map reflects link-time layout while the listing reflects assembly of source.
 - Include a deliberately broken ABI example (e.g., stack misalignment or clobbered callee-saved register) with a guided debugger investigation.
 
-### Optional Chapter 21 capstone — Native Windows CLI
+### Optional Chapter 25 capstone — Native Windows CLI
 
 - **Goal:** Build a native x86-64 Windows console greeting program that prompts for a name, reads standard input, and prints a personalized response. This is an optional end-of-chapter exercise, not a second primary platform or a new required chapter.
-- **Tools:** `llvm-mc` targeting `x86_64-pc-windows-msvc`, an LLVM or Microsoft PE/COFF linker, and import libraries from the Windows SDK (installed with Visual Studio, which also supplies the C/C++ headers and runtime that Chapter 21's C work needs); build/run on Windows, or cross-build on Linux and optionally test under Wine. Document commands for the selected tested toolchain.
-- **Setting up a C environment on Windows (suggested in Chapter 21):** recommend **MSYS2** (its official docs suggest the `UCRT64` environment, GCC-based, if unsure; `CLANG64` provides LLVM/Clang) or **LLVM/Clang** installed from the official LLVM releases. Cite the MSYS2 and LLVM official documentation. Readers on WSL do not need either; they already have GCC and Clang on Linux (Chapter 2, Appendix A).
+- **Tools:** `llvm-mc` targeting `x86_64-pc-windows-msvc`, an LLVM or Microsoft PE/COFF linker, and import libraries from the Windows SDK (installed with Visual Studio, which also supplies the C/C++ headers and runtime that Chapter 25's C work needs); build/run on Windows, or cross-build on Linux and optionally test under Wine. Document commands for the selected tested toolchain.
+- **Setting up a C environment on Windows (suggested in Chapter 25):** recommend **MSYS2** (its official docs suggest the `UCRT64` environment, GCC-based, if unsure; `CLANG64` provides LLVM/Clang) or **LLVM/Clang** installed from the official LLVM releases. Cite the MSYS2 and LLVM official documentation. Readers on WSL do not need either; they already have GCC and Clang on Linux (Chapter 2, Appendix A).
 - **APIs:** Use documented Win32 functions such as `GetStdHandle`, `ReadFile`, `WriteFile`, and `ExitProcess`; explain DLL imports and import libraries. Distinguish `kernel32.dll` and `KernelBase.dll` from the `System32` directory. Explain `ntdll.dll` as a lower-level Native API and syscall-stub layer, not the recommended interface for this exercise. Avoid direct Windows syscalls and hard-coded syscall numbers because they are not a stable supported application interface.
 - **ABI comparison:** Contrast Microsoft x64 with System V AMD64: RCX/RDX/R8/R9 versus RDI/RSI/RDX/RCX/R8/R9 for integer/pointer arguments, 32-byte caller-allocated shadow space, stack alignment, register preservation, and error-handling conventions. Compare PE/COFF to ELF.
 - **Input correctness:** Bound input to the allocated buffer, handle byte counts and errors, and address console line endings; do not assume null-terminated input from `ReadFile`.
@@ -253,7 +253,7 @@ Each chapter should be independently navigable. Keep exercise solutions out of t
 7. UEFI build method and toolchain, chosen to minimize setup complexity.
 8. AVR assembler and flashing workflow; required parts list for the reaction timer.
 9. Exact RISC-V ISA extensions, firmware/boot path, and UART assumptions under QEMU.
-10. Tested Windows cross-compilation/linking and Wine or native execution instructions for the optional Chapter 21 project.
+10. Tested Windows cross-compilation/linking and Wine or native execution instructions for the optional Chapter 25 project.
 11. Exercise solution publication policy (same repository, separate branch, or delayed release).
 
 ## 14. Guiding principle

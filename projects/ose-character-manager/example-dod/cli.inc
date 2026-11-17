@@ -1,4 +1,4 @@
-# cli.inc - the command line of the OSE character manager (Chapter 22): options, the usage text, and error exits.
+# cli.inc - the command line of the OSE character manager (Chapter 26): options, the usage text, and error exits.
 #
 #   character                 start with the four built-in characters
 #   character FILE            start with the party loaded from FILE (a save file: see persist.inc)

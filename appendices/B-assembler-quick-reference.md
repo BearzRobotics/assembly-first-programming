@@ -149,7 +149,7 @@ A **directive** tells the assembler something; it is not an instruction the CPU 
 | `.section .rodata` | initialized, read-only data |
 | `.bss` | zero-filled space; costs no file size |
 | `.globl label` | export a symbol: `_start` must be global |
-| `.extern label` | a symbol defined in another file or library (Chapters 20 and 21); `llvm-mc` also treats any undefined name as external |
+| `.extern label` | a symbol defined in another file or library (Chapters 24 and 25); `llvm-mc` also treats any undefined name as external |
 | `.balign N` | pad up to a multiple of `N` bytes |
 | `.code16` / `.code32` / `.code64` | assemble 16-, 32-, or 64-bit instructions (the target default is 64 for `x86_64`) |
 

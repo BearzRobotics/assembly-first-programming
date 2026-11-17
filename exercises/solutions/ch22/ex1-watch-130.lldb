@@ -1,0 +1,11 @@
+# ex1-watch-130.lldb - stop only when the balance in chapters/22-debugging/deposit reaches 130.
+# Run (from chapters/22-debugging):   lldb -b -s ../../exercises/solutions/ch22/ex1-watch-130.lldb ./deposit
+process launch --stop-at-entry
+watchpoint set expression -w write -s 4 -- &balance
+watchpoint modify -c "*(int*)&balance == 130"
+continue
+# The watchpoint stops AFTER the write, so the arrow is on the line after `add [rip + balance], edi`.
+bt
+register read ecx
+x/dw &balance
+kill

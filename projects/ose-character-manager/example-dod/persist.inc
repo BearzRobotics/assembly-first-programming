@@ -1,4 +1,4 @@
-# persist.inc - OSE character manager, Chapter 17: SAVE the party to a file and LOAD it back.
+# persist.inc - OSE character manager, Chapter 21: SAVE the party to a file and LOAD it back.
 # Included by character.asm (after the party, the class names, and the helpers exist).
 #
 # THE SAVE FILE FORMAT (version 1). It is plain text so a person can read, edit, and compare it:

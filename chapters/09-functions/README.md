@@ -80,11 +80,11 @@ Two terms to keep apart:
 - **Caller:** the code that executes `call`. If it has a value in a caller-saved register that it still needs after the call, *it* must save it (to a callee-saved register, or onto the stack).
 - **Callee:** the function being called. If it wants to use a callee-saved register, *it* must save the old value first and restore it before `ret`.
 
-This is why Chapter 6's loop counter lived in `r12`/`rbx` instead of `rcx`: `syscall` does not honor *this* convention, it destroys `rcx` and `r11`. A syscall is a request to the kernel with its own rules (the argument registers even differ: the 4th argument is `r10`, not `rcx`). A *function call* follows the System V convention. Chapter 21 puts the two side by side.
+This is why Chapter 6's loop counter lived in `r12`/`rbx` instead of `rcx`: `syscall` does not honor *this* convention, it destroys `rcx` and `r11`. A syscall is a request to the kernel with its own rules (the argument registers even differ: the 4th argument is `r10`, not `rcx`). A *function call* follows the System V convention. Chapter 25 puts the two side by side.
 
 ### Stack alignment
 
-The ABI also requires that **`rsp + 8` is a multiple of 16 at the first instruction of a function** (equivalently: `rsp` is a multiple of 16 just before the `call`, and `call` pushes 8 bytes). This matters little in our own functions but a lot when you call library code (Chapter 21), where a misaligned stack can crash the program. We follow the rule from the start. In `functions.asm` and `sheet.asm` the comments show where `push` and `sub rsp, 8` keep `rsp` aligned. I checked that in GDB: at the entry of `strlen`, `write_num`, `write_z`, and `write_buf`, `(rsp + 8) % 16` is 0.
+The ABI also requires that **`rsp + 8` is a multiple of 16 at the first instruction of a function** (equivalently: `rsp` is a multiple of 16 just before the `call`, and `call` pushes 8 bytes). This matters little in our own functions but a lot when you call library code (Chapter 25), where a misaligned stack can crash the program. We follow the rule from the start. In `functions.asm` and `sheet.asm` the comments show where `push` and `sub rsp, 8` keep `rsp` aligned. I checked that in GDB: at the entry of `strlen`, `write_num`, `write_z`, and `write_buf`, `(rsp + 8) % 16` is 0.
 
 ## 9.4 Writing functions
 
@@ -147,7 +147,7 @@ f:
     ret
 ```
 
-`leave` undoes the prologue in one instruction. Section 3.2.2 of the ABI gives the layout: at `rbp` is the saved caller's `rbp`, just above it (`8(%rbp)`) is the return address, and the locals sit below. Compilers often omit the frame pointer to free `rbp` as a normal register (the ABI says it is optional); Chapter 21 shows both forms.
+`leave` undoes the prologue in one instruction. Section 3.2.2 of the ABI gives the layout: at `rbp` is the saved caller's `rbp`, just above it (`8(%rbp)`) is the return address, and the locals sit below. Compilers often omit the frame pointer to free `rbp` as a normal register (the ABI says it is optional); Chapter 25 shows both forms.
 
 `write_num` in the sheet uses this pattern: its digit buffer is a 16-byte local variable on the stack, not a fixed `.bss` buffer. That is better: every call gets its own buffer, and the memory is released automatically when the function returns.
 
@@ -250,6 +250,6 @@ A "stack trace" is a walk down the call chain. **Rust** builds it from the machi
 | **Rust** | `thread 'main' has overflowed its stack` (exit status 134 = signal 6, abort) |
 | **Python** | `RecursionError: maximum recursion depth exceeded`: Python counts the depth itself and stops with an exception |
 
-C compilers follow the System V calling convention of this chapter, and Rust and Zig do too for functions declared for it (`extern "C"` in Rust, `export` in Zig). That is why assembly can call them and they can call assembly: Chapter 20 links an assembly `main` to a C, a Rust, and a Zig function and runs the result.
+C compilers follow the System V calling convention of this chapter, and Rust and Zig do too for functions declared for it (`extern "C"` in Rust, `export` in Zig). That is why assembly can call them and they can call assembly: Chapter 24 links an assembly `main` to a C, a Rust, and a Zig function and runs the result.
 
 **OSE milestone:** the character sheet is built from reusable functions (`write_buf`, `write_z`, `write_p`, `write_num`, `strlen`) with the output unchanged.

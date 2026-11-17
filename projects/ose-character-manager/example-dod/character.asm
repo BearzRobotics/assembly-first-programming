@@ -1,4 +1,4 @@
-# character.asm - the OSE character manager, fully data-oriented (the worked solution of Chapter 22's final challenge).
+# character.asm - the OSE character manager, fully data-oriented (the worked solution of Chapter 26's final challenge).
 #
 # A party of tabletop characters kept in memory, driven by one-letter commands read from standard input.
 #
@@ -22,9 +22,9 @@
 .include "character.inc"
 .include "vec.inc"                  # (vec.inc includes heap.inc)
 .include "party.inc"                # Chapter 16: the party as columns
-.include "columns.inc"              # Chapter 22 challenge: moving a character between parties without a record
-.include "file.inc"                 # Chapter 17: open, write_all, file_load, file_save (and errno_name)
-.include "cli.inc"                  # Chapter 22: options, usage, die, output_failed
+.include "columns.inc"              # Chapter 26 challenge: moving a character between parties without a record
+.include "file.inc"                 # Chapter 21: open, write_all, file_load, file_save (and errno_name)
+.include "cli.inc"                  # Chapter 26: options, usage, die, output_failed
 
 
 .data

@@ -9,12 +9,12 @@ The running project of *Assembly-First Programming*: a small command-line progra
 You need `llvm-mc` (package `llvm`), the GNU linker `ld` (package `binutils`), and `make`. Each stage of the project is a directory, and each directory builds with `make`:
 
 ```console
-$ cd ch22-final
+$ cd ch26-final
 $ make
 $ ./character            # or: ./character party.ini     ./character --help
 ```
 
-`make test` runs that stage's tests (some also need `python3`, `strace`, and `lldb`). The finished program is in `ch22-final/`; it builds `character` (the program), `character_debug` (the same program with invariant checks), and two test-only builds, each with a deliberately planted bug that a check must catch: `character_corrupt` (a bad level) and `character_leak` (a forgotten free). `make test` there also runs the **audit** (below).
+`make test` runs that stage's tests (some also need `python3`, `strace`, and `lldb`). The finished program is in `ch26-final/`; it builds `character` (the program), `character_debug` (the same program with invariant checks), and two test-only builds, each with a deliberately planted bug that a check must catch: `character_corrupt` (a bad level) and `character_leak` (a forgotten free). `make test` there also runs the **audit** (below).
 
 The user manual is a manual page. Read it without installing anything:
 
@@ -35,12 +35,12 @@ $ man -l docs/ose-character.1
 | `ch14-heap` | 14 | the party on the heap (it can grow) |
 | `ch15-collection` | 15 | the party as a growable array (`vec`), a current character, removal by name, undo |
 | `ch16-columns` | 16 | the party stored as **columns** (a structure of arrays) instead of an array of records; whole-party commands `h` (rest), `d` (damage), `t` (totals) that read only the columns they need |
-| `ch17-persistence` | 17 | save and load, in a documented text format |
-| `ch18-invariants` | 18 | a debug build that checks the party's invariants |
-| `ch20-linked` | 20 | the Chapter 12 program built from separate object files and linked |
-| `ch22-final` | 22 | the finished program: command line (`FILE`, `--help`, `--version`), checked output, one current header, an audit, and the Chapter 16 columns |
+| `ch21-persistence` | 17 | save and load, in a documented text format |
+| `ch22-invariants` | 18 | a debug build that checks the party's invariants |
+| `ch24-linked` | 20 | the Chapter 12 program built from separate object files and linked |
+| `ch26-final` | 22 | the finished program: command line (`FILE`, `--help`, `--version`), checked output, one current header, an audit, and the Chapter 16 columns |
 
-The stages from Chapter 17 to Chapter 20 keep the record-based party of Chapter 15, so that each chapter changes one thing; the finished program takes the Chapter 16 layout (a **hybrid**: columns in memory, whole records at the edges, where a save file is read and written). The end-of-book challenge in Chapter 22 asks you to take it all the way, and `example-dod/` is one solution.
+The stages from Chapter 21 to Chapter 24 keep the record-based party of Chapter 15, so that each chapter changes one thing; the finished program takes the Chapter 16 layout (a **hybrid**: columns in memory, whole records at the edges, where a save file is read and written). The end-of-book challenge in Chapter 26 asks you to take it all the way, and `example-dod/` is one solution.
 
 ## How it is built
 
@@ -66,11 +66,11 @@ Conventions: functions are documented by the comment above them (arguments, resu
 
 ## The audit
 
-`make test` in `ch22-final/` runs, besides the session tests of earlier chapters: `tests/check_cli.py` (options, statuses, `/dev/full`, a closed output, SIGPIPE), `tests/check_abi.py` (every library function keeps the callee-saved registers, using Chapter 21's `abi_check`), `tests/check_leaks.py` (with `strace`: every mapping unmapped and every file closed at exit), and `tests/fuzz_input.py` (hostile random sessions never crash or hang the debug build). Each check is shown to work against a control that is wrong on purpose.
+`make test` in `ch26-final/` runs, besides the session tests of earlier chapters: `tests/check_cli.py` (options, statuses, `/dev/full`, a closed output, SIGPIPE), `tests/check_abi.py` (every library function keeps the callee-saved registers, using Chapter 25's `abi_check`), `tests/check_leaks.py` (with `strace`: every mapping unmapped and every file closed at exit), and `tests/fuzz_input.py` (hostile random sessions never crash or hang the debug build). Each check is shown to work against a control that is wrong on purpose.
 
 ## The save file
 
-Plain text, INI-style, version 1. The specification is the comment at the top of `ch17-persistence/persist.inc` (and the manual page's FILES section). In short: `format=1`, an optional `current=N`, and one `[character]` section per character with twelve `key=value` lines.
+Plain text, INI-style, version 1. The specification is the comment at the top of `ch21-persistence/persist.inc` (and the manual page's FILES section). In short: `format=1`, an optional `current=N`, and one `[character]` section per character with twelve `key=value` lines.
 
 ## Limitations
 

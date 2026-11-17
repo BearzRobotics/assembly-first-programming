@@ -1,5 +1,5 @@
 # abi_audit_lib.asm - every function of the OSE library in ONE shared object, so check_abi.py can call each of them
-# through the abi_check tool of Chapter 21. This file is used only by the audit; the program does not use it.
+# through the abi_check tool of Chapter 25. This file is used only by the audit; the program does not use it.
 .intel_syntax noprefix
 
 .globl strlen, write_buf, write_z, write_p, write_num, write_num_pad, read_line, parse_uint

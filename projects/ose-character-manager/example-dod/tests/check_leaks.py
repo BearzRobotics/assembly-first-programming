@@ -4,7 +4,7 @@ strace records every mmap/munmap (the allocator's only system calls, lib/heap_fu
 A block that was mapped and never unmapped is a leak; so is a descriptor that was opened and never closed.
 Runs the session tests, two loads of bad files, and random sessions of add/remove/undo/save/load (the commands that allocate).
 HISTORY: the first version loaded only good files and missing files, and did NOT notice a planted leak on the 'rejected file' path;
-the two bad-file sessions above were added after that was found (Chapter 22, exercise 4)."""
+the two bad-file sessions above were added after that was found (Chapter 26, exercise 4)."""
 import glob, os, random, re, subprocess, sys, tempfile
 prog = os.path.abspath(sys.argv[1])
 work = tempfile.mkdtemp()
