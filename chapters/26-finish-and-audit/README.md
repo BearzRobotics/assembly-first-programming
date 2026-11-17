@@ -390,8 +390,8 @@ Solutions are in `exercises/solutions/ch26/` (`python3 -I check_ch26.py` re-chec
 
 Two, in `debugging/broken/`.
 
-- [`26-leaked-block/`](../../debugging/broken/30-leaked-block/): the output is right and the exit status is 0, yet the program loses memory. Find which input loses it, with `strace` and a counting one-liner, and say which path forgets what it owns.
-- [`26-silent-failure/`](../../debugging/broken/30-silent-failure/): `./report > report.txt && echo done` says `done` when the disk is full. Reproduce it with `/dev/full`, find the system call result the program ignored, and fix it.
+- [`26-leaked-block/`](../../debugging/broken/26-leaked-block/): the output is right and the exit status is 0, yet the program loses memory. Find which input loses it, with `strace` and a counting one-liner, and say which path forgets what it owns.
+- [`26-silent-failure/`](../../debugging/broken/26-silent-failure/): `./report > report.txt && echo done` says `done` when the disk is full. Reproduce it with `/dev/full`, find the system call result the program ignored, and fix it.
 
 ## 26.14 Documentation exercise
 

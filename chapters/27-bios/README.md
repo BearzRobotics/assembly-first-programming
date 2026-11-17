@@ -293,7 +293,7 @@ The test also runs `stage1.bin` *alone*, as a disk with no second sector: the re
 
 ## 27.8 The bug: a register the callee changes
 
-The first version of `boot_modifier.asm` worked on none of its inputs. Every score got the same answer, `Modifier: -1`, even `2`, which should have been refused. It is a broken program in this book: [`27-clobbered-register`](../../debugging/broken/31-clobbered-register/), with the diagnosis in the solution. It is the Chapter 9 lesson again, with fewer registers to hide in: the number being read was kept in `bx`, and `put_char` and `print` set `bx` to `0x0007` (page 0, grey) for the BIOS before they returned.
+The first version of `boot_modifier.asm` worked on none of its inputs. Every score got the same answer, `Modifier: -1`, even `2`, which should have been refused. It is a broken program in this book: [`27-clobbered-register`](../../debugging/broken/27-clobbered-register/), with the diagnosis in the solution. It is the Chapter 9 lesson again, with fewer registers to hide in: the number being read was kept in `bx`, and `put_char` and `print` set `bx` to `0x0007` (page 0, grey) for the BIOS before they returned.
 
 ## 27.9 What this is not
 
@@ -318,7 +318,7 @@ Write a boot sector that asks for **two** ability scores and prints which one is
 
 ## 27.12 Broken program
 
-[`27-clobbered-register/`](../../debugging/broken/31-clobbered-register/): every score gets `Modifier: -1`, and `2` is accepted. Reason from the symptom: what do the answers have in common, and where does that value come from? The solution explains how to find it without a debugger, and why the fix belongs in the callee.
+[`27-clobbered-register/`](../../debugging/broken/27-clobbered-register/): every score gets `Modifier: -1`, and `2` is accepted. Reason from the symptom: what do the answers have in common, and where does that value come from? The solution explains how to find it without a debugger, and why the fix belongs in the callee.
 
 ## 27.13 Documentation exercise
 

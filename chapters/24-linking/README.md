@@ -492,8 +492,8 @@ Write two files that **call each other**: `ping.asm` defines `ping(n) = n + pong
 
 Two, in `debugging/broken/`. Diagnose each with the tools of this chapter and write down the root cause.
 
-- [`24-forgot-global/`](../../debugging/broken/28-forgot-global/): the program will not link. What does the message mean, and which `nm` command confirms the cause?
-- [`24-misspelled-start/`](../../debugging/broken/28-misspelled-start/): the build "succeeds", the program prints `Hello!` and then crashes. Find where the program *actually* starts (`readelf -h`, `nm`) and explain why it crashes at address `0x1`. Hint: reread the third linker message in §24.6, and Chapter 9's unbalanced stack.
+- [`24-forgot-global/`](../../debugging/broken/24-forgot-global/): the program will not link. What does the message mean, and which `nm` command confirms the cause?
+- [`24-misspelled-start/`](../../debugging/broken/24-misspelled-start/): the build "succeeds", the program prints `Hello!` and then crashes. Find where the program *actually* starts (`readelf -h`, `nm`) and explain why it crashes at address `0x1`. Hint: reread the third linker message in §24.6, and Chapter 9's unbalanced stack.
 
 ## 24.13 Documentation exercise
 

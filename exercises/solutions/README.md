@@ -34,6 +34,7 @@ $ llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g ex2-exit-42.asm -o ex.o && l
 | ch07 ex2 | with separate lengths and four elements each: `eax` = 1000000, `rbx` = 26000000000 |
 | ch07 ex3 | `&qwords` = `0x402015` in our build; `+16` = `0x402025` holds 7000000000 |
 | ch07 ex4 | `lea r15,[r12+r12*2]` then `lea r15,[names+r15]`; prints the same six lines |
+| ch07 ex5 | [`ex5-parallel-arrays.asm`](ch07/ex5-parallel-arrays.asm): `hp` 8, 5, 11 with maxima 8, 8, 11 heal to 8, 6, 11; the total, 25, is the exit status. Loop 1 reads both arrays; loop 2 reads only `hp`. |
 | ch07 challenge | reverse order: `CHA CON DEX WIS INT STR` |
 | ch08 ex1 | lowercase: `sub edx,'A'` / `cmp edx,'Z'-'A'` / `add eax,32`; prints `brannoc thistledown, level 1` |
 | ch08 ex2 | without the 0, the first scan runs on: it prints `Brannoc`, the BEL byte (the length prefix 7), `Brannoc` (the second string), a newline (the byte of `newline`), and a stray `,` that follows the data in our build, then stops at the next 0 byte. Then the program's own newline and the correctly measured second string follow. The stray bytes depend on the file layout. |
@@ -67,6 +68,7 @@ $ llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g ex2-exit-42.asm -o ex.o && l
 | ch12 ex2 | after inserting `.gold: resd 1` after `.xp`, `character_size` is **56** (was 52) and every later offset moved by 4, yet no other file changed and all 12 tests still passed: the program uses `character.field` names, never numbers. (Tested on a scratch copy of the library.) |
 | ch12 ex3 | `character_copy` with `mov ecx, character_size` / `rep movsb`: after changing the copy's level to 5, the source still shows level 1, and the copy's name is `Hero` |
 | ch12 ex4 | option 6 with `ask_number(…, 1, 4)`, then `dec eax` and store in `class_id`: `0` and `5` give the range message, `abc` gives "Please type a whole number.", `3` gives `Class: Magic-User` |
+| ch12 ex5 | [`ex5-two-layouts.asm`](ch12/ex5-two-layouts.asm): totals the same hit points in both layouts and counts the distinct 64-byte lines read. N = 3: records 2 lines, column 1 line; N = 16 (`--defsym N=16`): records 13 lines, column 1 line. Same total either way (33; 280). |
 | ch12 challenge | `party_total_level` computes each record's address with `imul rdx, rcx, character_size`; levels 1, 2, 3 give exit status 6 |
 | ch13 ex1 | binary search for 14 in 2, 4, …, 40: mid = 10, 5, 8, 7, 6, found in **5** comparisons (linear search: 7); `ex1-binary-trace.py` |
 | ch13 ex2 | selection sort of 29 3 17 8 41 5 23 11 2 19 → `2 3 5 8 11 17 19 23 29 41`, **45** comparisons (n(n−1)/2, whatever the order) |
@@ -113,6 +115,14 @@ $ llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g ex2-exit-42.asm -o ex.o && l
 | ch23 Q12 | `getrandom`: number **318**, `flags` in **`rdx`** (the third argument) (`python3 -I syscallinfo.py getrandom`). |
 | ch23 Q13 | Three lies in `lying-manual.1`: (1) names may contain "any character, including accented letters": **false**, the program refuses non-ASCII names ("Names may use only letters, digits, spaces and punctuation (plain ASCII)."); (2) `level` "1 to 20": **false**, a file with `level=15` is rejected at that line; the range is **1 to 14**; (3) exit status 3 "End of input before the quit command": **false**, end of input exits with **0**. `check_lies.py` proves each by experiment. |
 | ch23 challenge | [`challenge-copyfile.1`](ch23/challenge-copyfile.1): `check_challenge.py` confirms it is valid roff (`groff -man -ww` silent), has the standard sections, covers all four failure messages (`cannot open`, `create`, `read`, `write`) and the exact usage line, that its `/dev/full` example is the program's real output, and that exit statuses 1 and 2 are the real ones. |
+| ch24 ex1 | `greeting_len` (made with `.equ`) is exported as an **absolute** symbol: `nm greet.o` prints `0000000000000019 A greeting_len`, a value (25), not an address. See [`ex1-answer.md`](ch24/ex1-answer.md). |
+| ch24 ex2 | [`ex2-util.asm`](ch24/ex2-util.asm) exports `shout`; [`ex2-main-with-shout.asm`](ch24/ex2-main-with-shout.asm) calls it. `main.asm` needs an `.extern`/call, `util.asm` needs `.globl shout`; `greet.asm` is unchanged. |
+| ch24 ex3 | [`ex3-greet-without-global.asm`](ch24/ex3-greet-without-global.asm): without `.globl greeting_count` the symbol is a lowercase `d` in `nm`, local to the file, and the link fails with an undefined reference in `main.o`. |
+| ch24 ex4 | [`ex4-entry-begin.asm`](ch24/ex4-entry-begin.asm) with `ld -e begin`: `readelf -h` prints entry point `0x401000`, the same as `nm`'s `begin`; exits 3. |
+| ch24 ex5 | `strip` took `greeter` from 8,960 to 8,504 bytes; `nm` says `no symbols`; the program behaves identically. See [`ex5-answer.md`](ch24/ex5-answer.md). |
+| ch24 ex6 | [`ex6-static-vs-dynamic.c`](ch24/ex6-static-vs-dynamic.c): static is about 817 KB vs 16 KB dynamic, 28 vs 29 section headers, `ldd` lists `libc.so.6` only for the dynamic one. |
+| ch24 challenge | [`challenge-ping.asm`](ch24/challenge-ping.asm), [`challenge-pong.asm`](ch24/challenge-pong.asm), [`challenge-main.asm`](ch24/challenge-main.asm): `ping(4)` exits with 10. Each object file has an `U` for the other's name; the linker resolves all names after reading every file, so the order does not matter. |
+*Build note for ch24 files:* `python3 -I ch24/check_ch24.py` (run from `exercises/solutions/`) builds and checks ex1, ex4, ex5 and ex6.
 | ch25 ex1 | `hello_puts`: `ltrace` shows `puts("Hello from assembly, printed by "...) = 44`, `strace` one `write(1, ..., 44) = 44`. `printf_demo` on a pipe: **one** `write` of **74** bytes (45 + 29); on a terminal (run under `script`): **two** writes, 45 and 29 bytes, because the library flushes at each newline. |
 | ch25 ex2 | [`ex2-args-reverse.asm`](ch25/ex2-args-reverse.asm): `./ex2 a b c` prints `c`, `b`, `a`, and then the program's own name. |
 | ch25 ex3 | [`ex3-rand.asm`](ch25/ex3-rand.asm) prints `1 1 6 4 5` for `srand(42)` on this machine (glibc 2.43); [`ex3-rand-reference.c`](ch25/ex3-rand-reference.c) prints the same. (The numbers belong to the library version.) |

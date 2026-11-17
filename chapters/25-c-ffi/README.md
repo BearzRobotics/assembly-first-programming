@@ -706,8 +706,8 @@ Sort an array of **records** by name with `qsort`. Each record is 24 bytes: a 16
 
 Two, in `debugging/broken/`. Diagnose each with LLDB; the solutions explain what the debugger shows.
 
-- [`25-misaligned-printf/`](../../debugging/broken/29-misaligned-printf/): the program crashes, and when its output goes to a pipe it prints *nothing at all*, though the first `printf` ran. Find the instruction that faults, and say what it needs. (Hint: §25.3, and the buffering of §25.8.)
-- [`25-clobbered-rbx/`](../../debugging/broken/29-clobbered-rbx/): an assembly function called from C. The first result is right; then the program crashes with a fault address of `0x7`. The assembly function is not the only place to look. (Hint: §25.9; compile and run `main.c` with `-O0` and then with `-O2`.)
+- [`25-misaligned-printf/`](../../debugging/broken/25-misaligned-printf/): the program crashes, and when its output goes to a pipe it prints *nothing at all*, though the first `printf` ran. Find the instruction that faults, and say what it needs. (Hint: §25.3, and the buffering of §25.8.)
+- [`25-clobbered-rbx/`](../../debugging/broken/25-clobbered-rbx/): an assembly function called from C. The first result is right; then the program crashes with a fault address of `0x7`. The assembly function is not the only place to look. (Hint: §25.9; compile and run `main.c` with `-O0` and then with `-O2`.)
 
 ## 25.17 Documentation exercise
 

@@ -344,7 +344,7 @@ Altogether `make test` runs 55 checks and they pass.
 
 ## 21.12 Broken program
 
-[`debugging/broken/25-copy-too-much/`](../../debugging/broken/25-copy-too-much/) is a file copier. It reports no errors and exits with status 0. Copy a 13-byte file with it and look at the result with `ls -l` and `cmp`. Then run it under `strace` and compare the number that each `read` **returned** with the count in the `write` that follows. Write the root-cause explanation: which line is wrong, and why does the extra data look the way it does for a file larger than the buffer?
+[`debugging/broken/21-copy-too-much/`](../../debugging/broken/21-copy-too-much/) is a file copier. It reports no errors and exits with status 0. Copy a 13-byte file with it and look at the result with `ls -l` and `cmp`. Then run it under `strace` and compare the number that each `read` **returned** with the count in the `write` that follows. Write the root-cause explanation: which line is wrong, and why does the extra data look the way it does for a file larger than the buffer?
 
 ## 21.13 Documentation exercise
 

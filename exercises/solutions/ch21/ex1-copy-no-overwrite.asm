@@ -5,7 +5,7 @@
 # open the source for reading; open (and create, or empty) the destination for writing;
 # then repeat: read a piece, write EXACTLY the piece that was read; stop when read returns 0; close both.
 # The number of bytes to write is the number read returned, NOT the size of the buffer: a short last piece
-# must not be padded out with whatever was left in the buffer (debugging/broken/25-copy-too-much).
+# must not be padded out with whatever was left in the buffer (debugging/broken/21-copy-too-much).
 .intel_syntax noprefix
 
 .globl _start

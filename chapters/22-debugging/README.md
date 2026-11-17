@@ -339,7 +339,7 @@ Two patterns stand out. First, **half of these were solved without stepping at a
 
 ## 22.11 Broken program
 
-[`debugging/broken/26-total-changes/`](../../debugging/broken/26-total-changes/) prints `total before reset: 30` and `total after reset:  0`. Nothing is supposed to change `total` between the lines. Do not read the code first. Write a debugging log: use a **watchpoint** to find which instruction changes `total`, and which value the index register had at that moment. Then explain the root cause and fix it.
+[`debugging/broken/22-total-changes/`](../../debugging/broken/22-total-changes/) prints `total before reset: 30` and `total after reset:  0`. Nothing is supposed to change `total` between the lines. Do not read the code first. Write a debugging log: use a **watchpoint** to find which instruction changes `total`, and which value the index register had at that moment. Then explain the root cause and fix it.
 
 ## 22.12 Documentation exercise
 
