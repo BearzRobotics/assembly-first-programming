@@ -3,7 +3,8 @@
 A FUNCTION here is a label in a code section (.text) that does not start with ".L"; an edge is a `call NAME` or `jmp NAME`
 (a tail call) inside it. Usage:   python3 -I tour/callgraph.py            the tree below _start
                                   python3 -I tour/callgraph.py NAME       the tree below NAME      (--depth N: only N levels)
-                                  python3 -I tour/callgraph.py --callers NAME   who calls NAME"""
+                                  python3 -I tour/callgraph.py --callers NAME   who calls NAME
+                                  python3 -I tour/callgraph.py --count          how many functions the program has"""
 import os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 STAGE = os.path.join(HERE, "..")
@@ -61,7 +62,9 @@ if __name__ == "__main__":
     if "--depth" in args:
         i = args.index("--depth"); limit = int(args[i + 1]); del args[i:i + 2]
     sys.argv = [sys.argv[0]] + args
-    if len(sys.argv) > 2 and sys.argv[1] == "--callers":
+    if sys.argv[1:2] == ["--count"]:
+        print(len(funcs))
+    elif len(sys.argv) > 2 and sys.argv[1] == "--callers":
         print("\n".join(sorted(f for f, cs in calls.items() if sys.argv[2] in cs)))
     else:
         root = sys.argv[1] if len(sys.argv) > 1 else "_start"

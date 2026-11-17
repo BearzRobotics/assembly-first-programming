@@ -44,7 +44,7 @@ $ man -l docs/ose-character.1
 | `ch24-linked` | 24 | the Chapter 12 program built from separate object files and linked |
 | `ch26-final` | 26 | the finished program: command line (`FILE`, `--help`, `--version`), checked output, one current header, an audit, the Chapter 16 columns, and the Chapter 17 name index (`x`; a load builds the new party's index beside the old one and swaps both) |
 
-The stages from Chapter 21 to Chapter 24 keep the record-based party of Chapter 15, so that each chapter changes one thing; the finished program takes the Chapter 16 layout (a **hybrid**: columns in memory, whole records at the edges, where a save file is read and written). The end-of-book challenge in Chapter 26 asks you to take it all the way, and `example-dod/` is one solution. (The finished program also keeps the hash index of Chapter 17. The stages of Chapters 18 to 20 stay side branches of `ch16-columns`, and `example-dod/` has no index: it answers the Chapter 16 question, not the Chapter 17 one.)
+The stages from Chapter 21 to Chapter 24 keep the record-based party of Chapter 15, so that each chapter changes one thing; the finished program takes the Chapter 16 layout (a **hybrid**: columns in memory, whole records at the edges, where a save file is read and written). The end-of-book challenge in Chapter 26 asks you to take it all the way, and `example-dod/` is one solution. (The finished program also keeps the hash index of Chapter 17, and so does `example-dod/`, with the same `index.inc`: the index holds row numbers, so it does not care how a row is stored. The stages of Chapters 18 to 20 stay side branches of `ch16-columns`.)
 
 ## How it is built
 

@@ -1,0 +1,141 @@
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+s) Save the party to a file
+l) Load a party from a file
+x) Name index statistics
+q) Quit
+> Name index: 4 entries in 16 slots (load 25%)
+Longest probe (slots read): 1
+Last find: none yet
+Index check: consistent
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+s) Save the party to a file
+l) Load a party from a file
+x) Name index statistics
+q) Quit
+> Name to find (not case sensitive): === Character Sheet ===
+Name:  Pip Underbough
+Class: Thief    Level: 1
+HP: 4/4   XP: 0
+-----------------------
+STR  8  (mod -1)
+INT 12  (mod  0)
+WIS  9  (mod  0)
+DEX 17  (mod +1)
+CON 10  (mod  0)
+CHA 13  (mod +1)
+Looked at 3 of 4 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+s) Save the party to a file
+l) Load a party from a file
+x) Name index statistics
+q) Quit
+> Name index: 4 entries in 16 slots (load 25%)
+Longest probe (slots read): 1
+Last find (slots read, names compared): 2, 1
+Index check: consistent
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+s) Save the party to a file
+l) Load a party from a file
+x) Name index statistics
+q) Quit
+> Name to find (not case sensitive): No character has that name.
+Looked at 4 of 4 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+s) Save the party to a file
+l) Load a party from a file
+x) Name index statistics
+q) Quit
+> Name index: 4 entries in 16 slots (load 25%)
+Longest probe (slots read): 1
+Last find (slots read, names compared): 1, 0
+Index check: consistent
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+s) Save the party to a file
+l) Load a party from a file
+x) Name index statistics
+q) Quit
+> Goodbye.

@@ -15,6 +15,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > New name (1-32 characters): That name is longer than 32 characters.
 New name (1-32 characters): Updated.
@@ -35,6 +36,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > === Character Sheet ===
 Name:  12345678901234567890123456789012
@@ -64,5 +66,6 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Goodbye.

@@ -15,6 +15,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Name to remove: Removed Pip Underbough. The party now has 3 characters.
 
@@ -34,6 +35,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Character number: Now working on Isolde Verrane.
 
@@ -53,6 +55,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > File name to save to: Saved 3 characters to /tmp/ose-test-roundtrip.ini.
 
@@ -72,6 +75,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Restored Pip Underbough. The party now has 4 characters.
 
@@ -91,6 +95,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > 1. Brannoc Thistledown (level 1)
 2. Isolde Verrane (level 2)
@@ -113,6 +118,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > File name to load from: Loaded 3 characters from /tmp/ose-test-roundtrip.ini.
 
@@ -132,6 +138,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > 1. Brannoc Thistledown (level 1)
 2. Isolde Verrane (level 2)  <- current
@@ -153,5 +160,6 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Goodbye.

@@ -1,5 +1,7 @@
 # check_load.py - every way a save file can be wrong, and a few ways it can be unusual but right.
 # For each case this writes a file, runs  ./character  with the input  l / FILE / 8 / q , and checks that
+#   * (Chapter 17) after the load the command x must say the name index is consistent, and count one entry per character: a
+#     bad file leaves the old index as it was, a good file replaces it;
 #   * a bad file gives the expected "Line N: reason" (or the file-level message) and CHANGES NOTHING (the party
 #     listed afterwards is still the starting party), and
 #   * a good file is loaded and listed.
@@ -72,7 +74,7 @@ GOOD = [
 ]
 
 def run(path):
-    p = subprocess.run(["./character"], input=f"l\n{path}\n8\nq\n", capture_output=True, text=True, timeout=20)
+    p = subprocess.run(["./character"], input=f"l\n{path}\n8\nx\nq\n", capture_output=True, text=True, timeout=20)
     return p.stdout
 
 def listing(out):
@@ -84,7 +86,7 @@ with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, f"bad{i}.ini")
         open(path, "wb").write(data)
         out = run(path)
-        ok = "Nothing was changed" in out and text in out and START[0] in out and START[3] in out
+        ok = "Nothing was changed" in out and text in out and START[0] in out and START[3] in out and "Name index: 4 entries" in out and "Index check: consistent" in out
         if line is not None:
             ok = ok and f"Line {line}: " in out
         if not ok:
@@ -95,7 +97,7 @@ with tempfile.TemporaryDirectory() as d:
         open(path, "w").write(data)
         out = run(path)
         got = listing(out)
-        ok = f"Loaded {count} characters from" in out and len(got) == len(lines) and all(g.startswith(w) or g == w for g, w in zip(got, lines))
+        ok = f"Loaded {count} characters from" in out and f"Name index: {count} entries" in out and "Index check: consistent" in out and len(got) == len(lines) and all(g.startswith(w) or g == w for g, w in zip(got, lines))
         if count == 0:
             ok = ok and "The party is empty" not in out.split("Loaded")[0]
         if not ok:
@@ -104,7 +106,7 @@ with tempfile.TemporaryDirectory() as d:
     # a missing file, a directory, and a file over 1 MiB
     mp = os.path.join(d, "missing.ini")
     miss = run(mp)
-    if f"Could not read {mp}: No such file or directory.\n" not in miss or START[3] not in miss: print("FAIL  missing file\n" + miss); fail += 1
+    if f"Could not read {mp}: No such file or directory.\n" not in miss or START[3] not in miss or "Index check: consistent" not in miss: print("FAIL  missing file\n" + miss); fail += 1
     dirout = run(d)
     if f"Could not read {d}: Is a directory.\n" not in dirout and f"Could not read {d}: " not in dirout or START[3] not in dirout: print("FAIL  directory\n" + dirout); fail += 1
     big = os.path.join(d, "big.ini"); open(big, "w").write("format=1\n" + "# x\n" * 300000)

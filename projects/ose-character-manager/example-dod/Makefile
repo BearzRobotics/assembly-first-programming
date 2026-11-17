@@ -1,8 +1,8 @@
 PROGS := character
-DEBUGPROGS := character_debug character_corrupt character_columnbug character_leak
+DEBUGPROGS := character_debug character_corrupt character_columnbug character_indexbug character_leak
 LIB := ../lib
-LLMC := llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I $(LIB)/ --defsym CHECKED_OUTPUT=1
-SRC := character.asm cli.inc persist.inc debugcheck.inc columns.inc $(wildcard $(LIB)/*.inc)
+LLMC := llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g -I $(LIB)/ -I . --defsym CHECKED_OUTPUT=1
+SRC := character.asm cli.inc persist.inc debugcheck.inc columns.inc index.inc $(wildcard $(LIB)/*.inc)
 
 all: $(PROGS) $(DEBUGPROGS)
 
@@ -19,6 +19,8 @@ character_leak.o: $(SRC)
 	$(LLMC) --defsym LEAK=1 -o $@ character.asm
 character_columnbug.o: $(SRC)
 	$(LLMC) --defsym DEBUG=1 --defsym COLUMNBUG=1 -o $@ character.asm
+character_indexbug.o: $(SRC)
+	$(LLMC) --defsym DEBUG=1 --defsym INDEXBUG=1 -o $@ character.asm
 character_corrupt.o: $(SRC)
 	$(LLMC) --defsym DEBUG=1 --defsym CORRUPT=1 -o $@ character.asm
 
@@ -29,7 +31,7 @@ clean:
 
 # Tests: run ./character with each tests/NAME.in on standard input and compare the output with tests/NAME.out.
 # `make accept` rewrites the .out files from the current program: use it only after reading the new output.
-test: character character_debug character_corrupt character_columnbug character_leak fuzz persist debugtests docs audit
+test: character character_debug character_corrupt character_columnbug character_indexbug character_leak fuzz fuzzindex persist debugtests docs audit
 	@fail=0; for in in tests/*.in; do \
 	  out=$${in%.in}.out; \
 	  if ./character < $$in | diff -u $$out - > /tmp/diff.$$$$ ; then echo "pass  $$in"; \
@@ -47,10 +49,16 @@ fuzz: character
 	  else echo "FAIL  fuzz seed $$seed"; diff /tmp/fuzz_party.want /tmp/fuzz_party.got | head; exit 1; fi; \
 	done
 
+# The hash index of Chapter 17: the same random sessions give the same output as Chapter 16's linear search, `x` says "consistent"
+# after every command (also across save and load), and the build with a planted bug (character_indexbug) must be caught.
+fuzzindex: character character_indexbug
+	$(MAKE) -s -C ../ch16-columns character
+	python3 -I fuzz_index.py ./character ../ch16-columns/character ./character_indexbug
+
 accept: character
 	@for in in tests/*.in; do ./character < $$in > $${in%.in}.out; echo "wrote $${in%.in}.out"; done
 
-.PHONY: test accept
+.PHONY: test accept fuzzindex
 
 # Saving and loading: a corpus of bad and unusual files, 600 random parties through load / list / save checked against a
 # Python model (the saved bytes must equal the model's), and the save path's errors and system-call order.
@@ -63,7 +71,7 @@ persist: character
 
 # The debug build must behave exactly like the normal one on every test (its checks must never fire on correct data),
 # and the build with a planted bug must be caught by them.
-debugtests: character_debug character_corrupt character_columnbug
+debugtests: character_debug character_corrupt character_columnbug character_indexbug
 	@fail=0; for in in tests/*.in; do \
 	  out=$${in%.in}.out; \
 	  if ./character_debug < $$in 2>/tmp/debug.err | diff -u $$out - > /tmp/diff.$$$$ ; then :; else echo "FAIL  debug build: $$in"; cat /tmp/diff.$$$$; fail=1; fi; \

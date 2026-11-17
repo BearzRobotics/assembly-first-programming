@@ -15,6 +15,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Name to find (not case sensitive): Input ended; nothing changed.
 
@@ -34,5 +35,6 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Goodbye.

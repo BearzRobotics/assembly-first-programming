@@ -5,6 +5,7 @@
 #   structure   this file     the menu loop (_start) and the actions on a character, the party, and the graveyard
 #               columns.inc   moving a character between parties, column by column      cli.inc   command-line options
 #               persist.inc   save and load (the file format)         debugcheck.inc  invariant checks (DEBUG builds only)
+#               index.inc     a hash index on the names (Chapter 17): row numbers only, so it knows nothing of records
 #               ../lib        io, random, heap, vec, party (System V convention: callable from C)
 #   data        NO CHARACTER RECORD EXISTS. A party is seven vecs, one per field, and a character is an INDEX. The undo stack
 #               is a second party (the graveyard) plus one vec of 4-byte indexes (where each removed character came from);
@@ -25,6 +26,7 @@
 .include "columns.inc"              # Chapter 26 challenge: moving a character between parties without a record
 .include "file.inc"                 # Chapter 21: open, write_all, file_load, file_save (and errno_name)
 .include "cli.inc"                  # Chapter 26: options, usage, die, output_failed
+.include "index.inc"                # Chapter 17: a hash index on the names (find by name asks it)
 
 
 .data
@@ -40,7 +42,7 @@ defstr nl, "\n"
 defstr space, " "
 defstr mid, "  (mod "
 defstr close, ")\n"
-defstr menu, "\n1) Show character sheet\n2) Edit an ability score\n3) Edit the name\n4) Roll new ability scores (3d6, in order)\n5) Set the random seed (repeatable rolls)\n6) Find a character by name\n7) Add a character\n8) List the party\n9) Choose the current character\nr) Remove a character by name\nu) Undo the last removal\nh) Rest: everyone heals 1 hit point\nd) Danger: everyone takes 1 damage\nt) Party totals\ns) Save the party to a file\nl) Load a party from a file\nq) Quit\n> "
+defstr menu, "\n1) Show character sheet\n2) Edit an ability score\n3) Edit the name\n4) Roll new ability scores (3d6, in order)\n5) Set the random seed (repeatable rolls)\n6) Find a character by name\n7) Add a character\n8) List the party\n9) Choose the current character\nr) Remove a character by name\nu) Undo the last removal\nh) Rest: everyone heals 1 hit point\nd) Danger: everyone takes 1 damage\nt) Party totals\ns) Save the party to a file\nl) Load a party from a file\nx) Name index statistics\nq) Quit\n> "
 defstr unknown, "Unknown choice.\n"
 defstr bye, "Goodbye.\n"
 defstr updated, "Updated.\n"
@@ -509,13 +511,13 @@ find_character:
     test  rax, rax
     jz    .Lfind_character_none     # empty
     mov   rbx, rax
-    mov   rdi, offset party
-    lea   rsi, [rsp]
-    mov   edx, ebx
-    call  party_find_name           # searches the name column only
-    mov   r12d, edx                 # how many characters were examined
+    lea   rdi, [rsp]
+    mov   esi, ebx
+    call  index_find                # asks the hash index: the lowest row with that name, or -1
+    mov   r12d, [rip + party + vec.len] # "looked at": a miss looked at every character, as the linear search of Chapter 16 did ...
     cmp   rax, -1
     je    .Lfind_character_not_found
+    lea   r12d, [rax + 1]           # ... and a hit at row i looked at i + 1 (the index really read far fewer: see x)
     mov   rdi, offset party
     mov   esi, eax
     call  show_sheet
@@ -558,6 +560,9 @@ add_character:
     jz    .Ladd_character_out       # input ended: read_name already said so
     mov   ebx, eax                  # the name's length
     mov   r12d, [rip + party + vec.cap] # remember the capacity, to notice if the push grows it
+    call  index_reserve             # room in the index first, so that nothing can fail after the party has changed
+    test  eax, eax
+    jz    .Ladd_character_oom
     mov   rdi, offset party
     lea   rsi, [rip + default_party]
     xor   edx, edx
@@ -570,6 +575,9 @@ add_character:
     lea   rdx, [rsp]
     mov   ecx, ebx
     call  store_name
+    mov   esi, [rip + party + vec.len]
+    dec   esi                       # the new character's row
+    call  index_add_row             # ... and its entry in the index (it hashes the name just stored)
     mov   eax, [rip + party + vec.cap]
     cmp   eax, r12d
     je    .Ladd_character_added
@@ -688,10 +696,9 @@ remove_character:
     test  rax, rax
     jz    .Lremove_character_none
     mov   rbx, rax
-    mov   rdi, offset party
-    lea   rsi, [rsp]
-    mov   edx, ebx
-    call  party_find_name
+    lea   rdi, [rsp]
+    mov   esi, ebx
+    call  index_find
     cmp   rax, -1
     je    .Lremove_character_none
     mov   r12d, eax                 # the index of the character to remove
@@ -718,6 +725,8 @@ remove_character:
     call  elem_ptr
     mov   rdi, rax
     call  write_p
+    mov   esi, r12d
+    call  index_drop_row            # the index: this row's entry goes, and every later row moves down one
     mov   rdi, offset party
     mov   esi, r12d
     call  party_remove              # later characters slide down one place, in every column
@@ -775,6 +784,9 @@ undo_remove:
     jbe   .Lundo_remove_place
     mov   ebx, [rip + party + vec.len] # the party shrank since: put it at the end instead
 .Lundo_remove_place:
+    call  index_reserve             # room in the index first
+    test  eax, eax
+    jz    .Lundo_remove_oom
     lea   rdi, [rip + party]
     mov   esi, ebx
     lea   rdx, [rip + grave]
@@ -782,6 +794,8 @@ undo_remove:
     call  cols_insert_from          # column by column, back into the party
     test  eax, eax
     jz    .Lundo_remove_oom
+    mov   esi, ebx
+    call  index_open_row            # the index: later rows moved up one place, and the restored character is entered
     lea   rdi, [rip + grave]
     call  cols_pop                  # only now is the entry taken off the graveyard
     lea   rdi, [rip + grave_from]
@@ -891,6 +905,7 @@ _start:
     mov   r15, rax                  # r15 = the FILE to load, or 0 (callee-saved: it survives everything below)
     mov   rdi, offset party
     call  party_init
+    call  index_init
     lea   rdi, [rip + grave]
     call  party_init
     lea   rdi, [rip + grave_from]
@@ -904,6 +919,8 @@ _start:
     call  cols_append_from
     test  eax, eax
     jz    .L_start_startup_failed
+    mov   esi, ebx
+    call  index_add_row
     inc   ebx
     cmp   ebx, offset PARTY_START
     jb    .L_start_seed_party
@@ -980,6 +997,8 @@ _start:
     je    .L_start_save
     cmp   bl, 'l'
     je    .L_start_load
+    cmp   bl, 'x'
+    je    .L_start_index
     cmp   bl, 'q'
     je    .L_start_quit
     cmp   bl, 'Q'
@@ -1019,9 +1038,20 @@ _start:
     call  has_current
     test  eax, eax
     jz    .L_start_party_empty
+    mov   esi, [rip + current]
+    call  index_hash_row            # the hash of the OLD name, read from the name column
+    mov   r13d, eax
     mov   rdi, offset party
     mov   esi, [rip + current]
     call  edit_name
+    test  eax, eax
+    jz    .L_start_main_loop        # input ended: nothing changed
+    mov   rdi, offset index         # the name changed: its entry in the index must change too
+    mov   esi, r13d
+    mov   edx, [rip + current]
+    call  hmap_remove
+    mov   esi, [rip + current]
+    call  index_add_row             # (the entry just removed made room, so this cannot run out of memory)
     jmp   .L_start_main_loop
 .L_start_roll:
     call  has_current
@@ -1067,12 +1097,17 @@ _start:
 .L_start_load:
     call  load_party
     jmp   .L_start_main_loop
+.L_start_index:
+    call  index_stats
+    jmp   .L_start_main_loop
 .L_start_party_empty:
     say   empty_party
     jmp   .L_start_main_loop
 .L_start_quit:
     mov   rdi, offset party         # give the storage back (the system would anyway at exit; tidy habits matter)
     call  party_free
+    mov   rdi, offset index
+    call  hmap_free
     lea   rdi, [rip + grave]
     call  party_free
     lea   rdi, [rip + grave_from]

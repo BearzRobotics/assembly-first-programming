@@ -25,5 +25,16 @@ Number bases and hex arithmetic (Ch. 3); registers, operands, memory addressing,
 | The C library from assembly: `puts`, `printf`, `scanf`, `fgets`, `time`/`localtime`/`strftime`, `rand`/`srand`, `fopen`/`fprintf`, `main(argc, argv)`, calling through a register, reading AT&T output | **Planned** for Ch. 25 (outline updated) |
 | Reading and writing files | **Planned** for Ch. 21 (system calls `open`, `read`, `write`, `close`, partial reads and writes; already in the outline) |
 
+## Common data structures (added after the first review)
+| Topic | Status here |
+|---|---|
+| Stack, queue (ring buffer), dynamic array, linked list | Ch. 15 |
+| Array of structures vs structure of arrays, hot/cold splitting, cache lines, SIMD over a column | **Added** Ch. 16 (data-oriented design); the project's party is stored as columns; the full rewrite is the end-of-project challenge (`example-dod/`) |
+| Hash table: hash function, probing, load factor, growth, deletion, set vs map | **Added** Ch. 17; used for find-by-name in the finished program |
+| Binary search tree, binary heap, priority queue, heapsort | **Added** Ch. 18 (nodes in arrays, links are indices) |
+| Arena, pool, free list, generational handles | **Added** Ch. 19 |
+| Quicksort, merge sort, counting and radix sort, argsort, `lower_bound`/`upper_bound`, bitset | **Added** Ch. 20 |
+| Self-balancing trees (AVL, red-black, B-tree), tries, skip lists, graphs, a general-purpose allocator with size classes | **Described, not implemented** (Ch. 18 names AVL and B-trees; Ch. 19 mentions size classes as the challenge); a reader who wants them has the structure of the existing chapters as a pattern |
+
 ## Not changed: where this book deliberately differs
 64-bit only (no 16-bit segment arithmetic until Ch. 27); `syscall` rather than `int 0x80`; LLVM tools and LLDB rather than NASM, GCC's `gas`, and Insight; a running project (the OSE character manager) rather than stand-alone utilities.

@@ -20,4 +20,11 @@ check(p.returncode == 70 and "(character 2)" in p.stderr, "the message names the
 p = subprocess.run(["./character_columnbug"], input="2\n1\n10\n8\nq\n", capture_output=True, text=True, timeout=20)
 check(p.returncode == 70 and "INVARIANT VIOLATED: the party's columns have different lengths" in p.stderr,
       "a column that lost an element is caught before the next prompt: exit 70 and 'the party's columns have different lengths'", p.stderr + str(p.returncode))
+# 5. an index that is not told that rows moved (Chapter 17): removing the first character leaves every later entry pointing
+#    one row too high, and the check that every name is in the index at its own row catches it before the next prompt
+p = subprocess.run(["./character_indexbug"], input="r\nBrannoc Thistledown\nq\n", capture_output=True, text=True, timeout=20)
+check(p.returncode == 70 and "INVARIANT VIOLATED: the name index disagrees with the party" in p.stderr,
+      "an index that missed a removal is caught before the next prompt: exit 70 and 'the name index disagrees with the party'", p.stderr + str(p.returncode))
+p = subprocess.run(["./character_debug"], input="r\nBrannoc Thistledown\nu\nq\n", capture_output=True, text=True, timeout=20)
+check(p.returncode == 0, "(the same removal and undo on the correct debug build: no check fires, exit 0)")
 sys.exit(1 if fail else 0)

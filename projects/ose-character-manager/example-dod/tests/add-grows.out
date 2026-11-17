@@ -15,6 +15,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > New name (1-32 characters): Updated.
 (party storage grown to room for 8 characters)
@@ -36,6 +37,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > New name (1-32 characters): Updated.
 Added. The party now has 6 characters.
@@ -56,6 +58,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > New name (1-32 characters): Updated.
 Added. The party now has 7 characters.
@@ -76,6 +79,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > New name (1-32 characters): Updated.
 Added. The party now has 8 characters.
@@ -96,6 +100,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > New name (1-32 characters): Updated.
 (party storage grown to room for 16 characters)
@@ -117,6 +122,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > 1. Brannoc Thistledown (level 1)  <- current
 2. Isolde Verrane (level 2)
@@ -144,6 +150,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Name to find (not case sensitive): === Character Sheet ===
 Name:  Elm
@@ -174,6 +181,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Name to find (not case sensitive): === Character Sheet ===
 Name:  Alder
@@ -204,5 +212,6 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Goodbye.

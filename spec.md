@@ -86,6 +86,12 @@ A successful reader can:
 
 **R15 — Coverage review:** Compare the chapter list against at least one established introductory assembly book (topics only; never copy text, examples, or programs) and record what is covered, added, deliberately omitted, or deferred in `reference/coverage-gaps.md`. Every added topic comes with a program that was built and run, preferably one that checks itself (exit status 0 when every value is right) or has a recorded expected output.
 
+**R16 — Tested prose:** What a chapter says about the code must be checked by a program. Code listings shown in the text are pinned to the lines of the file they came from (`<!-- listing: FILE:A-B -->`), shown program output to the command that prints it (`<!-- run: COMMAND -->`), and quoted numbers to a command that reproduces them (`<!-- expect: COMMAND => TEXT -->`). `tools/check_prose.py` runs these checks; each chapter's Makefile has a `prose` target and its `test` target ends with it. Machine-dependent values (timings, addresses, process numbers) are not pinned: the text says they come from one run. When the text and the machine disagree, the text is fixed.
+
+**R17 — Every exercise has a solution in the repository:** Every guided exercise, independent challenge, documentation exercise and broken program has verified example code or a verified written answer under `exercises/solutions/` or `debugging/`, listed in `exercises/solutions/README.md`, with a checker script where the answer is code. `python3 -I tools/check_prose.py --only-exercises` reports any gap, and `tools/run_tests.sh` fails on one.
+
+**R18 — Data structures are drawn:** A chapter that introduces a data structure shows its memory layout (offsets and sizes), every core operation step by step (before and after), and, where it helps, a histogram or table taken from a real run, all as ASCII diagrams in the text (at most 100 columns). Each structure also has a Python model, a fuzz test against it, and a control (a planted bug the test must catch).
+
 ## 6. Primary technical baseline
 
 | Area | Decision |

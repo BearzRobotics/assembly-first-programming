@@ -853,13 +853,23 @@ load_path:
     test  ebx, ebx
     jnz   .Lload_path_rejected
 
-    mov   rdi, offset party         # accepted: the party was already built, in columns, in ps_new. Replace the real one
+    mov   rdi, offset index_new     # accepted: the party is already built, in columns, in ps_new; build ITS index beside the old one (Chapter 17)
+    lea   rsi, [rip + ps_new]
+    call  index_build
+    test  eax, eax
+    jnz   .Lload_path_replace
+    lea   rdi, [rip + ps_new]       # no memory for the index: give the new columns back; party and index are unchanged
+    call  party_free
+    jmp   .Lload_path_nomem
+.Lload_path_replace:
+    mov   rdi, offset party         # and only now replace the party
     call  party_free
     lea   rsi, [rip + ps_new]
     mov   rdi, offset party
     mov   ecx, party_size
     cld
     rep movsb                       # the new party's descriptors become the party
+    call  index_swap_in             # ... and its index becomes the index
     lea   rdi, [rip + grave]        # old undo entries mention positions in the OLD party: forget them
     call  party_free
     lea   rdi, [rip + grave]
@@ -879,6 +889,10 @@ load_path:
     call  write_z
     say   period
     mov   eax, 1
+    jmp   .Lload_path_out
+.Lload_path_nomem:                  # the file was fine but there is no memory for the index: the party is unchanged
+    say   no_memory
+    xor   eax, eax
     jmp   .Lload_path_out
 .Lload_path_unreadable:
     lea   rdi, [rip + read_fail_a]

@@ -2,7 +2,8 @@
 # Assemble with   --defsym DEBUG=1   and the program calls check_party before every menu prompt.
 # An invariant is something that must be true every time the program is idle (Chapter 6 used the word for loops). Here:
 #   every character: name length 1-32 and printable ASCII; class 0-3; level 1-14; each score 3-18; hp_max at least 1 and hp not above it;
-#   the party: `current` names a character (when there are any); and (since Chapter 16) all seven columns have the same length.
+#   the party: `current` names a character (when there are any); (since Chapter 16) all seven columns have the same length;
+#   and (since Chapter 17) the name index agrees with the party: one entry per character, each found at its own row.
 # If one is false the program says WHICH, and for which character, on standard error and stops (exit status 70).
 # With   --defsym DEBUG=2   it first executes int3, so a debugger stops at the very moment the damage is noticed.
 # The checks cost time, so a normal build leaves them out. They find a bug the moment the data goes wrong, not whenever the
@@ -17,6 +18,7 @@ iv_score: .asciz "ability score"
 iv_hp: .asciz "hit points"
 iv_current: .asciz "current character number"
 iv_columns: .asciz "the party's columns have different lengths"
+iv_index: .asciz "the name index disagrees with the party"
 iv_char: .asciz " (character "
 iv_end: .asciz ")\n"
 
@@ -135,6 +137,9 @@ check_party:
     inc   ebx
     jmp   .Lcheck_party_next
 .Lcheck_party_current:
+    call  index_check               # Chapter 17: every name is in the index at its own row, and nothing else is
+    test  eax, eax
+    jz    .Lcheck_party_bad_index
     mov   eax, [rip + party + vec.len]
     test  eax, eax
     jz    .Lcheck_party_ok          # an empty party has no current character to check
@@ -153,6 +158,10 @@ check_party:
     jmp   .Lcheck_party_fail
 .Lcheck_party_bad_columns:
     lea   rdi, [rip + iv_columns]
+    xor   r13d, r13d                # not about one character
+    jmp   .Lcheck_party_fail
+.Lcheck_party_bad_index:
+    lea   rdi, [rip + iv_index]
     xor   r13d, r13d                # not about one character
     jmp   .Lcheck_party_fail
 .Lcheck_party_bad_class:

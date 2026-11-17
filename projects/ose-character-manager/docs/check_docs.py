@@ -24,7 +24,7 @@ check(all(s in sections for s in ["NAME", "SYNOPSIS", "DESCRIPTION", "FILES", "E
 menu = subprocess.run([f"./{STAGE}/character"], input="q\n", capture_output=True, text=True).stdout
 keys = re.findall(r"^([0-9a-z])\) ", menu, re.M)
 missing = [k for k in keys if not re.search(r"^\s+" + re.escape(k) + r"(\s{2,}\S|\s*$)", text, re.M)]   # a short tag shares its line with the text
-check(len(keys) == (17 if STAGE == "example-dod" else 18) and not missing, f"all {len(keys)} menu keys of the program ({' '.join(keys)}) are documented under MENU", f"undocumented: {missing}")
+check(len(keys) == 18 and not missing, f"all {len(keys)} menu keys of the program ({' '.join(keys)}) are documented under MENU", f"undocumented: {missing}")
 
 persist = open(f"{STAGE}/persist.inc").read()
 save_keys = re.findall(r'^k_\w+: \.asciz "(\w+)"', persist, re.M)

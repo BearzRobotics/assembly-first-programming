@@ -15,6 +15,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Ability (1=STR 2=INT 3=WIS 4=DEX 5=CON 6=CHA): New score (3-18): Updated.
 
@@ -34,6 +35,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Ability (1=STR 2=INT 3=WIS 4=DEX 5=CON 6=CHA): New score (3-18): Updated.
 
@@ -53,6 +55,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Ability (1=STR 2=INT 3=WIS 4=DEX 5=CON 6=CHA): New score (3-18): Updated.
 
@@ -72,6 +75,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Ability (1=STR 2=INT 3=WIS 4=DEX 5=CON 6=CHA): New score (3-18): Updated.
 
@@ -91,6 +95,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Ability (1=STR 2=INT 3=WIS 4=DEX 5=CON 6=CHA): New score (3-18): Updated.
 
@@ -110,6 +115,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Ability (1=STR 2=INT 3=WIS 4=DEX 5=CON 6=CHA): New score (3-18): Updated.
 
@@ -129,6 +135,7 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > === Character Sheet ===
 Name:  Brannoc Thistledown
@@ -158,5 +165,6 @@ d) Danger: everyone takes 1 damage
 t) Party totals
 s) Save the party to a file
 l) Load a party from a file
+x) Name index statistics
 q) Quit
 > Goodbye.
