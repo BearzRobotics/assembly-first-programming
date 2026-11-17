@@ -1,0 +1,14 @@
+# debug.lldb - drive LLDB against QEMU's gdb stub (see debug.sh). QEMU waits before the first instruction.
+target create zig-out/bin/fw-rv64.elf
+gdb-remote 19701
+script print("--- 1. where the machine starts")
+register read pc
+script print("--- 2. our first instruction: no stack yet")
+breakpoint set -a 0x80000000
+continue
+register read pc sp a0
+script print("--- 3. main(): .data has its initial value")
+breakpoint set -n fw_rv.main
+continue
+memory read --format decimal --size 4 --count 1 0x@COUNTER@
+kill

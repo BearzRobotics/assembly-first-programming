@@ -1,0 +1,11 @@
+guest edu: up
+BAR0: memory, size 100000
+command register at start: 0103
+command register, memory space on: 0103
+identification: 010000ed
+liveness: wrote 12345678, read edcba987
+factorial(10): 3628800 (computation finished: yes)
+DMA without bus mastering: round trip intact: no
+command register, bus master on: 0107
+DMA with bus mastering: round trip intact: yes
+guest edu: done

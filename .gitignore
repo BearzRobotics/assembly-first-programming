@@ -107,3 +107,28 @@ book_002/chapters/35-project-undocumented-protocol/out/
 book_002/chapters/36-project-clean-room-reimplementation/out/
 
 zig-out/
+
+# Book 3 chapters 1-20
+book_003/chapters/*/zig-out-fast/
+book_003/chapters/01-what-is-systems-programming/out/
+book_003/chapters/03-zig-for-systems-programming/out/
+book_003/chapters/04-building-the-development-workshop/out/
+book_003/chapters/05-processes-and-threads/out/
+book_003/chapters/06-virtual-memory/out/
+book_003/chapters/08-executable-loading/out/
+book_003/chapters/09-dynamic-linking-and-runtime/out/
+book_003/chapters/10-files-and-filesystems/out/
+book_003/chapters/11-storage-and-block-devices/out/
+book_003/chapters/12-device-interfaces/out/
+book_003/chapters/16-understanding-the-boot-process/out/
+book_003/chapters/17-building-a-bootloader/out/
+book_003/chapters/18-interrupts-and-exceptions/out/
+book_003/chapters/19-communicating-with-hardware/out/
+book_003/chapters/20-embedded-systems/.debug.lldb.tmp
+book_003/chapters/20-embedded-systems/out/
+book_003/exercises/solutions/ch10/zig-out/
+book_003/exercises/solutions/ch11/zig-out/
+book_003/exercises/solutions/ch12/zig-out/
+book_003/exercises/solutions/ch19/out/
+book_003/exercises/solutions/ch20/.ex6.lldb.tmp
+book_003/chapters/*/zig-out-fast/

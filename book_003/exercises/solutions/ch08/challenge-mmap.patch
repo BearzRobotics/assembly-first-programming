@@ -1,0 +1,39 @@
+--- a/src/loader.zig
++++ b/src/loader.zig
+@@ -63,17 +63,28 @@
+     var hi: u64 = 0;
+     var phdr_addr: u64 = 0;
+     for (img.loads[0..img.nloads]) |l| {
++        const prot = prot_of(l.flags);
+         const seg_lo = elf.down(base + l.vaddr);
++        const file_hi = elf.up(base + l.vaddr + l.filesz); // end of the pages that hold file bytes
+         const seg_hi = elf.up(base + l.vaddr + l.memsz);
+-        const rc = linux.mmap(@ptrFromInt(seg_lo), seg_hi - seg_lo, .{ .READ = true, .WRITE = true }, .{ .TYPE = .PRIVATE, .ANONYMOUS = true, .FIXED_NOREPLACE = true }, -1, 0);
+-        if (linux.errno(rc) != .SUCCESS or rc != seg_lo) return error.MapFailed;
+-        var done: u64 = 0;
+-        while (done < l.filesz) {
+-            const n = linux.pread(fd, @ptrFromInt(base + l.vaddr + done), l.filesz - done, @intCast(l.offset + done));
+-            if (linux.errno(n) != .SUCCESS or n == 0) return error.ReadFailed;
+-            done += n;
++        // 1. the file bytes: one private file mapping, from the page-aligned file offset (offset and address agree mod 4096)
++        if (l.filesz > 0) {
++            var fprot = prot;
++            if (l.memsz > l.filesz) fprot.WRITE = true; // we must zero the tail of the last file page below
++            const rc = linux.mmap(@ptrFromInt(seg_lo), file_hi - seg_lo, fprot, .{ .TYPE = .PRIVATE, .FIXED_NOREPLACE = true }, fd, @intCast(elf.down(l.offset)));
++            if (linux.errno(rc) != .SUCCESS or rc != seg_lo) return error.MapFailed;
++        }
++        // 2. the bss: zero the rest of the last file page, then anonymous pages for what lies beyond it
++        if (l.memsz > l.filesz) {
++            if (l.flags & elf.PF_W == 0) return error.MapFailed; // a read-only segment with a bss: not supported
++            const tail: [*]u8 = @ptrFromInt(base + l.vaddr + l.filesz);
++            @memset(tail[0 .. file_hi - (base + l.vaddr + l.filesz)], 0);
++            _ = linux.mprotect(@ptrFromInt(seg_lo), file_hi - seg_lo, prot);
++            if (seg_hi > file_hi) {
++                const rc = linux.mmap(@ptrFromInt(file_hi), seg_hi - file_hi, prot, .{ .TYPE = .PRIVATE, .ANONYMOUS = true, .FIXED_NOREPLACE = true }, -1, 0);
++                if (linux.errno(rc) != .SUCCESS or rc != file_hi) return error.MapFailed;
++            }
+         }
+-        if (linux.errno(linux.mprotect(@ptrFromInt(seg_lo), seg_hi - seg_lo, prot_of(l.flags))) != .SUCCESS) return error.ProtectFailed;
+         lo = @min(lo, seg_lo);
+         hi = @max(hi, seg_hi);
+         const phoff = img.ehdr.phoff;

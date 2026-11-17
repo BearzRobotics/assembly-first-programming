@@ -1,0 +1,10 @@
+[      10.319 ms] tx "fw-avr up"
+[      10.321 ms] LED B5 off
+[      10.321 ms] LED B5 on
+[     110.322 ms] LED B5 off
+[     210.322 ms] LED B5 on
+[     310.322 ms] LED B5 off
+[     410.322 ms] LED B5 on
+[     510.322 ms] LED B5 off
+[     622.914 ms] tx "fw-avr done"
+end: sleeping after 9966654 cycles

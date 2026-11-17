@@ -1,0 +1,3 @@
+[      16.057 ms] tx "hello from avr"
+[      35.512 ms] tx "spi loopback: a5"
+end: sleeping after 568241 cycles

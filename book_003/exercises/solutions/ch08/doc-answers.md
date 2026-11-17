@@ -1,0 +1,7 @@
+# Chapter 8, documentation exercise: AT_SECURE
+
+- `getauxval(3)`: `AT_SECURE` "has a nonzero value if this executable should be treated securely", most commonly a set-user-ID or set-group-ID program (real and effective IDs differ), or one that gained capabilities, or a nonzero value triggered by a Linux Security Module. When it is nonzero, "the dynamic linker disables the use of certain environment variables (see ld-linux.so(8)) and glibc changes other aspects of its behavior".
+- `ld.so(8)`, section "Secure-execution mode": the environment variables voided and stripped include `LD_PRELOAD`, `LD_LIBRARY_PATH`, `LD_AUDIT`, `LD_DEBUG`, `GCONV_PATH`, `TMPDIR`, `TZDIR` (and others).
+- `execve(2)` does not mention `AT_SECURE` (I searched it); the kernel's decision is described in `getauxval(3)` and `ld.so(8)`.
+
+Experiment: `LD_SHOW_AUXV=1` makes `ld.so` print the auxiliary vector it received. Under `eload`, `LD_SHOW_AUXV=1 ./zig-out/bin/eload out/hello_dyn | grep AT_SECURE` prints `AT_SECURE: 0`: the entry is present (type 23) with value 0, because `forwarded` copies the loader's own `AT_SECURE` even when it is zero (`if (v == 0 and k != AT.SECURE) continue;`), and the loader was not started set-uid. The loader never looks at the guest's set-uid bit (the kernel does that in `execve`), so a set-uid *guest* started under `eload` simply runs without privileges, and `AT_SECURE` is whatever the loader itself had: the loader is not a security boundary.

@@ -1,0 +1,4 @@
+init: hello from user space, pid 1
+init: mount /proc -> 0
+init: kernel command line: console=ttyS0 quiet panic=-1 rdinit=/init
+init: powering off

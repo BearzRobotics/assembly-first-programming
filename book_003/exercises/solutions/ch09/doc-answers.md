@@ -1,0 +1,5 @@
+# Chapter 9, documentation exercise: LD_DEBUG and BIND_NOW
+
+`ld.so(8)`, "LD_DEBUG": the categories include `libs` (library search paths), `reloc` (relocation processing), `symbols` (the search for each symbol), `bindings` (symbol binding), `statistics` (relocation statistics, printed at the end), `files`, `versions`, `scopes`, `all`. (The names are the ones printed by `LD_DEBUG=help ./program`; the checker verifies that `statistics`, `bindings` and `libs` are among them.) For the order of initializers there is no separate category: `LD_DEBUG=bindings` and `files` print the `calling init:` lines (this chapter used `bindings`), and `statistics` prints "relocation processing" times and counts.
+
+`LD_BIND_NOW` (environment) and `-z now` (link time, recorded as `DT_FLAGS` `BIND_NOW`) have the same effect: every `JUMP_SLOT` is resolved before the program starts. Experiment: `gotwalk` linked with `-z now` and run *without* `LD_BIND_NOW` shows all three symbols resolved at the start of `main`, and `readelf -d` of it shows `FLAGS BIND_NOW`.

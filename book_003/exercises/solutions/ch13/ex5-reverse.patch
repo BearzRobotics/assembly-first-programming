@@ -1,0 +1,21 @@
+--- a/src/framed.zig
++++ b/src/framed.zig
+@@ -1,5 +1,5 @@
+ //! An LPQ server (see frame.zig): one thread, non-blocking sockets, epoll. `framed PORT [--max N]`.
+-//! Commands (first payload byte): E echo, U upper-case, S sum of the bytes (u32), C frames so far (u32), Q quit.
++//! Commands (first payload byte): E echo, U upper-case, R reverse, S sum of the bytes (u32), C frames so far (u32), Q quit.
+ //! Replies: status byte 0 (ok) or 1 (error) followed by data. A frame longer than 1024 bytes closes the connection.
+ const std = @import("std");
+ const sys = @import("sys.zig");
+@@ -38,6 +38,11 @@
+             for (arg, 0..) |b, i| tmp[i] = std.ascii.toUpper(b);
+             reply(c, 0, tmp[0..arg.len]);
+         },
++        'R' => {
++            var tmp: [frame.max_payload]u8 = undefined;
++            for (arg, 0..) |b, i| tmp[arg.len - 1 - i] = b;
++            reply(c, 0, tmp[0..arg.len]);
++        },
+         'S' => {
+             var sum: u32 = 0;
+             for (arg) |b| sum +%= b;

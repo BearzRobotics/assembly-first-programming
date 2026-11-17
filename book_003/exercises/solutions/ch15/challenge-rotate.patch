@@ -1,0 +1,33 @@
+--- a/src/zsup.zig
++++ b/src/zsup.zig
+@@ -55,6 +55,7 @@
+ var next_seq: u64 = 1;
+ var epfd: i32 = -1;
+ var log_fd: i32 = 1;
++var log_path: ?[:0]const u8 = null; // for `rotate`
+ var timestamps = false;
+ var verbose = false;
+ var started_ms: u64 = 0;
+@@ -489,6 +490,14 @@
+         }
+         return;
+     }
++    if (std.mem.eql(u8, cmd, "rotate")) { // log rotation: the log file was moved away; open a fresh one at the old name
++        const p = log_path orelse return r.add("error: not logging to a file\n", .{});
++        const fd = sys.check(linux.open(p.ptr, .{ .ACCMODE = .WRONLY, .CREAT = true, .APPEND = true, .CLOEXEC = true }, 0o600)) catch return r.add("error: cannot reopen {s}\n", .{p});
++        sys.close(log_fd);
++        log_fd = @intCast(fd);
++        logLine("zsup: log file reopened", .{});
++        return r.add("ok: log reopened\n", .{});
++    }
+     if (std.mem.eql(u8, cmd, "shutdown")) {
+         shutting_down = true;
+         return r.add("ok: shutting down\n", .{});
+@@ -615,6 +624,7 @@
+         sys.exit(2);
+     }
+     if (logpath) |p| log_fd = @intCast(try sys.check(linux.open(p.ptr, .{ .ACCMODE = .WRONLY, .CREAT = true, .APPEND = true, .CLOEXEC = true }, 0o600)));
++    log_path = logpath;
+     started_ms = sys.nowMs();
+ 
+     // everything that can fail at start-up fails BEFORE we daemonize, while there is still a terminal to say why

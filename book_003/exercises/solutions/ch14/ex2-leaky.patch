@@ -1,0 +1,14 @@
+--- a/src/pipeline.zig
++++ b/src/pipeline.zig
+@@ -63,10 +63,7 @@
+         sys.eprint("pipeline: {s}: exec failed ({s})\n", .{ argv[i][0].?, sys.errName() });
+         sys.exit(126);
+     }
+-    for (pipes[0 .. n_stages - 1]) |p| {
+-        sys.close(p[0]);
+-        sys.close(p[1]);
+-    }
++    // (the loop that closed the parent's copies of the pipe ends is gone: the bug of exercise 2)
+     var last: u8 = 0;
+     for (pids[0..n_stages], 0..) |pid, i| {
+         const st = try sys.waitFor(pid);

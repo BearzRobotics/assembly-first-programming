@@ -1,0 +1,5 @@
+target       text   data    bss  ran under
+riscv64       666      0      0  QEMU virt
+riscv32       666      0      0  built, not run
+thumb         293      0      0  built, not run
+avr           340      0      0  simavr

@@ -1,0 +1,7 @@
+fw-rv: up
+hart id: 0
+misa extensions: ACDFHIMSU
+data: counter is 42; bss: 16 of 16 words are zero
+delay of 10000 ticks (1 ms) waited at least that long: yes
+pool: 140 of 256 bytes used; a 200-byte request fails: yes
+fw-rv: done

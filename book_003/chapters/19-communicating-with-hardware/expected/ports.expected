@@ -1,0 +1,7 @@
+guest ports: up
+fw_cfg signature: QEMU
+PIT: second read is lower than the first: yes
+cpuid vendor: AuthenticAMD
+cr0: 00000011
+IA32_APIC_BASE (MSR 0x1B): 00000000fee00900
+guest ports: done

@@ -1,0 +1,19 @@
+guest pci: up
+00:00.0 8086:1237 class 0600 (host bridge)
+00:01.0 8086:7000 class 0601 (ISA bridge)
+00:01.1 8086:7010 class 0101 (IDE controller)
+00:01.3 8086:7113 class 0680 (other bridge)
+00:02.0 1234:11e8 class 00ff (unassigned class)
+00:03.0 1b36:0005 class 00ff (unassigned class)
+00:04.0 1af4:1005 class 00ff (unassigned class)
+1234:11e8 command 0103
+  BAR0 memory 32-bit base fe800000 size 100000
+1b36:0005 command 0103
+  BAR0 memory 32-bit base fe900000 size 1000
+  BAR1 io 32-bit base c000 size 100
+  BAR2 memory 64-bit prefetchable base fea00000 size 100000
+1af4:1005 command 0103
+  BAR0 io 32-bit base c100 size 20
+  BAR1 memory 32-bit base fe901000 size 1000
+  BAR4 memory 64-bit prefetchable base feb00000 size 4000
+guest pci: done
