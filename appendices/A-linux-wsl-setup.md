@@ -150,7 +150,7 @@ $ sudo apt install qemu-system-x86 ovmf qemu-system-misc qemu-system-riscv lld s
 
 **Optional.** `gcc-avr binutils-avr avr-libc` are the standard AVR compiler and tools. The book assembles with `llvm-mc` and uses these only to compare (what `avr-gcc` emits for the same C). `avrdude` uploads a program to a real Uno: install it only if you own a board, and see Chapter 29 for what was tested.
 
-**Package names.** These are the Ubuntu and Debian names, checked against the machine the book was written on. Other distributions split QEMU differently (the AVR and RISC-V emulators may be in separate packages, or in one `qemu-system` package), so search your package manager for `qemu-system-avr` and `qemu-system-riscv64`. `make check-tools` lists which of these programs it can find.
+`make check-tools` lists which of these programs it can find. The package names are Ubuntu's, the book's target (including under WSL).
 
 **For the "other languages" examples** (optional; the Transfer sections and Chapter 24 compare the assembly with C, Rust, Zig, and Python, and every one of those examples can be rerun):
 
