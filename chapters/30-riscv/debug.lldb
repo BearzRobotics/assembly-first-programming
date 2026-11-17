@@ -1,0 +1,14 @@
+# debug.lldb - drive LLDB against QEMU's gdb stub (see `make debug`). QEMU waits, stopped at its first instruction.
+target create hello.elf
+gdb-remote 12345
+register read pc
+disassemble -c 6
+breakpoint set -n puts
+continue
+register read pc ra a0
+x/s $a0
+stepi
+stepi
+stepi
+register read t0 t1
+kill

@@ -1,0 +1,19 @@
+OSE on RISC-V. Type help.
+> help
+Commands: help, mod N, peek ADDR, time, quit
+> mod 12
+Modifier: 0
+> mod 2
+Score must be 3 to 18.
+> mod 18
+Modifier: +1
+> mod x
+Score must be 3 to 18.
+> peek 80000000
+0x17
+> peek 99999999999
+Fault: mcause=5 at 0x8000018c, address 0x0000099999999999
+> foo
+Unknown command. Type help.
+> quit
+Bye.

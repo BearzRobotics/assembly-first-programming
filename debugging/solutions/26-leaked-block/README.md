@@ -13,6 +13,6 @@ Five lines were read and five blocks taken, but only two were returned. The thre
 
 **Root cause:** the block is allocated *before* the program decides what to do with the line. The normal path ends with `mem_free`; the early path for an empty line jumps to the next iteration without it. Every exit from the region where a block is owned has to give it back: with two exits there are two places to free (or, better, one place that both exits reach).
 
-**Fix:** free the block on the empty-line path too (`solutions/30-leaked-block/echo.asm`), or test for the empty line *before* allocating, so that the early path owns nothing. The second is usually better: it leaves less to remember.
+**Fix:** free the block on the empty-line path too (`solutions/26-leaked-block/echo.asm`), or test for the empty line *before* allocating, so that the early path owns nothing. The second is usually better: it leaves less to remember.
 
 **Lesson:** a leak is an *accounting* bug, so look for it with accounting: count what was taken and what was returned, outside the program. Read a function with the question "at each `ret` or `jmp` out of here, what do I still own?"

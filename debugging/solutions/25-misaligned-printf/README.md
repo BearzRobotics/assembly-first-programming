@@ -16,6 +16,6 @@ The program stopped *inside libc*, on a `movaps`. That instruction copies 16 byt
 
 **Root cause:** the System V ABI promises the callee that `rsp` is a multiple of 16 *just before* the `call` instruction (so it is 8 mod 16 once `call` has pushed the return address). `main` was entered with `rsp` ≡ 8 (mod 16), pushed nothing, and called `printf` with `rsp` still ≡ 8: the stack was misaligned by 8. The first call "worked" only because that path of `printf` never needed the alignment.
 
-**Fix:** make `rsp` a multiple of 16 before each call. `sub rsp, 8` at the top of `main` and `add rsp, 8` before `ret` does it (a `push rbp` / `pop rbp` pair would too). See `solutions/29-misaligned-printf/average.asm`.
+**Fix:** make `rsp` a multiple of 16 before each call. `sub rsp, 8` at the top of `main` and `add rsp, 8` before `ret` does it (a `push rbp` / `pop rbp` pair would too). See `solutions/25-misaligned-printf/average.asm`.
 
 **Lesson:** the alignment rule is checked only some of the time. Code that violates it can pass every test until the day it calls a function that uses `movaps`. Count the bytes below the return address every time you write a function that makes calls: return address 8, each `push` 8, each `sub rsp, n` n.

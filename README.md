@@ -22,11 +22,10 @@ Five parts, 27 chapters so far (the outline plans 31, with four more capstones):
 | Directory | Contents |
 |---|---|
 | `book/` | Assembled book output |
-| `chapters/` | One directory per chapter: prose, examples, Makefile |
+| `chapters/` | One directory per chapter: prose, examples, Makefile (the capstones, BIOS, UEFI, Arduino and RISC-V, are chapters 27 to 30; the optional Windows project is the end of chapter 25) |
 | `exercises/` | Chapter exercises |
 | `debugging/` | `broken/` programs and `solutions/` (spoilers) |
 | `projects/ose-character-manager/` | The evolving OSE CLI project |
-| `capstones/` | Windows CLI (optional), BIOS, UEFI, Arduino, RISC-V |
 | `appendices/` | Setup guide (A) and **cheat sheets**: instructions (B), registers/flags/ABI (C), system calls (D), debuggers and tools (E), ASCII and extended ASCII tables (F) |
 | `reference/` | Links to official documentation |
 

@@ -21,6 +21,6 @@ The kernel said no, and the program exited with 0 anyway.
 
 **Root cause:** the `write` system call returns its result in `rax`: the number of bytes written, or `-errno`. The program never read `rax` again. Chapter 21 made this rule for files (a call that can fail must be checked), and it applies equally to standard output, which is easy to forget because printing "never fails" in a terminal.
 
-**Fix:** compare `rax` with the length and exit with status 1 if they differ (`solutions/30-silent-failure/report.asm`). That covers a negative `-errno` and a short write. The finished OSE program does the same in one place: `write_buf` in its checked-output build calls `write_all` and ends the program with status 1 and a message on standard error.
+**Fix:** compare `rax` with the length and exit with status 1 if they differ (`solutions/26-silent-failure/report.asm`). That covers a negative `-errno` and a short write. The finished OSE program does the same in one place: `write_buf` in its checked-output build calls `write_all` and ends the program with status 1 and a message on standard error.
 
 **Lesson:** an exit status is a promise to the next program in the pipeline. A script cannot tell success from failure unless the program does. Test the unhappy paths with `/dev/full`, a closed descriptor (`>&-`), and a reader that exits early (`| head -c 1`).

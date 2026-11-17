@@ -1,0 +1,9 @@
+help
+mod 12
+mod 2
+mod 18
+mod x
+peek 80000000
+peek 99999999999
+foo
+quit

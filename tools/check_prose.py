@@ -171,6 +171,10 @@ for d in ([] if ONLY_EXERCISES else chapters):
     if m and nblocks < int(m.group(1)):
         bad(where0, f"declares {m.group(1)} diagrams, has {nblocks}")
 
+    for m in re.finditer(r"debugging/(broken|solutions)/(\d\d-[a-z0-9-]+)", text):   # named in the text, not only linked
+        checked["link"] += 1
+        if not os.path.isdir(f"debugging/{m.group(1)}/{m.group(2)}"):
+            bad(where0, f"no directory debugging/{m.group(1)}/{m.group(2)}")
     for m in re.finditer(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", text):
         t = m.group(1)
         if re.match(r"[a-z]+:", t):

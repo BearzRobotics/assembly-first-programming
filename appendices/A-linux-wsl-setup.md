@@ -136,7 +136,7 @@ $ sudo apt install llvm make binutils lldb gdb gcc strace git
 Chapters 27 to 30 run programs on machines that are not a Linux process: a PC's BIOS, UEFI firmware, an Arduino Uno (an AVR microcontroller) and a RISC-V computer. **You do not need any of that hardware.** Every one of those chapters is tested in an emulator, and the book says in each chapter what was and was not tried on real hardware. Install the emulators and the linker once:
 
 ```console
-$ sudo apt install qemu-system-x86 ovmf qemu-system-misc qemu-system-riscv lld simavr
+$ sudo apt install qemu-system-x86 ovmf qemu-system-misc qemu-system-riscv lld simavr libsimavr-dev
 ```
 
 | Package | What it gives you | Used in |
@@ -146,7 +146,7 @@ $ sudo apt install qemu-system-x86 ovmf qemu-system-misc qemu-system-riscv lld s
 | `qemu-system-misc` | `qemu-system-avr`, with a model of the Arduino Uno (`-machine arduino-uno`) | Chapter 29 |
 | `qemu-system-riscv` | `qemu-system-riscv64`, with the `virt` machine | Chapter 30 |
 | `lld` | `ld.lld`, LLVM's linker, which links AVR and RISC-V programs (GNU `ld` on a PC links only x86 programs) | Chapters 29 and 30 |
-| `simavr` | a second, command-line AVR simulator | Chapter 29 |
+| `simavr`, `libsimavr-dev` | an AVR simulator, and the headers of its library: Chapter 29's tests use a small C program built on the library to press the button at an exact time | Chapter 29 |
 
 **Optional.** `gcc-avr binutils-avr avr-libc` are the standard AVR compiler and tools. The book assembles with `llvm-mc` and uses these only to compare (what `avr-gcc` emits for the same C). `avrdude` uploads a program to a real Uno: install it only if you own a board, and see Chapter 29 for what was tested.
 

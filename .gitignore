@@ -28,3 +28,10 @@ __pycache__/
 
 # test droppings: the fuzz and persistence tests write files like these into the stage directory
 projects/ose-character-manager/*/*.tmp
+
+# Chapter 29 build products (the chapter's `make clean` removes them too)
+chapters/29-arduino/*.elf
+chapters/29-arduino/*.hex
+chapters/29-arduino/*.bin
+chapters/29-arduino/sim/simrun
+chapters/29-arduino/compare/*.s

@@ -10,8 +10,8 @@ OUT := out
 RUSTC := rustc --edition 2024
 ASM := -S -masm=intel -fno-asynchronous-unwind-tables
 
-.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17 ch18 ch19 ch20 ch21 ch22 ch23 ch25 ch26
-all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17 ch18 ch19 ch20 ch21 ch22 ch23 ch25 ch26
+.PHONY: all results clean versions ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17 ch18 ch19 ch20 ch21 ch22 ch23 ch25 ch26 ch28
+all: ch01 ch02 ch03 ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 ch17 ch18 ch19 ch20 ch21 ch22 ch23 ch25 ch26 ch28
 
 # ---- Chapter 1: an interpreter is itself a machine-code program
 ch01:
@@ -209,5 +209,5 @@ ch26: | out
 
 # ---- Chapters 17-20: the Common Data Structures. Each chapter keeps its rules in its own standalone file (ch17.mk ...),
 # because the chapter's own `make test` runs them that way; from here we just delegate.
-ch17 ch18 ch19 ch20:
+ch17 ch18 ch19 ch20 ch28:
 > @$(MAKE) -s -f $@.mk $@

@@ -224,15 +224,11 @@ assembly-first/
 │   └── solutions/
 ├── projects/
 │   └── ose-character-manager/
-├── capstones/
-│   ├── windows-cli-optional/
-│   ├── bios/
-│   ├── uefi/
-│   ├── arduino-uno-r3/
-│   └── riscv-qemu/
 ├── reference/
 └── appendices/
 ```
+
+The short capstone chapters (BIOS, UEFI, Arduino, RISC-V) are ordinary chapters, 27 to 30, in `chapters/`.
 
 Each chapter should be independently navigable. Keep exercise solutions out of the immediate student path; clearly mark spoilers. Include build instructions and target assumptions in relevant directories.
 

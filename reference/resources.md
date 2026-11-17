@@ -72,6 +72,12 @@ Every chapter points to authoritative sources the **first time** it uses somethi
 - **Ubuntu:** [Download](https://ubuntu.com/download), [Run Ubuntu Desktop on a VM using VirtualBox](https://ubuntu.com/tutorials/how-to-run-ubuntu-desktop-on-a-virtual-machine-using-virtualbox)
 - **UTM / QEMU:** [UTM](https://mac.getutm.app/), [UTM documentation](https://docs.getutm.app/) (see [Settings (QEMU): System](https://docs.getutm.app/settings-qemu/system/)), [QEMU system emulation](https://www.qemu.org/docs/master/system/index.html)
 
+## Firmware, microcontrollers and RISC-V (Chapters 27 to 30)
+
+- **UEFI:** [UEFI specifications](https://uefi.org/specifications) (the System Table, Boot Services, Runtime Services, protocols, the calling convention for x86-64); [EDK II](https://github.com/tianocore/edk2) (the reference implementation, and what OVMF is built from).
+- **AVR / Arduino Uno R3:** the [ATmega328P datasheet](https://ww1.microchip.com/downloads/en/DeviceDoc/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061A.pdf) (register summary, memory map, timers, USART, interrupt vectors); the [AVR Instruction Set Manual](https://ww1.microchip.com/downloads/en/DeviceDoc/AVR-InstructionSet-Manual-DS40002198.pdf); the [Arduino Uno Rev3 page](https://docs.arduino.cc/hardware/uno-rev3/); [avrdude](https://avrdudes.github.io/avrdude/) (uploading); [simavr](https://github.com/buserror/simavr) (the simulator the Chapter 29 tests use).
+- **RISC-V:** the [specifications](https://riscv.org/technical/specifications/) (unprivileged and privileged ISA); the [psABI calling convention](https://github.com/riscv-non-isa/riscv-elf-psabi-doc/blob/master/riscv-cc.adoc); the [SBI specification](https://github.com/riscv-non-isa/riscv-sbi-doc); the [assembly programmer's manual](https://github.com/riscv-non-isa/riscv-asm-manual); [QEMU's `virt` machine](https://www.qemu.org/docs/master/system/riscv/virt.html); [LLVM RISC-V usage](https://llvm.org/docs/RISCVUsage.html).
+
 ## Other languages (Transfer sections)
 
 - [Rust: install](https://www.rust-lang.org/tools/install), [The Rust Reference](https://doc.rust-lang.org/reference/) (type layout, `extern` blocks, the `no_mangle` attribute)
