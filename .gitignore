@@ -60,3 +60,17 @@ book_002/chapters/06-recognizing-compiler-output/exe/
 book_002/chapters/06-recognizing-compiler-output/magic
 book_002/case-study/src/
 book_002/case-study/out/
+
+# Book 2 Part II build products
+book_002/chapters/07-static-analysis/out/
+book_002/chapters/07-static-analysis/ghidra-project/
+book_002/chapters/08-dynamic-analysis-with-gdb/out/
+book_002/chapters/08-dynamic-analysis-with-gdb/lab/
+book_002/chapters/09-following-data-through-a-program/out/
+book_002/chapters/10-recovering-functions-and-interfaces/out/
+book_002/chapters/11-reconstructing-data-structures/out/
+book_002/chapters/11-reconstructing-data-structures/ghidra-project/
+book_002/chapters/11-reconstructing-data-structures/ghidra-curl/
+book_002/chapters/12-control-flow-and-program-state/out/
+book_002/chapters/13-system-and-library-interfaces/out/
+book_002/chapters/*/ghidra-project/

@@ -7,7 +7,7 @@ GHIDRA=${GHIDRA_INSTALL_DIR:-}
 [ -n "$GHIDRA" ] || for d in /stuff/tools/ghidra "$HOME"/ghidra* /opt/ghidra*; do [ -x "$d/support/analyzeHeadless" ] && { GHIDRA=$d; break; }; done
 [ -x "$GHIDRA/support/analyzeHeadless" ] || { echo "gh.sh: set GHIDRA_INSTALL_DIR" >&2; exit 2; }
 HERE=$(cd "$(dirname "$0")" && pwd)
-PROJ=$HERE/out/ghidra-project
+PROJ=${GH_PROJECT:-$HERE/out/ghidra-project}   # set GH_PROJECT to use a private project (only one Ghidra process may use a project at a time)
 SP="$HERE/ghidra-scripts;$HERE/../tools/ghidra-scripts"
 mkdir -p "$PROJ"
 case $1 in

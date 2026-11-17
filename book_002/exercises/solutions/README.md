@@ -58,3 +58,65 @@ Try the investigations first. Every answer here was produced by running the comm
 *Build note for ch05 files:* `python3 -I ch05/check_ch05.py` needs the chapter built (`make -C book_002/chapters/05-working-in-ghidra`) and Ghidra 12.2 with a JDK 25 (`GHIDRA_INSTALL_DIR`, default `/stuff/tools/ghidra`).
 
 *Build note for ch06 files:* `python3 -I ch06/check_ch06.py` builds the chapter and takes about two minutes (it compares functions on all 2^32 inputs).
+
+| ch07 ex1 | `TALLY_AUDIT`: with it set, `tally` writes `audit: read 6, skipped 1` to standard error (found from the `getenv` import, the string, the decompiler); `ex1-answer.md` |
+| ch07 ex2 | `-t 2 samples/scores.txt` prints `best 2 of 6 scores:` / `1. margaret 99` / `2. grace 97`: the comment line fails `sscanf` and is skipped; `ex2-answer.md` |
+| ch07 ex3 | `Protocols:` -> the function at Ghidra `0x11e5b0` = file `0x1e5b0` = `tool_version_info` (656 bytes in Ghidra); `ex3-answer.md` |
+| ch07 ex4 | curl's `main` calls `globalconf_init`, `globalconf_free`, `errorf`, `operate`, `tool_init_stderr` and, itself, `fcntl`, `open`, `signal`; `ex4-answer.md` |
+| ch07 ex5 | the three biggest functions: `getparameter` 18,785, `config2setopts` 11,240, `http_rw_hd.isra.0` 6,795 (Ghidra sizes); `ex5-answer.md` |
+| ch07 ex6 | curl imports sockets and `getpwuid`; it imports no `fork`/`execve`/`system`/`popen`; `ex6-answer.md` |
+| ch07 challenge | `relay-stripped`: the hidden command is `sweep`, enabled by `--maintenance`, printing `sweep complete: 7 files removed`; `challenge-findings.md` |
+| ch07 doc | `nm`: `U` undefined, `T`/`t` text (global/local), `w` weak, `-D` dynamic symbols; `nm` on the stripped file says `no symbols`, `nm -D` lists the imports; `doc-answers.md` |
+| ch08 ex1 | first comparison of `tally`'s `qsort`: `by_score(grace 97, linus 78)` returns -19; `ex1-answer.md` |
+| ch08 ex2 | `0x4011a5` is in `month_end`; the fee is `if (balance < 2000) balance -= 5` (`cmp eax,0x7cf; jg`); `ex2-answer.md` |
+| ch08 ex3 | the `sockaddr` bytes `02 00 46 a7 7f 00 00 01` = AF_INET, port 18087 (0x46a7, big-endian), 127.0.0.1; `ex3-answer.md`, `ex3-bytes.gdb` |
+| ch08 ex4 | seven calls of the write callback for `big.bin`: six of 16,384 bytes and one of 1,696 (`CURL_MAX_WRITE_SIZE`); `ex4-answer.md` |
+| ch08 ex5 | one `write` when the output is a pipe (fully buffered), found with `catch syscall write` and with `strace`; `ex5-answer.md`, `ex5-writes.gdb` |
+| ch08 ex6 | `-V` uses the same version printer: hit counts 1, 1, 1; `ex6-answer.md` |
+| ch08 challenge | `guard2`: a `TracerPid` check in `/proc/self/status` plus the `ptrace` self-trace; `challenge-guard2.gdb` redirects the `openat` path and sets the `ptrace` result to 0; prints `access code: 2718`; `challenge-answer.md` |
+| ch08 doc | `catch syscall group:network`: 21 syscalls; the first stop in curl is `socket` (41) with family 1 (AF_UNIX), made inside the C library (nscd); `doc-answers.md` |
+| ch09 ex1 | `main` reserves 0x88 bytes and calls `fgets(rbp, 0x80, stdin)` with `rbp = rsp`: a **128-byte** stack buffer (`fgets` stores at most 127 characters plus the zero); the size comes from the call's argument, not the frame ([`ex1-answer.md`](ch09/ex1-answer.md)) |
+| ch09 ex2 | `handle_line` passes 16 to `copy_name`, which bounds its loop at n - 1: the longest surviving name is **15** characters, upper-cased; a 30-character name prints `ABCDEFGHIJKLMNO` ([`ex2-answer.md`](ch09/ex2-answer.md)) |
+| ch09 ex3 | `watchlog.py` on `handle_line`: `line[0]` is read twice by `handle_line`, read by `copy_name` (it is `word[0][0]`), overwritten by the next `fgets` (libc), read again: the buffer is reused ([`ex3-answer.md`](ch09/ex3-answer.md)) |
+| ch09 ex4 | `OK SPROCKET-WITH-A 10 83ee705b`: price 10 = qty*3 + 1 gives **qty 3**; subtracting `((h ^ 3) * 33) mod 2^32` from the checksum gives **code 0xbeef**; the model confirms ([`ex4-answer.md`](ch09/ex4-answer.md)) |
+| ch09 ex5 | the `http://` URL has the same six frames as `file://` (`curl_url_set` <- `config2setopts` <- `create_single` <- `create_transfer` <- `operate` <- `main`); the largest is `config2setopts`, **11,346 bytes** ([`ex5-answer.md`](ch09/ex5-answer.md)) |
+| ch09 ex6 | `-H 'X-Lab: 1'` grows the request from 88 to **98** bytes = 8 + CRLF, placed after `Accept` ([`ex6-answer.md`](ch09/ex6-answer.md)) |
+| ch09 challenge | `mystery_pipe`: `rotl8(c ^ K[i % 8], i % 3 + 1)` with an 8-byte key at 0x402010; the secret is **`the key is under the third stone`**; the real program re-encodes it to `cipher.hex` ([`challenge-answer.md`](ch09/challenge-answer.md), [`challenge-decode.py`](ch09/challenge-decode.py)) |
+| ch09 doc | x86-64 has **four** debug address registers (DR0-DR3); the fifth access watchpoint fails with `Could not insert hardware watchpoint 6.` / `You may have requested too many hardware breakpoints/watchpoints.` ([`doc-answers.md`](ch09/doc-answers.md), [`doc-watchpoints.gdb`](ch09/doc-watchpoints.gdb)) |
+*Build note for ch09 files:* `python3 -I ch09/check_ch09.py` (run `make` in `chapters/09-following-data-through-a-program` first: it needs `out/`).
+| ch10 ex1 | `curl_url_set`: direct calls + `endbr64`; `tool_write_cb`: `endbr64` + a `lea` (only the `lea` if the marker is missing); `Curl_http_done`: `endbr64` + a relocation in the protocol table ([`ex1-answer.md`](ch10/ex1-answer.md)) |
+| ch10 ex2 | the `file` scheme entry is at 0xbd780, its table (0xbd3c0) has 17 slots, 5 filled (0, 1, 2, 4, 11); `do_it` is slot 1 as for HTTP ([`ex2-answer.md`](ch10/ex2-answer.md)) |
+| ch10 ex3 | `curl_url_set` has **45** direct call sites in **16** functions and its address is never taken ([`ex3-answer.md`](ch10/ex3-answer.md), [`ex3-callsites.py`](ch10/ex3-callsites.py)) |
+| ch10 ex4 | `data->conn->scheme->run->do_it`: offsets 0x10 (`Curl_easy.conn`), 0x40 (`connectdata.scheme`), 0x8 (`Curl_scheme.run`), 0x8 (`Curl_protocol.do_it`), checked with `gdb ptype /o` ([`ex4-answer.md`](ch10/ex4-answer.md)) |
+| ch10 ex5 | `Curl_http_done`: (pointer, 32-bit status, bool) -> status; the bool shows only in `test r13b, r13b` ([`ex5-answer.md`](ch10/ex5-answer.md)) |
+| ch10 ex6 | `sigmatch.py` with reference and target swapped: the same 882 matches, 1,079 candidates ([`ex6-answer.md`](ch10/ex6-answer.md)) |
+| ch10 challenge | six prototypes incl. a hidden-result-pointer function (`make_big`) and a variadic one (`logf_like`); the guesser is wrong on both by design ([`challenge-answer.md`](ch10/challenge-answer.md), [`recovered_challenge.h`](ch10/recovered_challenge.h)) |
+| ch10 doc | SysV ABI: a returned structure larger than 16 bytes uses a hidden pointer in `rdi` and returns it in `rax`; `al` = number of vector registers used by a variadic call; verified in the compiler's assembly ([`doc-answers.md`](ch10/doc-answers.md), [`doc-sret.c`](ch10/doc-sret.c)) |
+*Build note for ch10 files:* `python3 -I ch10/check_ch10.py` (run `make` in `chapters/10-recovering-functions-and-interfaces` first: it needs `out/` and the Ghidra project).
+| ch11 ex1 | `main` stores id=1 (dword@0), kind=7 (byte@4), qty=3 (word@6) and "bolt" (qword@8) into record 0; price (double) at 0x18 is read by `total_value`; the answer key (`ptype /o struct item`) agrees ([`ex1-answer.md`](ch11/ex1-answer.md)) |
+| ch11 ex2 | the record loop steps by 0x20 and reads +6 and +0x18; the column loop uses scales 2 and 8; for n = 1,000,000: 32 MB against 10 MB, 3.2 times ([`ex2-answer.md`](ch11/ex2-answer.md)) |
+| ch11 ex3 | `curl_slist_free_all` (file address 0x4b9d0): reads next at +8 before freeing, frees data (+0) then the node, until next is null ([`ex3-answer.md`](ch11/ex3-answer.md)) |
+| ch11 ex4 | tags 1 (circle, double at +8), 2 (rect, doubles at +8 and +0x10), 3 (segment, ints at +8, +0xc, +0x10, +0x14); every other tag returns -1.0 ([`ex4-answer.md`](ch11/ex4-answer.md)) |
+| ch11 ex5 | Bird's vtable at 0x402020 and Dog's at 0x402050: both override the destructors and `name()`; only Bird overrides `legs()`, Dog's slot is `Animal::legs` (0x401442) ([`ex5-answer.md`](ch11/ex5-answer.md)) |
+| ch11 ex6 | struct a: c@0 d@8 e@16 f@20 size 24; b: d@0 f@8 c@12 e@13 size 16; c: c@0 s@2 e@4 l@8 t@16 size 24 ([`ex6-answer.md`](ch11/ex6-answer.md)) |
+| ch11 challenge | `inventory`: sample {u64 t@0; i16 v[3]@8; u8 ok@14} size 16; chunk {next@0; u32 used@8; u8 data[28]@12} size 40 (calloc 0x28); cmd {u8 op@0; union at +4: read{addr@4,len@8}, write{addr@4,val@8}, wait{ms@4}} size 12 ([`challenge-answer.md`](ch11/challenge-answer.md)) |
+| ch11 doc | `ptype /o` prints bit-fields as BYTE: BIT (a at 0:0, b at 0:3, c at 1:0, a 4-bit hole, x at 4, size 8) ([`doc-answers.md`](ch11/doc-answers.md)) |
+*Build note for ch11 files:* `python3 -I ch11/check_ch11.py` (builds the samples it needs through `make` in `chapters/11-reconstructing-data-structures`; it needs the case study built (`make -C book_002/case-study`) for the curl copies and gdb).
+| ch12 ex1 | `first_negative` (0x4012f0): 7 blocks, 8 edges, 3 decisions, complexity 4; loop head 0x401300, back edge 0x401306 -> 0x401300 ([`ex1-answer.md`](ch12/ex1-answer.md)) |
+| ch12 ex2 | table at 0x402160 -> op_add (+10), op_mul (*3), op_neg, op_sq; `ja` is unsigned so a command of 4 or of -1 (0xffffffff) gives -999 ([`ex2-answer.md`](ch12/ex2-answer.md)) |
+| ch12 ex3 | `next_state` at 0x402180 = 1 4 4 4 4 / 1 2 4 4 4 / 4 4 2 3 4; "a=1;" -> 0,1,2,2,3 with one digit; the binary agrees with a model on nine inputs ([`ex3-answer.md`](ch12/ex3-answer.md)) |
+| ch12 ex4 | the cleanup ladder 0x4014c1 (free) / 0x4014c9 (fclose) / 0x4014d1 (return): fopen fails -1, malloc fails -1 (enters one rung lower), fgets fails -2, too long -3, success 0; verified by calling the function from gdb ([`ex4-answer.md`](ch12/ex4-answer.md)) |
+| ch12 ex5 | `signal(10, 0x401293)`; the handler stores edi into the global at 0x4040e0 (`got_signal`) ([`ex5-answer.md`](ch12/ex5-answer.md)) |
+| ch12 ex6 | a refused connection writes the states 2, 3, 4, 14, 15 (then 14 again when the handle is removed): CONNECTING -> COMPLETED is set by `is_finished`, outside the handlers ([`ex6-answer.md`](ch12/ex6-answer.md)) |
+| ch12 challenge | the stack machine `vm`: ten opcodes (HALT PUSH ADD SUB MUL DUP SWAP JNZ OUT NEG), JNZ relative to the next instruction; a Python model agrees with the binary on 300 random programs ([`challenge-answer.md`](ch12/challenge-answer.md)) |
+| ch12 doc | `fib` uses callee-saved rbx and r14 (pushed/popped); keeping the partial result in caller-saved rdx gives a wrong answer (5 instead of 55) ([`doc-answer.md`](ch12/doc-answer.md)) |
+*Build note for ch12 files:* `python3 -I ch12/check_ch12.py` (builds the samples through `make`; needs gdb, ltrace, gcc, python3 and the case study built).
+| ch13 ex1 | the `read` of the configuration file shows its format (`key=value` lines); with no `peer=` line there is no `socket` and no `connect` ([`ex1-answer.md`](ch13/ex1-answer.md)) |
+| ch13 ex2 | `spawner`: runs `/bin/echo`, receives `SIGCHLD` then `SIGUSR1`, exits 0 ([`ex2-answer.md`](ch13/ex2-answer.md)) |
+| ch13 ex3 | `close(3)` then an open that returns 3 again: the kernel hands out the lowest free descriptor; 3 is `/etc/passwd` at the end ([`ex3-answer.md`](ch13/ex3-answer.md)) |
+| ch13 ex4 | `syscalls.sh` finds only `socket` (41); `callers.sh` finds `connect` 42, `sendto` 44, `recvfrom` 45 as the last argument of `__syscall_cancel` ([`ex4-answer.md`](ch13/ex4-answer.md)) |
+| ch13 ex5 | `fetchsample`: HTTP/1.0, `Host: localhost`, nothing else; curl: HTTP/1.1, `Host: 127.0.0.1:PORT`, `User-Agent: curl/8.23.0`, `Accept: */*` ([`ex5-answer.md`](ch13/ex5-answer.md)) |
+| ch13 ex6 | the first `malloc` creates the heap (`brk(NULL)` then a `brk` 135168 bytes higher); `malloc(1 MiB)` is an `mmap` of 1052672 bytes (+4096) ([`ex6-answer.md`](ch13/ex6-answer.md)) |
+| ch13 challenge | the complete interface table of `unknown2`: `TOOL_CONF` (default `./tool.conf`), keys `log` (default `tool.log`) and `peer`, TCP to `127.0.0.1:PEER` with `ping\n`, `uname`, 10 ms `nanosleep`, exit statuses 0, 4, 5 ([`challenge-table.md`](ch13/challenge-table.md)); every row re-derived by `check_ch13.py` |
+| ch13 doc | `strace -y` shows `socket:[inode]`, `-yy` both ends of the TCP socket; `O_CLOEXEC`; `SIGKILL` and `SIGSTOP` cannot be caught, `SIGCHLD` is ignored by default ([`doc-answers.md`](ch13/doc-answers.md)) |
+*Build note for ch13 files:* `python3 -I ch13/check_ch13.py` (run `make` in `chapters/13-system-and-library-interfaces` first, and build the case study: `make -C case-study`). The two Ghidra analyses of the static program take about a minute each the first time.

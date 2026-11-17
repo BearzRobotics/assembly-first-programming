@@ -1,0 +1,3 @@
+# Chapter 9, exercise 5 - a longer chain
+
+For `http://127.0.0.1:18097/hello.txt` the first call of `curl_url_set` has **the same six frames** as for the `file://` URL: `curl_url_set` <- `config2setopts` <- `create_single` <- `create_transfer` <- `operate` <- `main`. The URL scheme changes what happens *inside* the parser, not how the argument reaches it. The **largest** function in the chain is `config2setopts`, **11,346 bytes** in the symbol build (the next is `create_single`, 4,051 bytes, and the parser itself `curl_url_set`, 3,507): a function that size is a long list of `curl_easy_setopt` calls, one for each command-line option, and the one of this chain is the first of them to touch the URL. `check_ch09.py` runs both and compares the chains.

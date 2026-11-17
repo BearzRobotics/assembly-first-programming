@@ -1,0 +1,6 @@
+bolt 7 ff
+Washer 12 1a2b
+nut 0 10
+gasket 5 zz
+sprocket-with-a-very-long-name 3 beef
+short 4
