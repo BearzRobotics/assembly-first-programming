@@ -1,0 +1,4 @@
+BASE widget.dll preferred=0x180000000 loaded=0x7ffd29970000
+BASE mystery.dll preferred=0x10000000 loaded=0x10000000
+BASE mystery_key.dll preferred=0x10000000 loaded=0xe90000
+BASE pedemo.exe preferred=0x140000000 loaded=0x7ff6e2dd0000

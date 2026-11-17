@@ -1,0 +1,13 @@
+$ reg add HKCU\Software\BookTwo\Demo /v Answer /t REG_DWORD /d 42 /f
+The operation completed successfully.
+status 0
+$ reg query HKCU\Software\BookTwo\Demo
+HKEY_CURRENT_USER\Software\BookTwo\Demo
+    Answer    REG_DWORD    0x2a
+status 0
+$ reg delete HKCU\Software\BookTwo /f
+The operation completed successfully.
+status 0
+$ reg query HKCU\Software\BookTwo
+status 1
+ERROR: The system was unable to find the specified registry key or value.

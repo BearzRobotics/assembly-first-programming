@@ -1,0 +1,3 @@
+nosuch flags=0x80: INVALID_HANDLE_VALUE, GetLastError=2
+samples flags=0x80: INVALID_HANDLE_VALUE, GetLastError=5
+samples flags=0x2000080: a handle, GetLastError=0

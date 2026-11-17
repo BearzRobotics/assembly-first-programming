@@ -1,0 +1,7 @@
+host.exe
+ntdll.dll
+KERNEL32.DLL
+KERNELBASE.dll
+msvcrt.dll
+plugin.dll
+helper.dll

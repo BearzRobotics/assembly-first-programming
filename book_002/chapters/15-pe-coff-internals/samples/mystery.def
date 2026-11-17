@@ -1,0 +1,7 @@
+LIBRARY mystery.dll
+EXPORTS
+    mx_init @1
+    mx_run @2
+    mx_hidden @20 NONAME
+    mx_wait = KERNEL32.Sleep
+    mx_lock = KERNEL32.EnterCriticalSection

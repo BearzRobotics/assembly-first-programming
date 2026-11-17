@@ -1,0 +1,6 @@
+cdb -c '!sym noisy; .reload /f symdemo.exe; q'
+DBGHELP: <dir>\nopdb\symdemo.pdb - file not found
+DBGHELP: <dir>\nopdb\exe\symdemo.pdb - file not found
+DBGHELP: <dir>\nopdb\symbols\exe\symdemo.pdb - file not found
+DBGHELP: symdemo - private symbols & lines
+        <dir>\symdemo.pdb

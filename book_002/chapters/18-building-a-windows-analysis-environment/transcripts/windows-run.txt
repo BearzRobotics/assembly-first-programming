@@ -1,0 +1,6 @@
+$ symdemo.exe
+symdemo: checksum of "PE" is 2549
+status 3
+$ hello_mingw.exe
+hello_mingw: 1 + 2 = 3
+status 0

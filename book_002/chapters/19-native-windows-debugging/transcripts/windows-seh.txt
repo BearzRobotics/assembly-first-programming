@@ -1,0 +1,12 @@
+cdb -c 'g; .exr -1; g; q'
+(PID.TID): Access violation - code c0000005 (first chance)
+First chance exceptions are reported before any exception handling.
+This exception may be expected and handled.
+ExceptionAddress: <addr> (sehdemo+0x000000000000102b)
+   ExceptionCode: c0000005 (Access violation)
+  ExceptionFlags: 00000000
+NumberParameters: 2
+   Parameter[0]: 0000000000000001
+   Parameter[1]: 0000000000000000
+Attempt to write to address 0000000000000000
+caught C0000005

@@ -1,0 +1,4 @@
+plugin adder: run(2, 3) = 53
+exit=0
+cannot load plugin.dll
+exit=2

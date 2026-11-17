@@ -1,0 +1,6 @@
+cdb -c 'sxe ld:plug; g; lm m plug; bu plug!plug_scale; g; k 1; q'
+start             end                 module name
+<addr> <addr>   plug       (deferred)
+Breakpoint 0 hit
+Child-SP          RetAddr               Call Site
+<addr> <addr>     plug!plug_scale

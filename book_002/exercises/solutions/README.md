@@ -177,3 +177,52 @@ Try the investigations first. Every answer here was produced by running the comm
 | ch26 challenge | `vm2` (stripped, other numbering, a rotate): opcode map `0=eq,1=roli,2=end,3=addi,4=xori,5=loadin`; key `quartz-9`; `challenge-vm2.md`, `challenge_vm2.py` |
 | ch26 doc | `PTRACE_TRACEME` success makes the parent the tracer (`TracerPid` = parent pid), so `antidebug` calls it last; `upx -l` 735512 -> 265500, `-l`/`-t` refuse the bent file; which gdb script uses which command; `doc-answer.md` |
 *Build note for ch26 files:* `python3 -I ch26/check_ch26.py` builds the chapter (`make -C book_002/chapters/26-difficult-samples all out/keycheck.functions`) and needs Ghidra for the function list.
+
+| ch15 ex1 | `widget_add` RVA 0x1310 = file offset 0x910, bytes `8d 04 11 c3` = `lea eax,[rcx+rdx*1]; ret`; `ex1-answer.md` |
+| ch15 ex2 | `WriteFile`: ILT slot 0xe0e8, IAT slot 0xe2a8 = file offset 0x9ea8 = VA 0x14000e2a8; in the file the slot holds the RVA of the hint/name entry (hint 1608); `ex2-answer.md` |
+| ch15 ex3 | the export directory walked by hand (`ex3-export-walk.py`): 7 address slots, 3 names, `widget_sleep` a forwarder (ordinal 3), ordinal 7 has no name; `ex3-answer.md` |
+| ch15 ex4 | 31 `DIR64` relocations, all inside the image; the first `names` entry would hold 0x7ffa00004000 at base 0x7ffa00000000; `ex4-reloc-check.py`, `ex4-answer.md` |
+| ch15 ex5 | resources of `pedemo.exe`: string 2, the RCDATA `config=alpha;mode=fast`, version 1.2.3.4; UTF-16 found by `strings -el` inside `.rsrc`; `ex5-answer.md` |
+| ch15 ex6 | MinGW (DWARF in sections, no debug directory) vs Clang + lld (CodeView, PDB, `.buildid` holds the debug directory); GUID of the exe equals the PDB's; `ex6-answer.md` |
+| ch15 challenge | `out/mystery.dll`: base 0x10000000, `NX_COMPAT` only, 4 named/ordinal exports + 2 forwarders, ordinal 20 unnamed, imports `MessageBoxA` that only dead code in `DllMain` calls (reason 0x99), non-standard section `.cfg` with an endpoint string; `challenge-answer.md` |
+| ch15 doc | RVA to offset formula; relocation types 10 and 0 (blocks padded to 4 bytes); `DllCharacteristics` values; `doc-answers.md` |
+| ch18 ex1 | `symdemo.exe`, `hello_mingw.exe`: x64 PE32+ console, base 0x140000000; `mystery18.exe`: x64 PE32+ GUI, base 0x400000 (`pe_info.py`, `llvm-objdump -p`); `ex1-answer.md` |
+| ch18 ex2 | DllCharacteristics 0x8160 (lld-link defaults), 0x0160 (MinGW: no TERMINAL_SERVER_AWARE), 0x8000 (`mystery18`: no ASLR, no NX); `ex2-answer.md` |
+| ch18 ex3 | one letter changed in the source gives a different PDB GUID and symbol-server key; the old PDB is rejected (`guidmatch.py`); rebuilding unchanged gives the same GUID (`/brepro`); `ex3-answer.md` |
+| ch18 ex4 | Ghidra: 7 named functions with the PDB beside the file, 4 (`FUN_...`, `entry`) without it or without `/debug`; `ex4-answer.md` |
+| ch18 ex5 | MinGW DWARF in nine `.debug_*` sections: `gdb` finds `add` in the unstripped file (266019 bytes), not in the stripped one (41984); `ex5-answer.md` |
+| ch18 ex6 | QEMU `-nic none` creates no device, `-nic user,restrict=on` a restricted user network (`netcheck.sh`, QEMU started paused); `ex6-answer.md` |
+| ch18 challenge | `mystery18.exe`: GUI, imports KERNEL32 ExitProcess/GetTickCount and USER32 MessageBoxA, DllCharacteristics 0x8000, PDB name `C:\build\vault\release\mystery18.pdb`; `challenge-findings.md` |
+| ch18 doc | `0x8000` = TERMINAL_SERVER_AWARE; RSDS record layout (age at +20, path at +24); symbol-server key layout; `doc-answers.md` |
+| ch19 ex1 | at `break *triple`: `rcx` = 1, `[rsp]` = `main+48`, `x` garbage (ecx is spilled by the prologue); `ex1-answer.md` |
+| ch19 ex2 | watchpoint on `counter`: 100 -> 118, reported at line 33 (after the write on line 32); exit status in octal `022`; `ex2-answer.md` |
+| ch19 ex3 | `total_weight` unwind data (prolog 8: push rbp, set_fpreg, alloc 16): return address at `[rbp+8]`, `rbp - rsp` = 16; `ex3-answer.md` |
+| ch19 ex4 | `faults div0`: C0000094 at image+0x1616 = `idivl` in `crash_divide`; `ex4-answer.md` |
+| ch19 ex5 | `plug_scale`: `calls` 0 then 1, returns 41 and 52; `ex5-answer.md` |
+| ch19 ex6 | `handle SIGSEGV nopass`: the same instruction faults again; `ex6-answer.md` |
+| ch19 challenge | `crashme.exe`: 3 -> C0000005 at 0x151E, 7 -> C0000094 at 0x1534, 9 -> E0000009 (Wine address); all in `stage_c` (0x14f5..0x1566); chain main -> stage_a -> stage_b -> stage_c; `challenge-findings.md`, `challenge-chain.gdb` |
+| ch19 doc | `man winedbg --no-start`; x64 convention: 32-byte shadow space, 5th arg at rsp+0x20 at the call; gdb `handle ... nopass`; `doc-answers.md` |
+| ch20 ex1 | `ReadFile` -> `NtReadFile`; `GetFileAttributesW` -> `NtQueryAttributesFile` (Wine's relay trace, `apitrace.py`); `ex1-answer.md` |
+| ch20 ex2 | the two handle lines (a duplicate is a second handle to the same file); `ntdirect`: NtClose 0xC0000008 -> Win32 error 6; `ex2-answer.md` |
+| ch20 ex3 | `reg` add/query/delete succeed, a missing key gives status 1; `RegSetValueExA` -> `NtSetValueKey`, `RegDeleteKeyA` -> `NtOpenKeyEx`, `NtDeleteKey`, `NtClose`; `ex3-answer.md` |
+| ch20 ex4 | the decoy `plug2.dll` in the current directory is loaded (63, not 42); with no copy the load fails; `ex4-answer.md` |
+| ch20 ex5 | Windows: args 5 and 6 of `six` at `[rsp+0x28]`, `[rsp+0x30]`, `sizeof(long)` 4; Linux: six registers, 8; `ex5-answer.md` |
+| ch20 ex6 | Windows saves `rdi`, `rsi`, `xmm6` (callee-saved); Linux `clobber` is just `ret`; `ex6-answer.md` |
+| ch20 challenge | `unknown20.exe`: `UNKNOWN20_LEVEL`, `UNKNOWN20_HOLD`, event `Local\book2-unknown20` (second copy exits 3), `HKCU\Software\BookTwo\Unknown\Mode`, `C:\ch20-unknown.txt`, `plug2.dll` at level >= 2, exit status = level; `challenge-findings.md` |
+| ch20 doc | DLL search order (current directory searched), `CREATE_ALWAYS` and `ERROR_ALREADY_EXISTS`, `REG_SZ` 1 / `REG_DWORD` 4; `doc-answers.md` |
+| ch21 ex1 | `greeter`: no argument `hello, world` exit 5; `Ada` exit 3; `--version` exit 0; env `GREETER_NAME` used only without an argument; `CreateFileA("greeter.log", 4, 1, NULL, 4, 0x80, NULL)` = FILE_APPEND_DATA, FILE_SHARE_READ, OPEN_ALWAYS, NORMAL; same on Windows 11; `ex1-answer.md` |
+| ch21 ex2 | menu IDs 101 Click, 102 Reset, 104 Exit, 103 About (+ button 110 shares 101's handler); Exit calls `DestroyWindow`, next message `WM_DESTROY`; `ex2-answer.md` |
+| ch21 ex3 | resources MENU 100, DIALOG 300, STRING block 13, RCDATA 310 (`limit=5`), VERSION 1; strings 201-204; ID 204 never loaded; `ex3-answer.md` |
+| ch21 ex4 | `host.exe` imports only KERNEL32+msvcrt; `plugin.dll` imports `helper.dll`; without helper.dll `LoadLibraryA` fails: `cannot load plugin.dll`, exit 2 (Wine and Windows 11); cdb shows plugin.dll then helper.dll; `ex4-answer.md` |
+| ch21 ex5 | class `ClickerWindow`, title ID 201, 260x140, style `0xcf0000`, wnd_proc `0x14000157b`, BUTTON style `0x50000000`, id `0x6e`; `ex5-answer.md` |
+| ch21 ex6 | `pe.py imports` agrees with `llvm-readobj --coff-imports` for all six files (clicker: KERNEL32 17, msvcrt 27, USER32 19); `ex6-answer.md` |
+| ch21 challenge | `badge.exe`: hidden option `--night` (UTF-16 string; message 7 in the string table) prints `night shift: doors lock at 22:00`, exit 42; `challenge-answer.md` |
+| ch21 doc | `GetMessage` returns >0, 0 (WM_QUIT), -1 (error); the compiled loop is `call rsi; test eax,eax; jg`; `doc-answer.md` |
+| ch22 ex1 | table: sizes 16,552 / 240,128 bytes; entry `0x10b0` / RVA `0x1420`; 31 section headers / 16 sections; 13 / 51 imports; `ex1-answer.md` |
+| ch22 ex2 | nine arguments: System V reads g,h,i at `[rsp+8]..[rsp+0x18]`; Microsoft x64 at `[rsp+0x38]..[rsp+0x58]` (0x28..0x48 plus two pushes); `ex2-sum9.c`, `ex2-answer.md` |
+| ch22 ex3 | missing file and directory: same message/exit 1 on both; Linux: ENOENT, and EISDIR from the read; Windows: error 2 and error 5 (ACCESS_DENIED) from `CreateFileA`; `ex3-answer.md` |
+| ch22 ex4 | the seam: `plat_read_file` (open/read/close; CreateFileA/ReadFile/CloseHandle), `plat_binary_stdout` (CRT `_setmode`); `count_text` and `main` portable; `ex4-answer.md` |
+| ch22 ex5 | clang jump table vs gcc `bt` with mask `0x800013`; `endbr64` only in the Linux gcc build; 37/45/42/46 instructions; `ex5-answer.md` |
+| ch22 ex6 | text-mode stdout: Windows output ends `0d 0a`, `-b` removes it; `ex6_lineendings.py`, `ex6-answer.md` |
+| ch22 challenge | `tally`: the Windows build stops at Ctrl-Z (0x1a) and converts CR LF (CRT text mode); Linux 11 bytes sum 666 vs Windows 5 bytes sum 404 on `ab\r\ncd\x1a\nef\n`; `challenge-answer.md` |
+| ch22 doc | Microsoft x64 hidden return pointer and by-reference structs; System V eightbyte classification, a 16-byte struct as the 6th integer argument goes to the stack; `doc-answer.md` |

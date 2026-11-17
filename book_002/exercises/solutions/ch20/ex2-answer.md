@@ -1,0 +1,3 @@
+# Chapter 20, exercise 2: same object, two handles
+
+The lines `handle: duplicate differs from original: yes; both reach the file: size 14` and `handle: after closing the duplicate, the original still works: size 14`: two different handle values, the same open file, and the file stays open until the last handle is closed. `ntdirect`: `NtClose(event)` returns NTSTATUS 0, closing the same handle again returns `0xC0000008` (`STATUS_INVALID_HANDLE`) which `RtlNtStatusToDosError` maps to Win32 error 6, and `CloseHandle` of it returns FALSE with `GetLastError()` 6: a closed handle is just an invalid table index.

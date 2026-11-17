@@ -1,0 +1,6 @@
+MOVED widget.dll dynamicbase=1 moved=yes
+MOVED mystery.dll dynamicbase=0 moved=no
+MOVED mystery_key.dll dynamicbase=0 moved=yes
+MOVED pedemo.exe dynamicbase=1 moved=yes
+FORWARD widget_sleep -> KERNEL32.DLL ; kernel32!Sleep -> KERNEL32.DLL ; same address: yes
+ORDINAL 7 = 42 ; by name: not found

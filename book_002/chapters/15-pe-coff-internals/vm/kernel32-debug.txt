@@ -1,0 +1,4 @@
+CODEVIEW  37 bytes  kernel32.pdb
+POGO  1532 bytes
+REPRO  36 bytes
+EX_DLLCHARACTERISTICS  4 bytes

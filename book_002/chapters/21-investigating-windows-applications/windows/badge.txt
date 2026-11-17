@@ -1,0 +1,10 @@
+usage: badge NAME | badge --list
+exit=1
+welcome, Ada
+exit=0
+badge list: (none yet)
+exit=0
+night shift: doors lock at 22:00
+exit=42
+unknown option
+exit=2

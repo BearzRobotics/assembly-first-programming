@@ -1,0 +1,70 @@
+clang version 23.1.5
+== sum6 
+add	rcx, rdx
+lea	rax, [r8 + r9]
+add	rax, rcx
+add	rax, qword ptr [rsp + 0x28]
+add	rax, qword ptr [rsp + 0x30]
+ret
+== make_pair 
+mov	rax, rcx
+inc	rdx
+mov	qword ptr [rcx], rdx
+add	r8, 0x2
+mov	qword ptr [rcx + 0x8], r8
+ret
+== take_triple 
+mov	rdx, qword ptr [rcx + 0x8]
+add	rdx, rdx
+add	rdx, qword ptr [rcx]
+mov	rax, qword ptr [rcx + 0x10]
+lea	rax, [rax + 2*rax]
+add	rax, rdx
+ret
+== leaf 
+sub	rsp, 0x20
+xor	eax, eax
+lea	rdx, [rcx + rax]
+mov	qword ptr [rsp + 8*rax], rdx
+inc	rax
+cmp	rax, 0x4
+jne	0x100 <leaf+0x10>
+and	ecx, 0x3
+mov	rax, qword ptr [rsp + 8*rcx]
+add	rsp, 0x20
+ret
+== keep 
+push	r15
+push	r14
+push	rsi
+push	rdi
+push	rbx
+sub	rsp, 0x20
+mov	rsi, r8
+mov	rdi, rdx
+mov	rbx, rcx
+call	0x139 <keep+0x19>
+mov	r14, rax
+mov	rcx, rdi
+call	0x144 <keep+0x24>
+mov	r15, rax
+mov	rcx, rsi
+call	0x14f <keep+0x2f>
+add	rdi, rbx
+add	rdi, rsi
+add	r15, r14
+add	r15, rdi
+add	rax, r15
+add	rsp, 0x20
+pop	rbx
+pop	rdi
+pop	rsi
+pop	r14
+pop	r15
+ret
+== long_bits 
+mov	eax, 0x20
+ret
+== stats_size 
+mov	eax, 0x10
+ret

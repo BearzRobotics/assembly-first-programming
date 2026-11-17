@@ -1,0 +1,7 @@
+Rich header: 'Rich' marker at 0xd8, mask 0xe4c72908, 9 entries, 1774 object files counted
+  product id 0x0101 build 30795 used 4 times
+  product id 0x0093 build 30729 used 203 times
+  product id 0x0001 build 0 used 1341 times
+  product id 0x0104 build 30795 used 10 times
+  product id 0x0100 build 30795 used 1 times
+  product id 0x0103 build 30795 used 5 times

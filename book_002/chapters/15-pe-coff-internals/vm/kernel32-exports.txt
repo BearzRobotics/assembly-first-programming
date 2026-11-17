@@ -1,0 +1,5 @@
+KERNEL32.dll: ordinal base 1, 1671 functions, 1671 names
+50 to KERNELBASE
+76 to NTDLL
+80 to API sets (api-ms-win-*)
+206 forwarders

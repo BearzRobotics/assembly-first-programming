@@ -1,0 +1,3 @@
+# Chapter 18, exercise 5: where did the names go?
+
+`gdb -batch -nx -ex 'info line add' out/hello_mingw.exe` says `Line 5 of "samples/hello_mingw.c" starts at address 0x140001480 <add> ...`. The same command on `hello_mingw-stripped.exe` says `No symbol table is loaded.` The unstripped file has nine sections named `.debug_*` (DWARF: aranges, info, abbrev, line, frame, str, line_str, loclists, rnglists); the stripped file has none, and is 41,984 bytes instead of 266,019. The names were in the file's own sections, not in a PDB, so `strip` removed them. Tools: `pe_info.py --sections`, `gdb`, `ls -l`.

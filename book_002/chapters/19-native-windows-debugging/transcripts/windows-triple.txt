@@ -1,0 +1,8 @@
+cdb -c 'bp dbgdemo!triple; g; r rcx; dq @rsp L1; k 2; gu; r rax; q'
+Breakpoint 0 hit
+rcx=0000000000000001
+<addr>  <addr>
+Child-SP          RetAddr               Call Site
+<addr> <addr>     dbgdemo!triple
+<addr> <addr>     dbgdemo!main+0x30
+rax=0000000000000003

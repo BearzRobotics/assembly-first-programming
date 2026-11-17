@@ -1,0 +1,14 @@
+ntdll!NtClose:
+    mov     r10,rcx
+    mov     eax,0Fh
+    test    byte ptr [SharedUserData+0x308 (00000000`7ffe0308)],1
+    jne     ntdll!NtClose+0x15
+    syscall
+    ret
+ntdll!NtWriteFile:
+    mov     r10,rcx
+    mov     eax,8
+    test    byte ptr [SharedUserData+0x308 (00000000`7ffe0308)],1
+    jne     ntdll!NtWriteFile+0x15
+    syscall
+    ret

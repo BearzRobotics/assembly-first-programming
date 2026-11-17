@@ -1,0 +1,16 @@
+cdb -c 'g; .exr -1; r rip; k 2; g; q'
+(PID.TID): Access violation - code c0000005 (first chance)
+First chance exceptions are reported before any exception handling.
+This exception may be expected and handled.
+ExceptionAddress: <addr> (faults!crash_write+0x0000000000000014)
+   ExceptionCode: c0000005 (Access violation)
+  ExceptionFlags: 00000000
+NumberParameters: 2
+   Parameter[0]: 0000000000000001
+   Parameter[1]: 0000000000000000
+Attempt to write to address 0000000000000000
+rip=<addr>
+Child-SP          RetAddr               Call Site
+<addr> <addr>     faults!crash_write+0x14
+<addr> <addr>     faults!main+0x5f
+exception C0000005 flags 0 rip=image+0x15EB write to address 0x0

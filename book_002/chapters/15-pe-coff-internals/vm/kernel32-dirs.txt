@@ -1,0 +1,5 @@
+EXCEPTION      rva 0x0bb000  size 0x54cc
+SECURITY       rva 0x0c3000  size 0x41a0
+DEBUG          rva 0x08ad24  size 0x0070
+LOAD_CONFIG    rva 0x0824c0  size 0x0140
+DELAY_IMPORT   rva 0x09e228  size 0x0080

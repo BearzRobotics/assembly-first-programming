@@ -1,0 +1,21 @@
+$ apisurvey.exe
+child: running
+file: wrote 14 bytes, read back 14: "hello, handles", size 14
+file: handle value is a multiple of 4: yes
+handle: duplicate differs from original: yes; both reach the file: size 14
+handle: after closing the duplicate, the original still works: size 14
+file: attributes after close: file exists
+file: after delete, attributes: missing
+registry: Answer = 42 (type 4 = REG_DWORD)
+registry: Name = "reverse" (type 1 = REG_SZ)
+process: child apisurvey.exe exited with status 7
+dll: kernel32.dll is already loaded: yes
+dll: LoadLibrary("plug2.dll") found it
+dll: plug2_twice(21) = 42
+dll: loaded from a file called plug2.dll
+status 0
+$ ntdirect.exe
+NtClose(event) -> NTSTATUS 0x00000000
+NtClose(same handle again) -> NTSTATUS 0xC0000008, which RtlNtStatusToDosError maps to Win32 error 6
+CloseHandle(same handle again) -> FALSE, GetLastError() = 6
+status 0

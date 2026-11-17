@@ -1,0 +1,12 @@
+#define IDM_CLICK    101
+#define IDM_RESET    102
+#define IDM_ABOUT    103
+#define IDM_EXIT     104
+#define IDC_BUTTON   110
+#define IDS_TITLE    201
+#define IDS_BUTTON   202
+#define IDS_COUNT    203
+#define IDS_BANNER   204
+#define IDD_ABOUT    300
+#define IDR_CONFIG   310
+#define IDM_MENU     100

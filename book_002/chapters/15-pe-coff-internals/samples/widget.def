@@ -1,0 +1,6 @@
+LIBRARY widget.dll
+EXPORTS
+    widget_add @1
+    widget_name @2
+    widget_secret @7 NONAME
+    widget_sleep = KERNEL32.Sleep

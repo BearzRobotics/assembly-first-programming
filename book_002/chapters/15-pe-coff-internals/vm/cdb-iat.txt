@@ -1,0 +1,67 @@
+0:000> .echo ---iat
+---iat
+0:000> dq pedemo+0xe250 L1
+00007ff6`e2dde250  00007ffd`34ff7d20
+0:000> ln poi(pedemo+0xe250)
+(00007ffd`34ff7d20)   KERNEL32!GetStdHandle   |  (00007ffd`34ff7d40)   KERNEL32!SetFileCompletionNotificationModes
+Exact matches:
+    KERNEL32!GetStdHandle (<no parameter info>)
+0:000> .echo ---header
+---header
+0:000> !dh pedemo -f
+File Type: EXECUTABLE IMAGE
+FILE HEADER VALUES
+    8664 machine (X64)
+      13 number of sections
+       0 time date stamp
+   37800 file pointer to symbol table
+     857 number of symbols
+      F0 size of optional header
+      26 characteristics
+            Executable
+            Line numbers stripped
+            App can handle >2gb addresses
+OPTIONAL HEADER VALUES
+     20B magic #
+    2.45 linker version
+    7800 size of code
+    2E00 size of initialized data
+     E00 size of uninitialized data
+    1420 address of entry point
+    1000 base of code
+         ----- new -----
+00007ff6e2dd0000 image base
+    1000 section alignment
+     200 file alignment
+       3 subsystem (Windows CUI)
+    4.00 operating system version
+    0.00 image version
+    5.02 subsystem version
+   44000 size of image
+     600 size of headers
+   442AE checksum
+0000000000200000 size of stack reserve
+0000000000001000 size of stack commit
+0000000000100000 size of heap reserve
+0000000000001000 size of heap commit
+     160  DLL characteristics
+            High entropy VA supported
+            Dynamic base
+            NX compatible
+       0 [       0] address [size] of Export Directory
+    E000 [     7F0] address [size] of Import Directory
+   10000 [     350] address [size] of Resource Directory
+    B000 [     468] address [size] of Exception Directory
+       0 [       0] address [size] of Security Directory
+   11000 [      74] address [size] of Base Relocation Directory
+       0 [       0] address [size] of Debug Directory
+       0 [       0] address [size] of Description Directory
+       0 [       0] address [size] of Special Directory
+    A0A0 [      28] address [size] of Thread Storage Directory
+       0 [       0] address [size] of Load Configuration Directory
+       0 [       0] address [size] of Bound Import Directory
+    E228 [     1C0] address [size] of Import Address Table Directory
+       0 [       0] address [size] of Delay Import Directory
+       0 [       0] address [size] of COR20 Header Directory
+       0 [       0] address [size] of Reserved Directory
+0:000> q

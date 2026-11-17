@@ -1,0 +1,16 @@
+cdb -c 'bp KERNELBASE!WriteFile; g; r r8; da @rdx; dq @rsp+28 L1; k 2; q'
+Breakpoint 0 hit
+r8=0000000000000021
+<addr>  "sum=18 counter=118 weight=0.875."
+<addr>  "."
+<addr>  00000000`00000000
+Child-SP          RetAddr               Call Site
+<addr> <addr>     KERNELBASE!WriteFile
+<addr> <addr>     dbgdemo!main+0xd8
+---
+cdb -c 'bp KERNEL32!WriteFile; g; ln @rip; k 1; q'
+Breakpoint 0 hit
+(<addr>)   KERNEL32!WriteFile   |  (<addr>)   KERNEL32!WriteFileEx
+Exact matches:
+Child-SP          RetAddr               Call Site
+<addr> <addr>     KERNEL32!WriteFile

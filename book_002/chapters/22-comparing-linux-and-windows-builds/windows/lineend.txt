@@ -1,0 +1,2 @@
+o-text.bin: 61 bytes, last four: 62 38 0d 0a
+o-bin.bin: 60 bytes, last four: 62 62 38 0a

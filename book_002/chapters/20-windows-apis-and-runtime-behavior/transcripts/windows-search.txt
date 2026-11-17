@@ -1,0 +1,8 @@
+$ cd decoy   (a plug2.dll that triples is here; solo\apisurvey.exe has no DLL beside it)
+$ ..\solo\apisurvey.exe
+dll: LoadLibrary("plug2.dll") found it
+dll: plug2_twice(21) = 63
+dll: loaded from a file called plug2.dll
+$ cd solo   (no plug2.dll anywhere on the search path)
+$ apisurvey.exe
+dll: LoadLibrary("plug2.dll") failed

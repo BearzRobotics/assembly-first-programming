@@ -1,0 +1,4 @@
+wcount: cannot read nosuch
+exit=1
+wcount: cannot read samples
+exit=1

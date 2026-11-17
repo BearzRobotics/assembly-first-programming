@@ -1,0 +1,3 @@
+# Chapter 19, exercise 1: the first instruction
+
+`break *triple`, then `continue`: `p/d $rcx` = 1 (the first argument, in `rcx`), the word at `rsp` is `0x14000152a`, which `x/i` shows is `main+48` (the instruction after the `call`), and the frame line's `x=...` is garbage because `x` is a local that the function has not stored yet: the prologue's third instruction `mov %ecx,0x10(%rbp)` spills `ecx` into the caller's home (shadow) space. Evidence: `gdb/s1-entry.gdb` through `wgdb.sh`; on Windows, `cdb`: `bp dbgdemo!triple; g; r rcx; dq @rsp L1; k 2` gives `rcx=1` and `dbgdemo!main+0x30` (0x30 = 48).

@@ -1,0 +1,3 @@
+# Chapter 19, exercise 3: unwind by hand
+
+`python3 -I unwind.py out/dbgdemo.exe total_weight`: prolog size 8; codes (stored last operation first): `ALLOC_SMALL 16` at offset 8, `SET_FPREG` at 4 (frame register `rbp`, offset 0), `PUSH_NONVOL rbp` at 1. So after the prologue: `rbp` addresses the frame, the saved `rbp` is at `[rbp]`, the return address at `[rbp+8]`, `rsp = rbp - 16`, and the caller's `rsp` after the return is `rbp + 16`. GDB at the breakpoint (`gdb/s8-unwind.gdb`): `(long)$rbp - (long)$rsp` = 16, `x/2gx $rbp` shows the saved `rbp` and `0x14000155c`, and `bt` names `main` at `0x14000155c`.

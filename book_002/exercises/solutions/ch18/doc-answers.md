@@ -1,0 +1,5 @@
+# Chapter 18, documentation exercise
+
+1. `0x8000` in `DllCharacteristics` is `IMAGE_DLLCHARACTERISTICS_TERMINAL_SERVER_AWARE` (the program is designed to run in a Terminal Services environment). The check: set in `symdemo.exe` (0x8160) and `mystery18.exe` (0x8000), not in `hello_mingw.exe` (0x0160). The other bits used in this chapter: 0x20 high-entropy VA, 0x40 dynamic base, 0x100 NX compatible, 0x4000 control-flow guard.
+2. The debug directory entry (28 bytes: characteristics, timestamp, version, type, size, address, raw pointer) points to the CodeView record: the signature `RSDS` (4 bytes), the GUID (16), the age (4, at +20), then the PDB path as a NUL-terminated string (at +24). Checked on `out/symdemo.exe`: signature at the entry's raw pointer, age 1, path `symdemo.pdb`. (`pe_info.py` prints the raw pointer in its JSON output.)
+3. A symbol path is `srv*<local cache>*<server>`; the file is stored under `NAME.pdb/<GUID><age>/NAME.pdb`, the GUID in uppercase hexadecimal without dashes and the age in hexadecimal. `pe_info.py --debug` computes this key. Written from the documentation, not run against a real server.

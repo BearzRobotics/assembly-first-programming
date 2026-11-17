@@ -1,0 +1,10 @@
+kernel32.dll
+    CreateFileA  ordinal 211  rva 0x205f0
+    ExitProcess  ordinal 377  rva 0x17fc0
+    HeapAlloc  ordinal 877  forwarded to NTDLL.RtlAllocateHeap
+    WriteFile  ordinal 1612  rva 0x20a90
+kernelbase.dll
+    CreateFileA  ordinal 203  rva 0x29e00
+    ExitProcess  ordinal 368  forwarded to NTDLL.RtlExitUserProcess
+    HeapAlloc  ordinal 890  forwarded to NTDLL.RtlAllocateHeap
+    WriteFile  ordinal 1943  rva 0x2bae0

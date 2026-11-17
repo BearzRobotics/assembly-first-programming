@@ -1,0 +1,12 @@
+exit=5
+WM_CREATE
+WM_COMMAND click
+WM_COMMAND click
+WM_COMMAND click
+WM_COMMAND click
+WM_COMMAND click
+WM_COMMAND click
+WM_COMMAND click
+WM_CLOSE
+WM_DESTROY
+exit=5

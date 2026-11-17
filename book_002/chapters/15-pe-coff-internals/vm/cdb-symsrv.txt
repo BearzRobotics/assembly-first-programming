@@ -1,0 +1,31 @@
+0:000> .reload /f kernel32.dll
+0:000> lmvm kernel32
+start             end                 module name
+00007ffd`34fe0000 00007ffd`350a4000   KERNEL32   (pdb symbols)          c:\book2\ch15\sym\kernel32.pdb\E9BF2359B8218844D1EC8B82C7E45C6D1\kernel32.pdb
+    Loaded symbol image file: C:\Windows\System32\KERNEL32.DLL
+    Image path: C:\Windows\System32\KERNEL32.DLL
+    Image name: KERNEL32.DLL
+    Image was built with /Brepro flag.
+    Timestamp:        E4CACA22 (This is a reproducible build file hash, not a timestamp)
+    CheckSum:         000CE524
+    ImageSize:        000C4000
+    Mapping Form:     Loaded
+    File version:     10.0.22621.5415
+    Product version:  10.0.22621.5415
+    File flags:       0 (Mask 3F)
+    File OS:          40004 NT Win32
+    File type:        2.0 Dll
+    File date:        00000000.00000000
+    Translations:     0409.04b0
+    Information from resource tables:
+        CompanyName:      Microsoft Corporation
+        ProductName:      Microsoft® Windows® Operating System
+        InternalName:     kernel32
+        OriginalFilename: kernel32
+        ProductVersion:   10.0.22621.5415
+        FileVersion:      10.0.22621.5415 (WinBuild.160101.0800)
+        FileDescription:  Windows NT BASE API Client DLL
+        LegalCopyright:   © Microsoft Corporation. All rights reserved.
+0:000> x kernel32!GetStdHandle*
+00007ffd`34ff7d20 KERNEL32!GetStdHandleStub (GetStdHandleStub)
+0:000> q

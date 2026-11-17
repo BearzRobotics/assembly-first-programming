@@ -83,3 +83,12 @@ book_002/chapters/23-reverse-engineering-binary-file-formats/out/
 book_002/chapters/24-reverse-engineering-network-protocols/out/
 book_002/chapters/25-firmware-and-embedded-reverse-engineering/out/
 book_002/chapters/26-difficult-samples/out/
+
+# Book 2 Windows chapters
+book_002/chapters/15-pe-coff-internals/out/
+book_002/chapters/18-building-a-windows-analysis-environment/out/
+book_002/chapters/19-native-windows-debugging/out/
+book_002/chapters/20-windows-apis-and-runtime-behavior/out/
+book_002/chapters/21-investigating-windows-applications/greeter.log
+book_002/chapters/21-investigating-windows-applications/out/
+book_002/chapters/22-comparing-linux-and-windows-builds/out/

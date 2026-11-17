@@ -1,0 +1,4 @@
+cdb -c 'x symdemo!*; lmvm symdemo; q'
+start             end                 module name
+<addr> <addr>   symdemo  C (no symbols)
+    Loaded symbol image file: C:\book2\ch18\nopdb\symdemo.exe

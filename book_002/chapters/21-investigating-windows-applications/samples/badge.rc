@@ -1,0 +1,9 @@
+#include <windows.h>
+STRINGTABLE
+BEGIN
+    1 "usage: badge NAME | badge --list"
+    2 "welcome, %s"
+    3 "badge list: (none yet)"
+    7 "night shift: doors lock at 22:00"
+    8 "unknown option"
+END

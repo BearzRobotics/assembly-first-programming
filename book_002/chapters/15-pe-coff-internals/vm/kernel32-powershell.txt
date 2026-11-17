@@ -1,0 +1,24 @@
+RICH kernel32.dll: PE header at 0xe8; 'Rich' marker at 0xd8
+Machine: IMAGE_FILE_MACHINE_AMD64 (0x8664)
+Characteristics [ (0x2022)
+MajorOperatingSystemVersion: 10
+MajorSubsystemVersion: 10
+MinorSubsystemVersion: 0
+Subsystem: IMAGE_SUBSYSTEM_WINDOWS_CUI (0x3)
+Characteristics [ (0x4160)
+IMAGE_DLL_CHARACTERISTICS_DYNAMIC_BASE (0x40)
+IMAGE_DLL_CHARACTERISTICS_GUARD_CF (0x4000)
+IMAGE_DLL_CHARACTERISTICS_HIGH_ENTROPY_VA (0x20)
+IMAGE_DLL_CHARACTERISTICS_NX_COMPAT (0x100)
+Characteristics: 0x0
+EXPORTS total: 1671
+FORWARDERS: 206
+ForwardedTo: NTDLL.RtlAcquireSRWLockExclusive
+ForwardedTo: NTDLL.RtlAcquireSRWLockShared
+ForwardedTo: api-ms-win-core-libraryloader-l1-1-0.AddDllDirectory
+SIGNATURE Status=Valid SignerCertificate=present
+SHA256 70F1E69A1D0602EC...
+FileVersion 10.0.22621.5624 (WinBuild.160101.0800)
+HEADER kernel32.dll: linker version (major minor) and preferred ImageBase = 14 30 0x180000000
+HEADER cmd.exe: linker version (major minor) and preferred ImageBase = 14 30 0x140000000
+HEADER shell32.dll: linker version (major minor) and preferred ImageBase = 14 30 0x180000000

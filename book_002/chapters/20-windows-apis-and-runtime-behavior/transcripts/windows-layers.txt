@@ -1,0 +1,27 @@
+cdb -c 'bp ntdll!NtCreateFile; g; k 4; bc *; bp ntdll!NtWriteFile; g; k 4; bc *; bp ntdll!NtCreateKey; g; k 5; bc *; bp ntdll!NtCreateUserProcess; g; k 5; q'
+Breakpoint 0 hit
+Child-SP          RetAddr               Call Site
+<addr> <addr>     ntdll!NtCreateFile
+<addr> <addr>     KERNELBASE!CreateFileInternal+0x590
+<addr> <addr>     KERNELBASE!CreateFileW+0x7c
+<addr> <addr>     apisurvey+0x157e
+Breakpoint 0 hit
+Child-SP          RetAddr               Call Site
+<addr> <addr>     ntdll!NtWriteFile
+<addr> <addr>     KERNELBASE!WriteFile+0x7b
+<addr> <addr>     apisurvey+0x15b8
+<addr> <addr>     apisurvey!__tmainCRTStartup+0xc6
+Breakpoint 0 hit
+Child-SP          RetAddr               Call Site
+<addr> <addr>     ntdll!NtCreateKey
+<addr> <addr>     KERNELBASE!Wow64NtCreateKey+0xae
+<addr> <addr>     KERNELBASE!LocalBaseRegCreateKey+0x1d6
+<addr> <addr>     KERNELBASE!RegCreateKeyExInternalA+0x143
+<addr> <addr>     KERNELBASE!RegCreateKeyExA+0x4b
+Breakpoint 0 hit
+Child-SP          RetAddr               Call Site
+<addr> <addr>     ntdll!NtCreateUserProcess
+<addr> <addr>     KERNELBASE!CreateProcessInternalW+0x2464
+<addr> <addr>     KERNELBASE!CreateProcessInternalA+0x441
+<addr> <addr>     KERNELBASE!CreateProcessA+0x66
+<addr> <addr>     KERNEL32!CreateProcessAStub+0x54

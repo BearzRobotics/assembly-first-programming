@@ -1,0 +1,3 @@
+5 bytes, sum 404
+8 bytes, sum 525
+6 bytes, sum 542

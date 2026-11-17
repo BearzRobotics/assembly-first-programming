@@ -1,0 +1,23 @@
+$ cdb loaduser.exe   (modules loaded when the process starts to exit)
+GDI32
+KERNEL32
+KERNELBASE
+gdi32full
+loaduser
+msvcp_win
+msvcrt
+ntdll
+ucrtbase
+user32
+win32u
+$ cdb apisurvey.exe   (modules loaded when the process starts to exit)
+ADVAPI32
+KERNEL32
+KERNELBASE
+RPCRT4
+apisurvey
+bcrypt
+msvcrt
+ntdll
+plug2.dll
+sechost

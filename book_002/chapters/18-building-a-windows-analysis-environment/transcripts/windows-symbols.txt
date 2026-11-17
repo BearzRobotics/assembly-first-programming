@@ -1,0 +1,17 @@
+cdb -c 'x symdemo!*; lmvm symdemo; q'
+<addr> symdemo!banner = char [30] "symdemo: checksum of "PE" is "
+<addr> symdemo!add (int, int)
+<addr> symdemo!checksum (unsigned char *, int)
+<addr> symdemo!mainCRTStartup (void)
+<addr> symdemo!to_decimal (unsigned int, char *)
+<addr> symdemo!_imp_ExitProcess = <no type information>
+<addr> symdemo!WriteFile (WriteFile)
+<addr> symdemo!_imp_GetStdHandle = <no type information>
+<addr> symdemo!ExitProcess (ExitProcess)
+<addr> symdemo!GetStdHandle (GetStdHandle)
+<addr> symdemo!_imp_WriteFile = <no type information>
+start             end                 module name
+<addr> <addr>   symdemo  C (private pdb symbols)  C:\ProgramData\dbg\sym\symdemo.pdb\<GUID+age>\symdemo.pdb
+    Loaded symbol image file: C:\book2\ch18\symdemo.exe
+    Image was built with /Brepro flag.
+    Timestamp:        <hash> (This is a reproducible build file hash, not a timestamp)

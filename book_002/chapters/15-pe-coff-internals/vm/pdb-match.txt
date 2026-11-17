@@ -1,0 +1,22 @@
+0:000> !sym noisy
+noisy mode - symbol prompts off
+0:000> .reload /f hello_vm.exe
+*** WARNING: Unable to verify checksum for hello_vm.exe
+DBGHELP: hello_vm - private symbols & lines
+        c:\book2\ch15\hello_vm.pdb
+0:000> lmvm hello_vm
+start             end                 module name
+00007ff6`97ee0000 00007ff6`97ee4000   hello_vm C (private pdb symbols)  c:\book2\ch15\hello_vm.pdb
+    Loaded symbol image file: C:\book2\ch15\hello_vm.exe
+    Image path: hello_vm.exe
+    Image name: hello_vm.exe
+    Image was built with /Brepro flag.
+    Timestamp:        60D55E16 (This is a reproducible build file hash, not a timestamp)
+    CheckSum:         00000000
+    ImageSize:        00004000
+    Mapping Form:     Loaded
+    Translations:     0000.04b0 0000.04e4 0409.04b0 0409.04e4
+    Information from resource tables:
+0:000> x hello_vm!mainCRTStartup
+00007ff6`97ee1000 hello_vm!mainCRTStartup (void)
+0:000> q

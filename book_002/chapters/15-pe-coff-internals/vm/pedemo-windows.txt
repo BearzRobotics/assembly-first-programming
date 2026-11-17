@@ -1,0 +1,4 @@
+pedemo 1.0
+widget_add(2, 3) = 5, widget_name(1) = bellows
+ordinal 7 = 42
+pedemo resource string one, table[2] = 30

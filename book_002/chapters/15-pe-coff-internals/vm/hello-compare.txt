@@ -1,0 +1,16 @@
+Linux: Ubuntu clang version 21.1.8 (6ubuntu1)
+Windows: clang version 23.1.5 (https://github.com/llvm/llvm-project 392dfff97d29b59d77e5cac6d4b6ef2585fe7117)
+51c51
+<     ImportTableRVA: 0x20E4
+---
+>     ImportTableRVA: 0x2098
+73c73
+<     IATRVA: 0x2130
+---
+>     IATRVA: 0x20E0
+123c123
+<     VirtualSize: 0x190
+---
+>     VirtualSize: 0x140
+      PDBFileName: /stuff/git/assembly-first-programming/book_002/chapters/15-pe-coff-internals/out/msvc/hello_msvc.pdb
+      PDBFileName: C:\book2\ch15\hello_vm.pdb

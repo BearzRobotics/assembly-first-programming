@@ -1,0 +1,4 @@
+wcount (windows): 4 lines, 15 words, 74 bytes, sum cbad3bb8
+exit=0
+wcount (windows): 4 lines, 15 words, 74 bytes, sum cbad3bb8
+exit=0

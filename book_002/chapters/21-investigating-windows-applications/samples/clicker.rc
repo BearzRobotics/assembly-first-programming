@@ -1,0 +1,56 @@
+#include <windows.h>
+#include "resource.h"
+
+IDM_MENU MENU
+BEGIN
+    POPUP "&File"
+    BEGIN
+        MENUITEM "&Click\tCtrl+K", IDM_CLICK
+        MENUITEM "&Reset", IDM_RESET
+        MENUITEM SEPARATOR
+        MENUITEM "E&xit", IDM_EXIT
+    END
+    POPUP "&Help"
+    BEGIN
+        MENUITEM "&About clicker", IDM_ABOUT
+    END
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TITLE   "Clicker"
+    IDS_BUTTON  "Click me"
+    IDS_COUNT   "Clicks so far: %d"
+    IDS_BANNER  "clicker 1.0, written for Chapter 21 of Reverse Engineering"
+END
+
+IDD_ABOUT DIALOG 0, 0, 160, 60
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "About clicker"
+BEGIN
+    LTEXT "Clicker counts clicks. That is all it does.", -1, 8, 8, 140, 16
+    DEFPUSHBUTTON "OK", IDOK, 55, 38, 50, 14
+END
+
+IDR_CONFIG RCDATA "config.txt"
+
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName", "Example Press"
+            VALUE "FileDescription", "Click counter for the Reverse Engineering book"
+            VALUE "FileVersion", "1.0.0.0"
+            VALUE "InternalName", "clicker"
+            VALUE "ProductName", "Clicker"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 0x04b0
+    END
+END

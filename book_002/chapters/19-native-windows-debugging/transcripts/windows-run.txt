@@ -1,0 +1,9 @@
+$ faults.exe av
+exception C0000005 flags 0 rip=image+0x15EB write to address 0x0
+status 2
+$ faults.exe div0
+exception C0000094 flags 0 rip=image+0x1616
+status 2
+$ host.exe
+host: scale(4)=41 scale(5)=52
+status 0

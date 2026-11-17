@@ -1,0 +1,27 @@
+NtWriteFile:
+    mov	r10, rcx
+    mov	eax, 0x8
+    test	byte ptr [0x7ffe0308], 0x1
+    jne	<ZwWriteFile+0x15>
+    syscall
+    ret
+    int	0x2e
+    ret
+NtCreateFile:
+    mov	r10, rcx
+    mov	eax, 0x55
+    test	byte ptr [0x7ffe0308], 0x1
+    jne	<ZwCreateFile+0x15>
+    syscall
+    ret
+    int	0x2e
+    ret
+NtClose:
+    mov	r10, rcx
+    mov	eax, 0xf
+    test	byte ptr [0x7ffe0308], 0x1
+    jne	<ZwClose+0x15>
+    syscall
+    ret
+    int	0x2e
+    ret
