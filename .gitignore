@@ -105,3 +105,5 @@ book_002/chapters/33-project-recover-unknown-file-format/out/
 book_002/chapters/34-project-windows-application/out/
 book_002/chapters/35-project-undocumented-protocol/out/
 book_002/chapters/36-project-clean-room-reimplementation/out/
+
+zig-out/
