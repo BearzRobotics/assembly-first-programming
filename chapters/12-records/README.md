@@ -24,6 +24,8 @@ An array (Chapter 7) is a row of elements that are all the same size, found by *
 
 To the CPU a record is just bytes in memory, exactly like an array. What makes it a record is a **layout**: a table, agreed by every piece of code that touches it, saying *which byte offset holds which field* and *how many bytes the whole thing takes*. This chapter is about designing that table, getting the assembler to compute it for you, and using it.
 
+> **A record is one choice, not the only one.** Chapter 7's exercise 5 kept `hp` and `hp_max` in two parallel arrays. A record keeps everything about *one* character together, which is convenient when you handle one character at a time (show it, edit it, save it). It is not convenient when you handle *one field of everybody*, such as "total the hit points," because you walk past every other field to get at the one you want. This book uses records here because most of the program handles one character at a time. Chapter 16 returns to the question, with measurements, and the project's party ends up storing its fields as columns and building records only when a whole character is needed. If you remember one thing from this chapter, make it that **offsets and sizes decide what the memory looks like**, and you are the one deciding.
+
 ## 12.2 Offsets, sizes, and alignment
 
 The **offset** of a field is the number of bytes from the start of the record to the start of the field. The first field is at offset 0. Each next field starts where the previous one ends, **except** that the CPU and the ABI want most fields at an address that is a multiple of their own size. This is **natural alignment**:
@@ -376,6 +378,7 @@ That was the *only* change to the output. I regenerated the expected output of t
 2. **Add a field.** Insert `.gold: resd 1` right after `.xp` in `character.inc`. *Do not change any other file.* Rebuild and run `make test`. What is `character_size` now? What does this tell you about hard-coded numbers?
 3. Write `character_copy(rdi = destination, rsi = source)` with `rep movsb`. Copy a record, change the copy's level, and show that the original is unchanged and the name came along.
 4. Add a menu option **6) Choose the class** that asks for 1 to 4 and stores `class_id` (remember the stored value is 0 to 3). Show the class on the sheet.
+5. **Same data, two layouts.** Declare three characters twice: once as an array of three `character` records, and once as parallel arrays of their `hp` values. Write a function that totals hit points for each layout. In the debugger, count how many *different 64-byte-aligned addresses* each loop reads (an address divided by 64, rounded down). You are not measuring speed yet. You are counting what Chapter 16 will say matters.
 
 ## 12.9 Independent challenge
 

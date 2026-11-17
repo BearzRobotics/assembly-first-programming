@@ -27,6 +27,8 @@ The element at **index** *i* lives at
 
 where *base* is the address of element 0. That one formula is all arrays are. Indexes start at 0 because index 0 is *zero elements past the base*.
 
+> **A thought to carry forward.** Most programs are loops over arrays, and a loop pays for the memory it walks past. Suppose you want the scores of three characters and also their hit points. You could keep *one* array holding score, hit points, score, hit points, ... or *two* arrays, one of scores and one of hit points. A loop that adds up the scores in the first layout steps past a hit-point value after every score; in the second layout it reads only scores, packed together. Neither is wrong yet, because three values cost nothing either way. But which one you pick is a decision about how the data is laid out, and Chapter 16 (Data-Oriented Design) shows that the decision can matter a thousandfold. For now, notice that you are making it: **a layout is a choice, not a fact.**
+
 ## 7.2 Declaring arrays
 
 > **Look it up.** `.byte`, `.word`, `.long`, `.quad`: [Byte](https://sourceware.org/binutils/docs/as/Byte.html), [Word](https://sourceware.org/binutils/docs/as/Word.html), [Long](https://sourceware.org/binutils/docs/as/Long.html), [Quad](https://sourceware.org/binutils/docs/as/Quad.html). `.fill` (NASM's `times`): [Fill](https://sourceware.org/binutils/docs/as/Fill.html). `.` and arithmetic in constants: [Expressions](https://sourceware.org/binutils/docs/as/Expressions.html).
@@ -190,6 +192,7 @@ Two details worth noticing:
 2. Fix exercise 1 properly: give each array its own length with `(. - label) / size` and a separate loop for each.
 3. In the debugger, compute by hand the address of `qwords[2]` from `&qwords`, then confirm with `x/dg`.
 4. In `abilities.asm`, change the names to three bytes with no padding (`"STR", "INT", …`). A scale of 3 does not exist, so compute `index × 3` with `lea`, and print the 3-byte name.
+5. **Two arrays, one idea.** Declare two arrays of three `dword`s, `hp` (`8, 5, 11`) and `hp_max` (`8, 8, 11`), where element *i* of each describes character *i*. Write a loop that heals every character by 1 without going over its maximum, then a second loop that adds up the hit points. Notice which loop reads which array. (This is called *parallel arrays*: the same index means the same character in every array. Chapter 12 puts the fields in a record instead, and Chapter 16 explains when each is the better choice.)
 
 ## 7.8 Independent challenge
 
