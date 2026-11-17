@@ -35,3 +35,11 @@ chapters/29-arduino/*.hex
 chapters/29-arduino/*.bin
 chapters/29-arduino/sim/simrun
 chapters/29-arduino/compare/*.s
+
+# Chapter 31 build products
+chapters/31-where-next/hello.aarch64
+chapters/31-where-next/exit7.arm
+chapters/31-where-next/exit7.mips
+chapters/31-where-next/callasm
+chapters/31-where-next/*.bin
+chapters/31-where-next/out/

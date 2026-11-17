@@ -202,6 +202,14 @@ $ llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g ex2-exit-42.asm -o ex.o && l
 | ch30 ex6 | [`ex6-answer.md`](ch30/ex6-answer.md): RV64 `mul64` is one `mul`; RV32 needs six instructions including `mulhu` (a 64-bit value is a register pair) |
 | ch30 challenge | [`challenge-calc.S`](ch30/challenge-calc.S): 130 random lines (including zero divisors, bad input, 18-digit numbers) equal a Python model; `/` and `%` truncate toward zero; `Divide by zero.` is the program's own check, since RISC-V returns -1 |
 | ch30 doc | [`ANSWERS.md`](ch30/ANSWERS.md): `addi a0,a0,1` = `0x00150513`; callee-saved `sp`, `s0`-`s11`; SBI `SRST` = `0x53525354`, `DBCN` = `0x4442434E`; the `virt` map (UART `0x10000000`, CLINT `0x2000000`, finisher `0x100000`, RAM `0x80000000`); UART LSR idle = `0x60` |
+| ch31 ex1 | [`ex1-answer.md`](ch31/ex1-answer.md): 32-bit x86 Linux: `int 0x80`, number in `eax` (write 4, exit 1), arguments in `ebx`, `ecx`, `edx`, cdecl on the stack; `hello32.asm` contains `cd 80` and no `0f 05` |
+| ch31 ex2 | [`ex2-decode.py`](ch31/ex2-decode.py): `0x0b020000` = `add w0, w0, w2` (`sf=0 shift=0 Rm=2 imm6=0 Rn=0 Rd=0`); agrees with `llvm-mc --show-encoding` for three instructions |
+| ch31 ex3 | [`ex3-answer.md`](ch31/ex3-answer.md), [`ex3-add3.riscv32.s`](ch31/ex3-add3.riscv32.s): `addw` does not exist on RV32 (`error: instruction requires ... RV64I`); `add` gives `3305b500 3305c500 67800000` against RV64's `3b05b500 ...`: same 12 bytes, opcode `0x33` instead of `0x3b` |
+| ch31 ex4 | [`ex4-max2.s`](ch31/ex4-max2.s) (`cmp` + `cmovl`, no branch) and [`ex4-max2.zig`](ch31/ex4-max2.zig): `max2(3, 9) = 9; max2(9, 3) = 9; max2(-1, -5) = -1` |
+| ch31 ex5 | [`ex5-inline-stderr.zig`](ch31/ex5-inline-stderr.zig): `write(2, ...)` then `exit(3)`; the text is on standard error only, status 3 |
+| ch31 ex6 | [`ex6-layout.c`](ch31/ex6-layout.c), [`.rs`](ch31/ex6-layout.rs), [`.zig`](ch31/ex6-layout.zig): `{u8 a; u16 b; u8 c; u32 d; u8 e}` is 16 bytes in C, Rust `repr(C)` and Zig `extern struct`, and 12 in a plain Rust or Zig struct (the compiler reordered the fields) |
+| ch31 challenge | [`challenge-arm.md`](ch31/challenge-arm.md): the six questions for 32-bit ARM and 32-bit MIPS Linux; `add3` = `010080e0 020080e0 1eff2fe1` (ARM, 12 bytes), `00851021 03e00008 00461021` (MIPS, delay slot); `exit7` assembled for both; **assembled and disassembled, not run** (no ARM or MIPS machine or emulator here) |
+| ch31 doc | [`doc-answers.md`](ch31/doc-answers.md): `imm6` is the shift amount of `Rm`, `shift=11` is reserved, `add w0, w1, w2, lsl #3` = `0x0b020c20`; `ADDW` sign-extends its 32-bit result (from the specification, not run); MIPS reports errors with a flag in `a3` and a positive `v0` |
 
 *Build note for ch17-ch20 files:* each chapter has a checker: `python3 -I ch17/check_ch17.py`, `ch18/check_ch18.py`, `ch19/check_ch19.py`, `ch20/check_ch20.py` (run from this directory); they build in temporary directories. The Chapter 20 programs also need `-I ../../../chapters/20-sorting-and-bitsets` (for `numbers.inc`) besides the library directory.
 
@@ -214,6 +222,8 @@ $ llvm-mc -filetype=obj -triple=x86_64-linux-gnu -g ex2-exit-42.asm -o ex.o && l
 *Build note for ch29 files:* the solutions assemble with `llvm-mc -filetype=obj -triple=avr -mcpu=atmega328p -I ../../../chapters/29-arduino` and link with `ld.lld --image-base=0 -T ../../../chapters/29-arduino/link.ld -e __vectors`; `python3 -I ch29/check_ch29.py` does it all (it needs `chapters/29-arduino/sim/simrun` built, which needs `libsimavr-dev`).
 
 *Build note for ch30 files:* `python3 -I ch30/check_ch30.py` builds everything in a temporary directory (llvm-mc, ld.lld, qemu-system-riscv64).
+
+*Build note for ch31 files:* `python3 -I ch31/check_ch31.py` builds everything in a temporary directory (llvm-mc, ld.lld, gcc, rustc, zig); Zig and Rust checks are skipped if the tool is missing.
 
 *Build note for ch27 files:* 16-bit boot code: `llvm-mc -filetype=obj -triple=i386-unknown-none -I ../../../chapters/27-bios FILE.asm -o x.o && ld -m elf_i386 -Ttext=0x7C00 --oformat=binary -o x.bin x.o`, then `qemu-system-x86_64 -drive format=raw,file=x.bin,snapshot=on`. `python3 -I check_ch27.py` builds and tests them all (QEMU is driven through its monitor).
 
