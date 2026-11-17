@@ -1,0 +1,12 @@
+id	role	kind	source	rule	what	note
+I01	implementer	read	spec.md	F1-F14	read the specification and the 45 test vectors (the whole package)	
+I02	implementer	design	spec.md	F2-F4,F14	parse(): sign, integer digits (190 kept, underscores between digits), fraction, limits 30/30, line shorter than 200	
+I03	implementer	design	spec.md	F6	set_places(): exact decimal rounding on digit arrays; ties to the even digit; carry into the integer part	
+I04	implementer	design	spec.md	F5,F7,F8,F9	formatting: grouping, sign rule, parentheses, dash, padding	
+I05	implementer	design	spec.md	F10,F11	options and errors; messages from the spec	
+I06	implementer	design	spec.md	F2,F12,F13	reading in 255-character pieces; status	
+I07	implementer	test	vectors.tsv	F1-F14	ran the 45 vectors against the first build	0 differences
+I08	implementer	test	copycheck report	F11	reviewer's copycheck of the first version against the original's source: flagged (31.2 %, longest run 90 tokens, in the option parsing)	see review-record.md
+I09	implementer	design	spec.md	F11	rewrote the option parsing and the main loop table-driven, from rule F11 only	reason: the first version repeated the original's if-chain
+I10	implementer	test	copycheck report	F11	copycheck of the second version: 14.9 %, longest run 28 tokens: no mechanical sign of copying	
+I11	implementer	test	differential report	F1-F14	the reviewer's differential test: 240000 random lines under 12 option sets plus the 45 vectors: 0 differences	see compat-report.md

@@ -1,0 +1,9 @@
+{
+ "D1": {
+  "title": "-w with a value that is not a plain integer is a usage error",
+  "rule": "R13",
+  "tag": "wbad",
+  "cases": ["w-junk", "w-trailing", "w-space"],
+  "expect": {"rc": 2, "out": "", "err": "tabfmt: bad width\n"}
+ }
+}

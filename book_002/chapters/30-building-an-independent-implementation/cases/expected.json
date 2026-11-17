@@ -1,0 +1,332 @@
+{
+ "basic": {
+  "err": "",
+  "out": "name    qty\nbolt    12\nwasher  7\n",
+  "rc": 0,
+  "rule": "R15"
+ },
+ "cr-only-line": {
+  "err": "",
+  "out": "a\n\nb\n",
+  "rc": 0,
+  "rule": "R8"
+ },
+ "crlf": {
+  "err": "",
+  "out": "a    b\nccc  d\n",
+  "rc": 0,
+  "rule": "R8"
+ },
+ "directory": {
+  "err": "",
+  "out": "",
+  "rc": 0,
+  "rule": "R5"
+ },
+ "empty-input": {
+  "err": "",
+  "out": "",
+  "rc": 0,
+  "rule": "R6"
+ },
+ "header": {
+  "err": "",
+  "out": "name    qty\n------  ---\nbolt    12\nwasher  7\n",
+  "rc": 0,
+  "rule": "R17"
+ },
+ "header-blank": {
+  "err": "",
+  "out": "\n---  -\nabc  x\n",
+  "rc": 0,
+  "rule": "R17"
+ },
+ "header-empty-input": {
+  "err": "",
+  "out": "",
+  "rc": 0,
+  "rule": "R17"
+ },
+ "header-only": {
+  "err": "",
+  "out": "h1  h2\n--  --\n",
+  "rc": 0,
+  "rule": "R17"
+ },
+ "header-right": {
+  "err": "",
+  "out": "name    qty\n------  ---\nbolt     12\nwasher    7\n",
+  "rc": 0,
+  "rule": "R17"
+ },
+ "invalid-utf8": {
+  "err": "",
+  "out": "\u00ff\u00fe  x\nab  y\n",
+  "rc": 0,
+  "rule": "R12"
+ },
+ "limit-4095": {
+  "err": "",
+  "out": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+  "rc": 0,
+  "rule": "R7"
+ },
+ "limit-4096": {
+  "err": "tabfmt: line 2 is too long\n",
+  "out": "",
+  "rc": 3,
+  "rule": "R7"
+ },
+ "limit-cr": {
+  "err": "tabfmt: line 1 is too long\n",
+  "out": "",
+  "rc": 3,
+  "rule": "R7"
+ },
+ "limit-nul": {
+  "err": "tabfmt: line 1 is too long\n",
+  "out": "",
+  "rc": 3,
+  "rule": "R7"
+ },
+ "lone-cr": {
+  "err": "",
+  "out": "a\rb  c\n",
+  "rc": 0,
+  "rule": "R8"
+ },
+ "many-cols": {
+  "err": "",
+  "out": "1   2   3   4   5   6   7   8   9   10\n11  22  33  44  55  66  77  88  99  100\n",
+  "rc": 0,
+  "rule": "R14"
+ },
+ "missing": {
+  "err": "tabfmt: missing: No such file or directory\n",
+  "out": "",
+  "rc": 1,
+  "rule": "R4"
+ },
+ "no-newline": {
+  "err": "",
+  "out": "a  b\nc  d\n",
+  "rc": 0,
+  "rule": "R6"
+ },
+ "nul-first": {
+  "err": "",
+  "out": "\nz\n",
+  "rc": 0,
+  "rule": "R9"
+ },
+ "nul-mid": {
+  "err": "",
+  "out": "ab\nlonger  y\n",
+  "rc": 0,
+  "rule": "R9"
+ },
+ "only-newline": {
+  "err": "",
+  "out": "\n",
+  "rc": 0,
+  "rule": "R6"
+ },
+ "opt-after": {
+  "err": "",
+  "out": "x       y\nlonger  1\n",
+  "rc": 0,
+  "rule": "R1"
+ },
+ "opt-bundle": {
+  "err": "",
+  "out": "n   v\n-  --\nx   1\ny  22\n",
+  "rc": 0,
+  "rule": "R1"
+ },
+ "opt-dashdash": {
+  "err": "",
+  "out": "x       y\nlonger  1\n",
+  "rc": 0,
+  "rule": "R1"
+ },
+ "opt-first-error": {
+  "err": "tabfmt: separator must be one character\n",
+  "out": "",
+  "rc": 2,
+  "rule": "R4"
+ },
+ "opt-needarg": {
+  "err": "tabfmt: option -w needs an argument\n",
+  "out": "",
+  "rc": 2,
+  "rule": "R4"
+ },
+ "opt-unknown": {
+  "err": "tabfmt: unknown option -x\n",
+  "out": "",
+  "rc": 2,
+  "rule": "R4"
+ },
+ "opt-w-dash": {
+  "err": "tabfmt: bad width\n",
+  "out": "",
+  "rc": 2,
+  "rule": "R1"
+ },
+ "opt-w-glued": {
+  "err": "",
+  "out": "ab~  x\n",
+  "rc": 0,
+  "rule": "R1"
+ },
+ "right-allempty": {
+  "err": "",
+  "out": "  x\n  y\n",
+  "rc": 0,
+  "rule": "R16"
+ },
+ "right-cut": {
+  "err": "",
+  "out": "1~\n 9\n",
+  "rc": 0,
+  "rule": "R16"
+ },
+ "right-empty": {
+  "err": "",
+  "out": " 1  x\n     y\n22  z\n",
+  "rc": 0,
+  "rule": "R16"
+ },
+ "right-header": {
+  "err": "",
+  "out": "val\n-----------\nlonger-name\n",
+  "rc": 0,
+  "rule": "R16"
+ },
+ "right-missing": {
+  "err": "",
+  "out": " 1  x\n22\n 3  z\n",
+  "rc": 0,
+  "rule": "R16"
+ },
+ "right-num": {
+  "err": "",
+  "out": "   1  x\n  22  y\n-333  z\n",
+  "rc": 0,
+  "rule": "R16"
+ },
+ "right-plus": {
+  "err": "",
+  "out": "+5\n12\n",
+  "rc": 0,
+  "rule": "R16"
+ },
+ "right-text": {
+  "err": "",
+  "out": "1    x\nabc  y\n",
+  "rc": 0,
+  "rule": "R16"
+ },
+ "sep-bundled": {
+  "err": "",
+  "out": "a    bb\nccc  d\n",
+  "rc": 0,
+  "rule": "R1"
+ },
+ "sep-comma": {
+  "err": "",
+  "out": "a    bb  c\nddd  e   ff\n",
+  "rc": 0,
+  "rule": "R11"
+ },
+ "sep-long": {
+  "err": "tabfmt: separator must be one character\n",
+  "out": "",
+  "rc": 2,
+  "rule": "R11"
+ },
+ "short-rows": {
+  "err": "",
+  "out": "a  b  c\nd\ne  f\n",
+  "rc": 0,
+  "rule": "R11"
+ },
+ "stdin-dash": {
+  "err": "",
+  "out": "p  q\n",
+  "rc": 0,
+  "rule": "R2"
+ },
+ "trailing-sep": {
+  "err": "",
+  "out": "a\nb  c\n",
+  "rc": 0,
+  "rule": "R11"
+ },
+ "two-blank": {
+  "err": "",
+  "out": "a       b\n\n\nlonger  x\n",
+  "rc": 0,
+  "rule": "R10"
+ },
+ "two-files": {
+  "err": "tabfmt: too many arguments\n",
+  "out": "",
+  "rc": 2,
+  "rule": "R2"
+ },
+ "utf8-width": {
+  "err": "",
+  "out": "\u00c3\u00a9  x\nab  y\n",
+  "rc": 0,
+  "rule": "R12"
+ },
+ "w-0": {
+  "err": "",
+  "out": "abcdefg\n",
+  "rc": 0,
+  "rule": "R13"
+ },
+ "w-1": {
+  "err": "",
+  "out": "~  ~  f\n",
+  "rc": 0,
+  "rule": "R13"
+ },
+ "w-cut": {
+  "err": "",
+  "out": "abc~  hi\nxy    z\n",
+  "rc": 0,
+  "rule": "R13"
+ },
+ "w-junk": {
+  "err": "",
+  "out": "abcdef\n",
+  "rc": 0,
+  "rule": "R13"
+ },
+ "w-negative": {
+  "err": "tabfmt: bad width\n",
+  "out": "",
+  "rc": 2,
+  "rule": "R13"
+ },
+ "w-plus": {
+  "err": "",
+  "out": "ab~\n",
+  "rc": 0,
+  "rule": "R13"
+ },
+ "w-space": {
+  "err": "",
+  "out": "ab~\n",
+  "rc": 0,
+  "rule": "R13"
+ },
+ "w-trailing": {
+  "err": "",
+  "out": "ab~\n",
+  "rc": 0,
+  "rule": "R13"
+ }
+}

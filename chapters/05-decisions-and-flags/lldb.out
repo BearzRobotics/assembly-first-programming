@@ -1,0 +1,31 @@
+(lldb) target create "./cmpdemo"
+Current executable set to '/stuff/git/assembly-first-programming/chapters/05-decisions-and-flags/cmpdemo' (x86_64).
+(lldb) breakpoint set -f cmpdemo.asm -l 15
+Breakpoint 1: where = cmpdemo`_start + 12, address = 0x000000000040100c
+(lldb) run
+Process 768216 launched: '/stuff/git/assembly-first-programming/chapters/05-decisions-and-flags/cmpdemo' (x86_64)
+Process 768216 stopped
+* thread #1, name = 'cmpdemo', stop reason = breakpoint 1.1
+    frame #0: 0x000000000040100c cmpdemo`_start at cmpdemo.asm:15
+   12  	    mov   ebx, 1
+   13  	    xor   edi, edi          # edi = 0
+   14  	
+-> 15  	    cmp   eax, ebx          # compare eax with ebx (sets the flags)
+   16  	    jbe   .L_start_not_above # unsigned: jump if eax <= ebx
+   17  	    or    edi, 1            # unsigned says eax is above ebx
+   18  	.L_start_not_above:
+(lldb) register read rflags
+  rflags = 0x0000000000000246
+(lldb) si
+Process 768216 stopped
+* thread #1, name = 'cmpdemo', stop reason = instruction step into
+    frame #0: 0x000000000040100e cmpdemo`_start at cmpdemo.asm:16
+   13  	    xor   edi, edi          # edi = 0
+   14  	
+   15  	    cmp   eax, ebx          # compare eax with ebx (sets the flags)
+-> 16  	    jbe   .L_start_not_above # unsigned: jump if eax <= ebx
+   17  	    or    edi, 1            # unsigned says eax is above ebx
+   18  	.L_start_not_above:
+   19  	    cmp   eax, ebx          # compare again: `or` changed the flags
+(lldb) register read rflags
+  rflags = 0x0000000000000282

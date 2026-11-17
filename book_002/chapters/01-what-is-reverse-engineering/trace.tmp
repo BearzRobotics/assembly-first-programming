@@ -1,0 +1,2 @@
+write(1, "The door stays shut.\n", 21)  = 21
++++ exited with 1 +++

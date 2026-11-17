@@ -4,7 +4,7 @@
 cd "$(dirname "$0")/.." || exit 2
 dirs=("$@")
 if [ ${#dirs[@]} -eq 0 ]; then
-  dirs=(chapters/* book_00[23]/chapters/* book_00[23]/exercises/solutions/* projects/ose-character-manager/ch* projects/ose-character-manager/example-dod projects/ose-character-manager/checkpoint-* exercises/solutions/* debugging/solutions/*)
+  dirs=(chapters/* book_00[23]/chapters/* book_00[23]/appendices book_00[23]/exercises/solutions/* projects/ose-character-manager/ch* projects/ose-character-manager/example-dod projects/ose-character-manager/checkpoint-* exercises/solutions/* debugging/solutions/*)
 fi
 fail=0
 for b in debugging/broken/*/; do [ -f "$b/Makefile" ] && make -s -C "$b" >/dev/null 2>&1; done   # chapter 22 runs the broken programs

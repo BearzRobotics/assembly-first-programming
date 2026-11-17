@@ -72,3 +72,13 @@ jss-xorshift	owner	vendor/xorshift-marsaglia.pdf	f049f61cebbc9f9ce81e17526a7be75
 ctyme-int-10	owner	vendor/ctyme-int-10.html	4b39ac4eb12c00492e0391b7bc8778a800f4e9d2e853baecc37f72d5fb981002	69889	https://www.ctyme.com/intr/int-10.htm	ok
 ctyme-int-13	owner	vendor/ctyme-int-13.html	1b70784f7cd34a1e48af214cfd6ab8e6be46bd30104ee2585c430489aefd7b9f	29084	https://www.ctyme.com/intr/int-13.htm	ok
 ctyme-int-16	owner	vendor/ctyme-int-16.html	c3cdccb2d1822a9c3a403fca4d4300ab6f5f03230e3f0738a1f35fb2772b8a69	47355	https://www.ctyme.com/intr/int-16.htm	ok
+us-17usc1201	commit	legal/us-17usc1201.htm	2eab2c5e50d37486062b5a1a1e6b64ab99db3808e1f14ef8af506f97ad213774	39945	https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap12-sec1201.htm	ok
+us-17usc117	commit	legal/us-17usc117.htm	620bd455f9ce0ed0e30f49e31cc3b49cb40bd0041fe2229e767acef8165b9aa8	7921	https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec117.htm	ok
+us-18usc1030	commit	legal/us-18usc1030.htm	4ae5e8f28403b826a6c540d4f204e8f8581cc434769b5fe23021a108760004a7	53244	https://www.govinfo.gov/content/pkg/USCODE-2023-title18/html/USCODE-2023-title18-partI-chap47-sec1030.htm	ok
+us-37cfr201-40	commit	legal/us-37cfr201.40.xml	a0d9a7e8f0a2c16c8930fd9437b6efedb2f9899d2c63b0576f4d1cc81ac82d33	34213	https://www.govinfo.gov/content/pkg/CFR-2023-title37-vol1/xml/CFR-2023-title37-vol1-sec201-40.xml	ok
+doj-cfaa-2022	commit	legal/doj-cfaa-policy-2022.html	61a2818a1ee2cfc1e1d6094d6f03ba0675261435f54f122c189aee20e5f43bda	84117	https://www.justice.gov/archives/opa/pr/department-justice-announces-new-policy-charging-cases-under-computer-fraud-and-abuse-act	ok
+uk-cdpa-50b	commit	legal/uk-cdpa-1988-s50B.html	ba1c9a106624bf12c252ae139d3c9d6814d07ea814b78dbb84d0d8e839bcecad	42315	https://www.legislation.gov.uk/ukpga/1988/48/section/50B	ok
+eu-2009-24	owner	legal/eu-directive-2009-24.xhtml	38f4070970805be7b5943dc415510fd63479ecb1a2b159eeb7bea6eb785825f9	58073	https://publications.europa.eu/resource/celex/32009L0024	ok
+us-17usc107	commit	legal/us-17usc107.htm	34fbcb0f35836bd39f2aee05f1af910d43f30c163039469e4b80e96bdce02fcf	35757	https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec107.htm	ok
+van-buren	owner	legal/van-buren-v-united-states-2021.pdf	6bce74855e1774231cb4fb4e7925b776a77db0e4cd70136b861e5f16769ee8d5	212335	https://www.supremecourt.gov/opinions/20pdf/19-783_k53l.pdf	ok
+sega-accolade	owner	legal/sega-v-accolade-1992.html	3ba2159cb35591700b2451c1cee12a344bd4c8c5abac60a13bef31230dfd8526	97719	https://law.resource.org/pub/us/case/reporter/F2/977/977.F2d.1510.92-15655.html	ok

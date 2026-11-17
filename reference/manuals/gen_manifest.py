@@ -192,7 +192,51 @@ for n, p in [(10, "int-10"), (13, "int-13"), (16, "int-16")]:
     vendor(f"ctyme-{p}", f"Ralf Brown's Interrupt List, page {p} (ctyme.com)", f"ctyme-{p}.html",
            f"https://www.ctyme.com/intr/{p}.htm", "Ralf Brown (third-party hosting)")
 
+# ---------------------------------------------------------------- legal texts (Book 2 Chapter 31)
+# Fetched 2026-11-17. Texts are stored verbatim as served (HTML/XML). The chapter says: not legal advice.
+PD = ("govinfo's policies page (https://www.govinfo.gov/about/policies) says: 'The intent of the section is to place in the "
+      "public domain all work of the United States Government' (17 U.S.C. 105).")
+for id, title, dest, url, loc, cited in [
+    ("us-17usc1201", "17 U.S.C. 1201, circumvention of copyright protection systems (US Code 2023 edition, govinfo)", "legal/us-17usc1201.htm",
+     "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap12-sec1201.htm", "us-17usc1201.htm", "Book 2 Chapter 31"),
+    ("us-17usc117", "17 U.S.C. 117, limitations on exclusive rights: computer programs (US Code 2023 edition, govinfo)", "legal/us-17usc117.htm",
+     "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec117.htm", "us-17usc117.htm", "Book 2 Chapter 31"),
+    ("us-18usc1030", "18 U.S.C. 1030, fraud and related activity in connection with computers (US Code 2023 edition, govinfo)", "legal/us-18usc1030.htm",
+     "https://www.govinfo.gov/content/pkg/USCODE-2023-title18/html/USCODE-2023-title18-partI-chap47-sec1030.htm", "us-18usc1030.htm", "Book 2 Chapter 31"),
+    ("us-37cfr201-40", "37 CFR 201.40, exemptions to prohibition against circumvention (CFR 2023 edition, govinfo XML)", "legal/us-37cfr201.40.xml",
+     "https://www.govinfo.gov/content/pkg/CFR-2023-title37-vol1/xml/CFR-2023-title37-vol1-sec201-40.xml", "us-37cfr201.40.xml", "Book 2 Chapter 31"),
+    ("doj-cfaa-2022", "US Department of Justice press release, new policy for charging cases under the CFAA, 19 May 2022", "legal/doj-cfaa-policy-2022.html",
+     "https://www.justice.gov/archives/opa/pr/department-justice-announces-new-policy-charging-cases-under-computer-fraud-and-abuse-act", "doj-cfaa-policy-2022.html", "Book 2 Chapter 31")]:
+    add(id, title, "commit", dest, url, "US Government work (public domain, 17 U.S.C. 105)", PD, cited, local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/" + loc)
+add("uk-cdpa-50b", "Copyright, Designs and Patents Act 1988, section 50B (decompilation), legislation.gov.uk", "commit", "legal/uk-cdpa-1988-s50B.html",
+    "https://www.legislation.gov.uk/ukpga/1988/48/section/50B", "Open Government Licence v3.0",
+    "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/ : 'You are free to: copy, publish, distribute and transmit the Information'; "
+    "the legislation.gov.uk page says its text is available under the Open Government Licence v3.0. The page warns that revised legislation 'may not be fully up to date'.",
+    "Book 2 Chapter 31", local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/uk50b.html")
+add("eu-2009-24", "Directive 2009/24/EC on the legal protection of computer programs (Official Journal L 111, 5.5.2009), XHTML from the Publications Office", "owner",
+    "legal/eu-directive-2009-24.xhtml", "https://publications.europa.eu/resource/celex/32009L0024",
+    "EU legal text; reuse terms not verified for this exact file",
+    "Fetched with the header 'Accept: application/xhtml+xml' from the Publications Office's CELLAR resolver (EUR-Lex itself answers scripts with a bot challenge, HTTP 202). "
+    "The European Commission's legal notice (https://commission.europa.eu/legal-notice_en) says reuse of Commission documents is allowed with credit; that notice covers Commission documents, "
+    "and the EUR-Lex legal notice page that would cover the Official Journal could not be fetched, so the licence of this file is not verified.",
+    "Book 2 Chapter 31", local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/eu_3e59c9")
+
+add("us-17usc107", "17 U.S.C. 107, fair use (US Code 2023 edition, govinfo)", "commit", "legal/us-17usc107.htm",
+    "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec107.htm",
+    "US Government work (public domain, 17 U.S.C. 105)", PD, "Book 2 Chapter 31", local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/us-17usc107.htm")
+add("van-buren", "Van Buren v. United States, 593 U.S. ___ (2021), No. 19-783, slip opinion (supremecourt.gov)", "owner",
+    "legal/van-buren-v-united-states-2021.pdf", "https://www.supremecourt.gov/opinions/20pdf/19-783_k53l.pdf",
+    "US court opinion; no licence statement on the file",
+    "The PDF states no licence. The opinion is a work of the US Supreme Court; the syllabus is the Reporter of Decisions' headnote and, as the PDF says, 'constitutes no part of the opinion of the Court'. "
+    "Stored as a preservation copy on the repository owner's decision.", "Book 2 Chapter 31", local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/van-buren-v-united-states-2021.pdf")
+add("sega-accolade", "Sega Enterprises Ltd. v. Accolade, Inc., 977 F.2d 1510 (9th Cir. 1992), as published by Public.Resource.Org", "owner",
+    "legal/sega-v-accolade-1992.html", "https://law.resource.org/pub/us/case/reporter/F2/977/977.F2d.1510.92-15655.html",
+    "US court opinion; no licence statement on the file",
+    "The page carries no licence statement; it is Public.Resource.Org's copy of the reporter text ('Transformed by Public.Resource.Org'). Stored as a preservation copy on the repository owner's decision.",
+    "Book 2 Chapter 31", local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/sega-v-accolade-1992.html")
+
 NOT_CACHED = [
+    ("Project Zero vulnerability disclosure policy; CERT Guide to Coordinated Vulnerability Disclosure; ISO/IEC 29147", "Fetched or cited by Book 2 Chapter 31 (the first two were fetched on 2026-11-17 from googleprojectzero.blogspot.com and certcc.github.io/CERT-Guide-to-CVD; ISO/IEC 29147 is a paid standard and was not read). Their licences were not checked, so nothing is stored."),
     ("man pages (man7.org, 45 links)", "Shipped with Ubuntu: `man 2 write` etc. The text cites man7.org for a stable URL."),
     ("sourceware.org / gcc.gnu.org HTML pages", "Covered by the cached GNU PDFs above (same text)."),
     ("Arm Architecture Reference Manual (developer.arm.com ddi0487)", "Arm's terms do not allow redistribution; the page is a moving 'latest' HTML target, so there is nothing stable to hash."),

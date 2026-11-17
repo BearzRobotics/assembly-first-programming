@@ -1,0 +1,64 @@
+{"id": "C01", "rules": ["R1", "R2"], "kind": "http", "size": 20, "args": ["-r", "0-9"], "expect": {"range_headers": ["Range: bytes=0-9"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C02", "rules": ["R1", "R2"], "kind": "http", "size": 20, "args": ["-r", "5-"], "expect": {"range_headers": ["Range: bytes=5-"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C03", "rules": ["R1", "R2"], "kind": "http", "size": 20, "args": ["-r", "-7"], "expect": {"range_headers": ["Range: bytes=-7"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C04", "rules": ["R1", "R2"], "kind": "http", "size": 20, "args": ["-r", "0-4,10-14"], "expect": {"range_headers": ["Range: bytes=0-4,10-14"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C05", "rules": ["R3"], "kind": "http", "size": 20, "args": ["-r", "5"], "expect": {"range_headers": ["Range: bytes=5-"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C06", "rules": ["R3"], "kind": "http", "size": 20, "args": ["-r", "0"], "expect": {"range_headers": ["Range: bytes=0-"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C07", "rules": ["R3"], "kind": "http", "size": 20, "args": ["-r", "007"], "expect": {"range_headers": ["Range: bytes=7-"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C08", "rules": ["R4"], "kind": "http", "size": 20, "args": ["-r", "abc"], "expect": {"range_headers": ["Range: bytes=abc"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C09", "rules": ["R4"], "kind": "http", "size": 20, "args": ["-r", "9-0"], "expect": {"range_headers": ["Range: bytes=9-0"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C10", "rules": ["R4"], "kind": "http", "size": 20, "args": ["-r", "1-2-3"], "expect": {"range_headers": ["Range: bytes=1-2-3"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C11", "rules": ["R4"], "kind": "http", "size": 20, "args": ["-r", "0-4, 6-8"], "expect": {"range_headers": ["Range: bytes=0-4, 6-8"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C12", "rules": ["R4"], "kind": "http", "size": 20, "args": ["-r", " 3-4"], "expect": {"range_headers": ["Range: bytes= 3-4"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C13", "rules": ["R5"], "kind": "http", "size": 20, "args": ["-r", ""], "expect": {"range_headers": [], "range_position": null, "status": 2, "stderr": ["curl: option -r: blank argument where content is expected", "curl: try 'curl --help' for more information"]}}
+{"id": "C14", "rules": ["R5", "R6"], "kind": "http", "size": 20, "args": ["-r", "", "-r", "3-4"], "expect": {"range_headers": [], "range_position": null, "status": 2, "stderr": ["curl: option -r: blank argument where content is expected", "curl: try 'curl --help' for more information"]}}
+{"id": "C15", "rules": ["R6"], "kind": "http", "size": 20, "args": ["-r", "1-2", "-r", "4-6"], "expect": {"range_headers": ["Range: bytes=4-6"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C16", "rules": ["R7"], "kind": "http", "size": 20, "args": ["--range", "3-4"], "expect": {"range_headers": ["Range: bytes=3-4"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C17", "rules": ["R8"], "kind": "http", "size": 20, "args": ["-r", "3-4", "-X", "POST"], "expect": {"range_headers": ["Range: bytes=3-4"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C18", "rules": ["R8"], "kind": "http", "size": 20, "args": ["-r", "3-4", "-I"], "expect": {"range_headers": ["Range: bytes=3-4"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C19", "rules": ["R9"], "kind": "http", "size": 20, "args": ["-r", "1-2", "-H", "Range: bytes=7-8"], "expect": {"range_headers": ["Range: bytes=7-8"], "range_position": "last", "status": 0, "stderr": []}}
+{"id": "C20", "rules": ["R9"], "kind": "http", "size": 20, "args": ["-H", "Range: bytes=7-8", "-r", "1-2"], "expect": {"range_headers": ["Range: bytes=7-8"], "range_position": "last", "status": 0, "stderr": []}}
+{"id": "C21", "rules": ["R9"], "kind": "http", "size": 20, "args": ["-H", "Range: bytes=7-8"], "expect": {"range_headers": ["Range: bytes=7-8"], "range_position": "last", "status": 0, "stderr": []}}
+{"id": "C22", "rules": ["R10"], "kind": "http", "size": 20, "args": ["-r", "3-4"], "expect": {"range_headers": ["Range: bytes=3-4"], "range_position": "after-host", "status": 0, "stderr": []}, "incidental": true}
+{"id": "C23", "rules": ["R10"], "kind": "http", "size": 20, "args": ["-r", "3-4", "-H", "Range: bytes=7-8"], "expect": {"range_headers": ["Range: bytes=7-8"], "range_position": "last", "status": 0, "stderr": []}, "incidental": true}
+{"id": "C24", "rules": ["R21"], "kind": "http", "size": 20, "args": ["-r", "5abc"], "expect": {"range_headers": ["Range: bytes=5-"], "range_position": "after-host", "status": 0, "stderr": []}, "incidental": true}
+{"id": "C25", "rules": ["R21"], "kind": "http", "size": 20, "args": ["-r", "12 34"], "expect": {"range_headers": ["Range: bytes=12-"], "range_position": "after-host", "status": 0, "stderr": []}, "incidental": true}
+{"id": "C26", "rules": ["R3", "R22"], "kind": "http", "size": 20, "args": ["-r", "9223372036854775807"], "expect": {"range_headers": ["Range: bytes=9223372036854775807-"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C27", "rules": ["R22"], "kind": "http", "size": 20, "args": ["-r", "9223372036854775808"], "expect": {"range_headers": ["Range: bytes=9223372036854775808"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C28", "rules": ["R4"], "kind": "http", "size": 20, "args": ["-r", "+5"], "expect": {"range_headers": ["Range: bytes=+5"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C29", "rules": ["R4"], "kind": "http", "size": 20, "args": ["-r", " 5"], "expect": {"range_headers": ["Range: bytes= 5"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C58", "rules": ["R21"], "kind": "http", "size": 20, "args": ["-r", "1.5-3"], "expect": {"range_headers": ["Range: bytes=1-"], "range_position": "after-host", "status": 0, "stderr": []}, "incidental": true}
+{"id": "C59", "rules": ["R21"], "kind": "http", "size": 20, "args": ["-r", "3 -5"], "expect": {"range_headers": ["Range: bytes=3-"], "range_position": "after-host", "status": 0, "stderr": []}, "incidental": true}
+{"id": "C60", "rules": ["R4"], "kind": "http", "size": 20, "args": ["-r", "-"], "expect": {"range_headers": ["Range: bytes=-"], "range_position": "after-host", "status": 0, "stderr": []}}
+{"id": "C62", "rules": ["R24"], "kind": "http", "size": 20, "args": [], "expect": {"range_headers": [], "range_position": null, "status": 0, "stderr": []}}
+{"id": "C64", "rules": ["R5", "R7"], "kind": "http", "size": 20, "args": ["--range", ""], "expect": {"range_headers": [], "range_position": null, "status": 2, "stderr": ["curl: option --range: blank argument where content is expected", "curl: try 'curl --help' for more information"]}}
+{"id": "C30", "rules": ["R12"], "kind": "file", "size": 20, "args": ["-r", "2-5"], "expect": {"stdout": "2345", "status": 0, "stderr": []}}
+{"id": "C31", "rules": ["R12"], "kind": "file", "size": 20, "args": ["-r", "0-0"], "expect": {"stdout": "0", "status": 0, "stderr": []}}
+{"id": "C32", "rules": ["R12"], "kind": "file", "size": 20, "args": ["-r", "15-99"], "expect": {"stdout": "fghij", "status": 0, "stderr": []}}
+{"id": "C33", "rules": ["R12"], "kind": "file", "size": 20, "args": ["-r", "0-20"], "expect": {"stdout": "0123456789abcdefghij", "status": 0, "stderr": []}}
+{"id": "C34", "rules": ["R12"], "kind": "file", "size": 20, "args": ["-r", "19-19"], "expect": {"stdout": "j", "status": 0, "stderr": []}}
+{"id": "C35", "rules": ["R12"], "kind": "file", "size": 20, "args": ["-r", "20-20"], "expect": {"stdout": "", "status": 0, "stderr": []}}
+{"id": "C36", "rules": ["R12"], "kind": "file", "size": 20, "args": ["-r", "21-30"], "expect": {"stdout": "", "status": 36, "stderr": ["curl: (36) failed to resume file:// transfer"]}}
+{"id": "C37", "rules": ["R13"], "kind": "file", "size": 20, "args": ["-r", "5-"], "expect": {"stdout": "56789abcdefghij", "status": 0, "stderr": []}}
+{"id": "C38", "rules": ["R13"], "kind": "file", "size": 20, "args": ["-r", "20-"], "expect": {"stdout": "", "status": 0, "stderr": []}}
+{"id": "C39", "rules": ["R13"], "kind": "file", "size": 20, "args": ["-r", "21-"], "expect": {"stdout": "", "status": 36, "stderr": ["curl: (36) failed to resume file:// transfer"]}}
+{"id": "C40", "rules": ["R3", "R13"], "kind": "file", "size": 20, "args": ["-r", "12"], "expect": {"stdout": "cdefghij", "status": 0, "stderr": []}}
+{"id": "C41", "rules": ["R14"], "kind": "file", "size": 20, "args": ["-r", "-3"], "expect": {"stdout": "hij", "status": 0, "stderr": []}}
+{"id": "C42", "rules": ["R14"], "kind": "file", "size": 20, "args": ["-r", "-20"], "expect": {"stdout": "0123456789abcdefghij", "status": 0, "stderr": []}}
+{"id": "C43", "rules": ["R14"], "kind": "file", "size": 20, "args": ["-r", "-21"], "expect": {"stdout": "0123456789abcdefghij", "status": 0, "stderr": []}}
+{"id": "C44", "rules": ["R14"], "kind": "file", "size": 20, "args": ["-r", "-22"], "expect": {"stdout": "", "status": 36, "stderr": ["curl: (36) Could not resume download"]}}
+{"id": "C45", "rules": ["R15"], "kind": "file", "size": 20, "args": ["-r", "-0"], "expect": {"stdout": "", "status": 33, "stderr": ["curl: (33) Requested range was not delivered by the server"]}}
+{"id": "C46", "rules": ["R15"], "kind": "file", "size": 20, "args": ["-r", "9-0"], "expect": {"stdout": "", "status": 33, "stderr": ["curl: (33) Requested range was not delivered by the server"]}}
+{"id": "C47", "rules": ["R15"], "kind": "file", "size": 20, "args": ["-r", "abc"], "expect": {"stdout": "", "status": 33, "stderr": ["curl: (33) Requested range was not delivered by the server"]}}
+{"id": "C48", "rules": ["R15"], "kind": "file", "size": 20, "args": ["-r", "+3-5"], "expect": {"stdout": "", "status": 33, "stderr": ["curl: (33) Requested range was not delivered by the server"]}}
+{"id": "C49", "rules": ["R16"], "kind": "file", "size": 20, "args": ["-r", "0-1,4-5"], "expect": {"stdout": "01", "status": 0, "stderr": []}}
+{"id": "C50", "rules": ["R17"], "kind": "file", "size": 20, "args": ["-r", "2-5x"], "expect": {"stdout": "2345", "status": 0, "stderr": []}, "incidental": true}
+{"id": "C51", "rules": ["R17"], "kind": "file", "size": 20, "args": ["-r", "3 -5"], "expect": {"stdout": "3456789abcdefghij", "status": 0, "stderr": []}, "incidental": true}
+{"id": "C52", "rules": ["R19"], "kind": "file", "size": 0, "args": ["-r", "0-5"], "expect": {"stdout": "", "status": 0, "stderr": []}}
+{"id": "C53", "rules": ["R6"], "kind": "file", "size": 20, "args": ["-r", "1-2", "-r", "7-8"], "expect": {"stdout": "78", "status": 0, "stderr": []}}
+{"id": "C54", "rules": ["R20"], "kind": "file", "size": 20, "args": ["-r", "2-5", "-H", "Range: bytes=7-8"], "expect": {"stdout": "2345", "status": 0, "stderr": []}}
+{"id": "C55", "rules": ["R5"], "kind": "file", "size": 20, "args": ["-r", ""], "expect": {"stdout": "", "status": 2, "stderr": ["curl: option -r: blank argument where content is expected", "curl: try 'curl --help' for more information"]}}
+{"id": "C56", "rules": ["R3"], "kind": "file", "size": 20, "args": ["-r", "007"], "expect": {"stdout": "789abcdefghij", "status": 0, "stderr": []}}
+{"id": "C57", "rules": ["R21"], "kind": "file", "size": 20, "args": ["-r", "5abc"], "expect": {"stdout": "56789abcdefghij", "status": 0, "stderr": []}, "incidental": true}
+{"id": "C61", "rules": ["R23"], "kind": "file", "size": 20, "args": ["-r", "-"], "expect": {"stdout": "0123456789abcdefghij", "status": 0, "stderr": []}}
+{"id": "C63", "rules": ["R25"], "kind": "file", "size": 20, "args": [], "expect": {"stdout": "0123456789abcdefghij", "status": 0, "stderr": []}}

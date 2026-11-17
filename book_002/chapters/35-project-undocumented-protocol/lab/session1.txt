@@ -1,0 +1,8 @@
+put jobs build the docs
+put jobs run the tests
+put mail hello
+len jobs
+get jobs
+get jobs
+get jobs
+len mail

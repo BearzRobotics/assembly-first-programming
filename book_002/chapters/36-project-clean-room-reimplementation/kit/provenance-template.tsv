@@ -1,0 +1,2 @@
+id	role	kind	source	rule	what	note
+E1	analyst	experiment	binary (black box)	F?	the exact command and what the program printed	

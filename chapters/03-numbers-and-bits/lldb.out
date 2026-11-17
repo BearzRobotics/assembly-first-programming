@@ -1,0 +1,102 @@
+(lldb) target create "./bits"
+Current executable set to '/stuff/git/assembly-first-programming/chapters/03-numbers-and-bits/bits' (x86_64).
+(lldb) process launch --stop-at-entry
+Process 768000 launched: '/stuff/git/assembly-first-programming/chapters/03-numbers-and-bits/bits' (x86_64)
+(lldb) si
+Process 768000 stopped
+* thread #1, name = 'bits', stop reason = instruction step into
+    frame #0: 0x0000000000401007 bits`_start at bits.asm:15
+   12  	.text
+   13  	_start:
+   14  	    mov rax, 200            # 200 fits in 8 bits (max 255)
+-> 15  	    mov rbx, 100
+   16  	    add al, bl              # 8-bit add: 200 + 100 = 300, which does not fit
+   17  	    mov rcx, -1             # all 64 bits set
+   18  	    mov edx, [rip + word32] # load 4 bytes from memory into edx
+(lldb) si
+Process 768000 stopped
+* thread #1, name = 'bits', stop reason = instruction step into
+    frame #0: 0x000000000040100e bits`_start at bits.asm:16
+   13  	_start:
+   14  	    mov rax, 200            # 200 fits in 8 bits (max 255)
+   15  	    mov rbx, 100
+-> 16  	    add al, bl              # 8-bit add: 200 + 100 = 300, which does not fit
+   17  	    mov rcx, -1             # all 64 bits set
+   18  	    mov edx, [rip + word32] # load 4 bytes from memory into edx
+   19  	    mov rsi, 0xFF
+(lldb) p/t $rax
+(unsigned long) 0b0000000000000000000000000000000000000000000000000000000011001000
+(lldb) p/t $rbx
+(unsigned long) 0b0000000000000000000000000000000000000000000000000000000001100100
+(lldb) si
+Process 768000 stopped
+* thread #1, name = 'bits', stop reason = instruction step into
+    frame #0: 0x0000000000401010 bits`_start at bits.asm:17
+   14  	    mov rax, 200            # 200 fits in 8 bits (max 255)
+   15  	    mov rbx, 100
+   16  	    add al, bl              # 8-bit add: 200 + 100 = 300, which does not fit
+-> 17  	    mov rcx, -1             # all 64 bits set
+   18  	    mov edx, [rip + word32] # load 4 bytes from memory into edx
+   19  	    mov rsi, 0xFF
+   20  	    mov sil, 0x80           # low byte only: 0x80 is -128 signed, 128 unsigned
+(lldb) p/d $al
+(unsigned char) 44
+(lldb) register read rflags
+  rflags = 0x0000000000000203
+(lldb) si
+Process 768000 stopped
+* thread #1, name = 'bits', stop reason = instruction step into
+    frame #0: 0x0000000000401017 bits`_start at bits.asm:18
+   15  	    mov rbx, 100
+   16  	    add al, bl              # 8-bit add: 200 + 100 = 300, which does not fit
+   17  	    mov rcx, -1             # all 64 bits set
+-> 18  	    mov edx, [rip + word32] # load 4 bytes from memory into edx
+   19  	    mov rsi, 0xFF
+   20  	    mov sil, 0x80           # low byte only: 0x80 is -128 signed, 128 unsigned
+   21
+(lldb) p/x $rcx
+(unsigned long) 0xffffffffffffffff
+(lldb) p/u $rcx
+(unsigned long) 18446744073709551615
+(lldb) p/d $rcx
+(unsigned long) -1
+(lldb) si
+Process 768000 stopped
+* thread #1, name = 'bits', stop reason = instruction step into
+    frame #0: 0x000000000040101d bits`_start at bits.asm:19
+   16  	    add al, bl              # 8-bit add: 200 + 100 = 300, which does not fit
+   17  	    mov rcx, -1             # all 64 bits set
+   18  	    mov edx, [rip + word32] # load 4 bytes from memory into edx
+-> 19  	    mov rsi, 0xFF
+   20  	    mov sil, 0x80           # low byte only: 0x80 is -128 signed, 128 unsigned
+   21  	
+   22  	    mov rax, 60             # exit(0)
+(lldb) x/4xb &word32
+0x00402000: 0x78 0x56 0x34 0x12
+(lldb) x/xw &word32
+0x00402000: 0x12345678
+(lldb) si
+Process 768000 stopped
+* thread #1, name = 'bits', stop reason = instruction step into
+    frame #0: 0x0000000000401024 bits`_start at bits.asm:20
+   17  	    mov rcx, -1             # all 64 bits set
+   18  	    mov edx, [rip + word32] # load 4 bytes from memory into edx
+   19  	    mov rsi, 0xFF
+-> 20  	    mov sil, 0x80           # low byte only: 0x80 is -128 signed, 128 unsigned
+   21  	
+   22  	    mov rax, 60             # exit(0)
+   23  	    mov rdi, 0
+(lldb) si
+Process 768000 stopped
+* thread #1, name = 'bits', stop reason = instruction step into
+    frame #0: 0x0000000000401027 bits`_start at bits.asm:22
+   19  	    mov rsi, 0xFF
+   20  	    mov sil, 0x80           # low byte only: 0x80 is -128 signed, 128 unsigned
+   21  	
+-> 22  	    mov rax, 60             # exit(0)
+   23  	    mov rdi, 0
+   24  	    syscall
+(lldb) p/d $sil
+(unsigned char) -128
+(lldb) p/u $sil
+(unsigned char) 128

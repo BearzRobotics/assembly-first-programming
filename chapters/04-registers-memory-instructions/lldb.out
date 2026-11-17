@@ -1,0 +1,54 @@
+(lldb) target create "./scores"
+Current executable set to '/stuff/git/assembly-first-programming/chapters/04-registers-memory-instructions/scores' (x86_64).
+(lldb) breakpoint set -f scores.asm -l 25
+Breakpoint 1: where = scores`_start + 52, address = 0x0000000000401034
+(lldb) run
+Process 768130 launched: '/stuff/git/assembly-first-programming/chapters/04-registers-memory-instructions/scores' (x86_64)
+Process 768130 stopped
+* thread #1, name = 'scores', stop reason = breakpoint 1.1
+    frame #0: 0x0000000000401034 scores`_start at scores.asm:25
+   22  	    movzx ebx, byte ptr [rip + scores + 5]
+   23  	    add   eax, ebx                  # eax = 71, the total
+   24  	
+-> 25  	    mov   ecx, 6                    # divisor
+   26  	    xor   edx, edx                  # edx = 0 (div uses edx:eax as the dividend)
+   27  	    div   ecx                       # eax = quotient (11), edx = remainder (5)
+   28
+(lldb) p/d $eax
+(unsigned int) 71
+(lldb) si
+Process 768130 stopped
+* thread #1, name = 'scores', stop reason = instruction step into
+    frame #0: 0x0000000000401039 scores`_start at scores.asm:26
+   23  	    add   eax, ebx                  # eax = 71, the total
+   24  	
+   25  	    mov   ecx, 6                    # divisor
+-> 26  	    xor   edx, edx                  # edx = 0 (div uses edx:eax as the dividend)
+   27  	    div   ecx                       # eax = quotient (11), edx = remainder (5)
+   28  	
+   29  	    mov   edi, eax                  # exit status = the average
+(lldb) si
+Process 768130 stopped
+* thread #1, name = 'scores', stop reason = instruction step into
+    frame #0: 0x000000000040103b scores`_start at scores.asm:27
+   24  	
+   25  	    mov   ecx, 6                    # divisor
+   26  	    xor   edx, edx                  # edx = 0 (div uses edx:eax as the dividend)
+-> 27  	    div   ecx                       # eax = quotient (11), edx = remainder (5)
+   28  	
+   29  	    mov   edi, eax                  # exit status = the average
+   30  	    mov   eax, 60
+(lldb) si
+Process 768130 stopped
+* thread #1, name = 'scores', stop reason = instruction step into
+    frame #0: 0x000000000040103d scores`_start at scores.asm:29
+   26  	    xor   edx, edx                  # edx = 0 (div uses edx:eax as the dividend)
+   27  	    div   ecx                       # eax = quotient (11), edx = remainder (5)
+   28  	
+-> 29  	    mov   edi, eax                  # exit status = the average
+   30  	    mov   eax, 60
+   31  	    syscall
+(lldb) p/d $eax
+(unsigned int) 11
+(lldb) p/d $edx
+(unsigned int) 5

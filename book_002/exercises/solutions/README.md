@@ -226,3 +226,82 @@ Try the investigations first. Every answer here was produced by running the comm
 | ch22 ex6 | text-mode stdout: Windows output ends `0d 0a`, `-b` removes it; `ex6_lineendings.py`, `ex6-answer.md` |
 | ch22 challenge | `tally`: the Windows build stops at Ctrl-Z (0x1a) and converts CR LF (CRT text mode); Linux 11 bytes sum 666 vs Windows 5 bytes sum 404 on `ab\r\ncd\x1a\nef\n`; `challenge-answer.md` |
 | ch22 doc | Microsoft x64 hidden return pointer and by-reference structs; System V eightbyte classification, a 16-byte struct as the 6th integer argument goes to the stack; `doc-answer.md` |
+
+| ch27 ex1 | the log of `out/prov-bad` has exactly two violations (record 3: the implementer read an unreviewed spec; record 4: the implementer read a decompilation); `ex1-fixed-log.sh` builds the log of a *second* attempt that audits clean; `ex1-answer.md` |
+| ch27 ex2 | the pasted function of `candidates/mixed` is the CRC (91% overlap, 23 artefacts; the rest 0%); `ex2-zpkw_mixed_fixed.c` replaces it: 12/12 scenarios, 0 artefacts, 6.2% overlap |
+| ch27 ex3 | `0xEDB88320` is explained outside the program (RFC 1952, zlib's check value `0xcbf43926`); `1700000000` by an observation (`00 f1 53 65` after the method byte); `ex3-answer.md` |
+| ch27 ex4 | `compat.py --edge`: the clean C file passes 18/18, `cand-c.py` fails 5 of 6 new `ZPK_MTIME` scenarios (`''`, `abc`, `12abc`, `-1`, `' 7'`); the real writer reads them like `strtoul` truncated to 32 bits; `ex4-answer.md` |
+| ch27 ex5 | a complete boundary statement for ZPK by someone who has not read `zpkw.c`; `ex5-boundary.md` passes `boundary.py` |
+| ch27 challenge | `cand-b.c` is a renamed port (33.7% overlap, 0 artefacts); `cand-d.c` has leftovers (12 artefacts, 7.0%); `cand-a.c` (6.7%, all in `main`) and `cand-c.py` (0.2%) are independent; `challenge-findings.md` |
+| ch27 doc | `sha256sum --check`: FAILED lines and exit 1; `--ignore-missing`; `--status`; all verified (coreutils 9.7); `doc-answers.md` |
+| ch28 ex1 | `story.sh` leaves ten log records (5 analyst, promoted, reviewed, 3 implementer); records 6 and 7 are what `review.py` requires; deleting the reviewer's record fails the audit and the spec-file check; `ex1-answer.md` |
+| ch28 ex2 | a draft that passes `airlock.py lint` but describes the code's structure in prose (`ex2-leak-draft.md`); `ex2-lintrule.py` (offset language) catches it twice and does not fire on `range-spec-v0.md`; it would fire on file-format offsets: `ex2-leak.md` |
+| ch28 ex3 | an edited spec is refused by `export` and fails `review.py` (CHANGED 6, 7, 8); restore from the draft, or better supersede with a new file `range-spec-v0.1.md` (both versions export, review PASS); `ex3-answer.md` |
+| ch28 ex4 | the 12-byte signature `f30f1efa4156534883ec3864` hidden as base64 passes `implcheck.py`; `ex4-detect.py` catches it; the review question is what a signature is doing in the implementation; `ex4-answer.md` |
+| ch28 ex5 | `ex5-pathaudit.py` flags record 11 of the challenge project (the analyst's notes logged as a `spec`); `provlog audit` also catches it (by hash) |
+| ch28 challenge | four problems in `out/challenge`: edited signed spec (CHANGED 6,7,8,10), a file dropped into `spec/` (`extra-hints.md`), a mislabelled implementer read (record 11), a string only the binary knows in the code (`bad range specification`); `challenge-findings.md` |
+| ch28 doc | `chmod -R go-rwx`; capital `X`; a directory needs `x` to reach a known name and `r` to list names; verified with owner bits (one user); `doc-answers.md` |
+| ch29 ex1 | `-r 1-2 --range 4-6` sends `bytes=4-6` and the reverse order `bytes=1-2`: the last of `-r`/`--range` wins (cases C64/C65 proposed); `ex1-answer.md` |
+| ch29 ex2 | breaking R14 (suffix size+1) in the model fails exactly one case, C43, and `--random` finds it at line 265 (seed 1); `ex2-break.py`, `ex2-answer.md` |
+| ch29 ex3 | statuses: (a) INCIDENTAL, (b) OBSERVED, (c) ASSUMED but testable (it holds for `range:` and `RANGE:`), (d) UNSPECIFIED, (e) INCIDENTAL, (f) DOCUMENTED; `ex3-answer.md` |
+| ch29 ex4 | three new ZPK scenarios agree on the real, C and Python writers; `ZPK_MTIME=12abc` separates the Python one (real: 12): the spec must define or declare it UNSPECIFIED; `ex4-answer.md` |
+| ch29 ex5 | `K13` (LIST order, count after DEL) and `K14` (sequence echo 255, 0, 1, 254) pass on both KVP servers; `ex5-kvp-cases.jsonl`, `ex5-answer.md` |
+| ch29 challenge | `-C N` on `file://`: `challenge-spec.md` (D1-D8), `challenge-model.py` agrees with the real tool on 300 random lines; differences from `-r N-` listed |
+| ch29 doc | `--help all` lines for `-r`/`-C`; RFC 9110 section 14.1.2 (from memory: not fetched) against the strings `-r` sends unchanged; `doc-answers.md` |
+| ch30 ex1 | three extra cases (`ex1-cases.py`) kill the three mutants the 55 cases miss: two trailing CRs, a lone `-`, a TAB at the end of a cell; `ex1-answer.md` |
+| ch30 ex2 | classification of eight differences between the original and version 1 (gaps: CR, NUL, directory, `-rH`, two files; errors: 4096-byte line, empty cell; bug and error: `é`); `ddmin.py` reductions `\r`, `\x00`, `1`/empty/`22`; the minimiser slides from `é` to `\xa9`; `ex2-answer.md` |
+| ch30 ex3 | `out/big.in` (300 lines, 5,491 bytes) reduces to the single byte NUL; `ex3-answer.md` |
+| ch30 ex4 | the original's `-w` results for 2147483647, 2147483648, 4294967296, 4294967297, 99999999999 (`atoi` into a 32-bit int); deviation entry D6; `ex4-answer.md` |
+| ch30 ex5 | crashes of version 1: the byte `\xff` (UnicodeDecodeError) and `-w abc` (ValueError); neither crashes the original; `ex5-answer.md` |
+| ch30 ex6 | the implementation record for version 1 (hashes, 20 of 55 cases fail, 176 unexplained differences in 500 cases, 171 crashes); `ex6-record.md` |
+| ch30 challenge | `challenge-tabfmt.c`: a C implementation of specification version 2; 55 cases and 800 differential cases (seed 9) with no unexplained difference; `challenge-deviations.md` |
+| ch30 doc | `column(1)` (util-linux 2.41.3) against `tabfmt`: empty lines dropped (`-L` keeps them padded), invalid bytes written as `\xff`, two-space separator, trailing padding kept, `-R` by column number; `doc-answers.md` |
+| ch31 ex1 | the six conditions and limits of Directive 2009/24/EC Article 6(1)(a)-(c) and 6(2)(a)-(c), with what a reader would need to know; `ex1-answer.md` |
+| ch31 ex2 | six scenarios (A-F) analysed as open questions, sections to read and whether to ask a lawyer, never as verdicts; `ex2-answer.md` |
+| ch31 ex3 | curl's `COPYING`: grants, condition, disclaimer, advertising clause, and no mention of reverse engineering; `ex3-answer.md` |
+| ch31 ex4 | a filled-in disclosure report for a fictional AcmeNode flaw: eight sections, a timeline, what was not done, no exploit code; `ex4-answer.md` |
+| ch31 ex5 | which statements of Chapter 30's record are evidence and which are procedure only; what to add for a clean-room record; `ex5-answer.md` |
+| ch31 ex6 | the EU, UK and US sentences that bar a substantially similar program and limit the information to interoperability; `ex6-answer.md` |
+| ch31 challenge | an example scoping memo (restore the backups of a network device); `challenge-memo.md` |
+| ch31 doc | 17 U.S.C. § 1201(f)(1)-(3) and 37 C.F.R. § 201.40(b)(16)(ii)-(iii) read sentence by sentence; `doc-answers.md` |
+| ch32 ex1 | exit statuses: 0 ok, 1 invalid option or width not positive, 2 no data / more than `max_bad` percent (default 10) bad lines / `HISTO_STRICT`, 3 missing input or config file, 4 only on failed `calloc`/`realloc` (cold paths); each with a command; `ex1-answer.md` |
+| ch32 ex2 | configuration search order `-c`, `$HISTO_CONF`, `./histo.conf`, `~/.histo.conf`; keys `width`, `max_bar`, `max_bad`, `fill`; `width = 25` (spaces) is the unknown key `width `; `ex2-answer.md` |
+| ch32 ex3 | undocumented: `--audit` (writes `histo.audit`; `--a` suffices), `HISTO_STRICT`, `HISTO_CONF`; `ex3-answer.md` |
+| ch32 challenge | `histo2` differs in two ways: `(lo,hi]` buckets (labels still `[lo,hi)`), and `~/.histo.conf` searched before `./histo.conf`; only `find_config` and `print_histogram` differ in the disassembly; `challenge-histo2.md` |
+| ch32 doc | `getopt(3)`: unique abbreviations of long options are accepted (`--cs`, `--c`, `--a`, `--h`), `--` ends the options (a file named `-s`); `doc-answers.md` |
+| ch32 reference | `reference-report.md`: the complete investigation report; every claim tagged `[Cnn]` and re-checked by `check_ch32.py` (26 claims) |
+*Build note for ch32 files:* `python3 -I ch32/check_ch32.py` needs the chapter built (`make -C book_002/chapters/32-project-stripped-linux-utility`) and Ghidra 12.2 with a JDK 25.
+| ch33 ex1 | table of the eight samples' versions, flags, channels and declared/present records (`truncated_v1` declares 31, holds 25); `ex1-answer.md`; the checker recomputes the table |
+| ch33 ex2 | a reading is stored in hundredths (2150 -> 21.50, 9835 -> 98.35); the marker (7) and the gap (5000 ms) are stored unscaled; `ex2-answer.md` |
+| ch33 ex3 | the v2 CRC-32 covers every byte before it (offset 0 to the end of the records); `corrupt_v2` differs by one bit at offset 100; `ex3-answer.md` |
+| ch33 challenge | `future_v4.sgl`: a TICK chunk (250 microseconds per time unit) and kind-0 readings stored as per-channel deltas; `challenge-future-v4.md`, handled by `sglparse.py` |
+| ch33 doc | RFC 1950: CMF/FLG divisible by 31, Adler-32 big endian at the end, checked on `lab_v3z`; `doc-answers.md` |
+| ch33 reference | `spec.md` (the format specification), `sglparse.py` (reference parser, versions 1 to 4), `reference-report.md` (21 tagged claims re-checked by `check_ch33.py`; the grader is checked against three deliberately broken parsers) |
+*Build note for ch33 files:* `python3 -I ch33/check_ch33.py` needs the chapter built (`make -C book_002/chapters/33-project-recover-unknown-file-format`).
+| ch34 ex1 | `stockroom.exe`: PE32+ x86-64 console, image base 0x140000000, entry rva 0x1420, stripped (`nm`: no symbols), imports KERNEL32 / ADVAPI32 / msvcrt with the ten predictive names; `ex1-answer.md` |
+| ch34 ex2 | inputs: `.\stockroom.ini` (`[store] name datafile plugin audit`, `[limits] low`), the CSV data file (rules, 64 rows), `STOCKROOM_LOG`, registry `HKCU\Software\Stockroom\Currency`; `ex2-answer.md` |
+| ch34 ex3 | Ghidra 12.2: 163 functions, `main` 0x140001509 (1984 bytes), `put` 0x140001480 (53), `putf` 0x1400014b5 (84); `ex3-answer.md` |
+| ch34 ex4 | the program's own API calls in one `report` run: 3x GetPrivateProfileStringA, 2x IntA, RegGetValueA, CreateFileA + ReadFile, LoadLibraryA, GetProcAddress; `ex4-answer.md` |
+| ch34 ex5 | plug-in contract `Render(const Row*, int, char*, int)`, Row = 24 bytes (sku[16], qty at 16, price at 20), proved with `probe_plugin.c`; `ex5-answer.md` |
+| ch34 ex6 | hidden command `audit`: needs `audit=1` in the ini; FNV-1a 32 over `sku:qty;` per row = `dbf6be5c` on the lab data; `ex6-answer.md` |
+| ch34 ex7 | exit codes 0/2/3/4/5 and their messages; `ex7-answer.md` |
+| ch34 challenge | the technical report `report.md` (16 numbered claims, all re-derived by `check_ch34.py`), `evidence-log.md`; `challenge-answer.md` |
+| ch34 doc | `GetPrivateProfileStringA` searches the Windows directory for a name without a path; `.\stockroom.ini` is found, `stockroom.ini` is not (Wine, `iniprobe.c`); `doc-answer.md` |
+| ch35 ex1 | the recording of session 1: server speaks first, LF-terminated lines, `PUT`/`MSG` carry a length-prefixed payload, the proxy joins chunks into bursts; `ex1-answer.md` |
+| ch35 ex2 | the message catalogue (AUTH, PUT, GET, LEN, PURGE, QUIT and their replies); `ex2-answer.md` |
+| ch35 ex3 | the digest is `"%08x" % zlib.crc32(b"<nonce>:<secret>")`, found from the constant 0xedb88320 in `out/qtpc` and verified (`edc04de1` for nonce c0de0000 and secret tin-whistle-7); `ex3-answer.md` |
+| ch35 ex4 | the probes and the limits (256/257 bytes, 16 messages, 8 queues, lines of 159/160 characters, bad names, odd lengths, binary payloads, second AUTH) and the TCP-reset trap; `ex4-answer.md` |
+| ch35 ex5 | `spec.md`: rules R1-R16, each tested; `ex5-answer.md` |
+| ch35 ex6 | `qtp.py client`, written from the spec, gives the same transcripts as `qtpc` against `qtpd`; `ex6-answer.md` |
+| ch35 ex7 | `qtp.py server` matches `qtpd` byte for byte on 27 probe sessions and serves `qtpc`; `ex7-answer.md` |
+| ch35 challenge | the interoperability matrix and the deviation list (none known); `challenge-answer.md` |
+| ch35 doc | CRC-32 in RFC 1952 (polynomial EDB88320), cached in `reference/manuals/rfc/`; `doc-answer.md` |
+| ch36 ex1 | the scope statement (reproduced, not reproduced, success criteria, permitted sources by role); `ex1-answer.md` |
+| ch36 ex2 | 45 experiments E01-E45 (`provenance.tsv`, reproducible with `evidence.py`), two surprises: 255-character pieces and the 190-digit edge; `ex2-answer.md` |
+| ch36 ex3 | `spec.md` (rules F1-F14, each citing experiments) and `vectors.tsv` (45 vectors); `ex3-answer.md` |
+| ch36 ex4 | the handoff: exactly two files, checklist, logged; `ex4-answer.md` |
+| ch36 ex5 | `implementer/fmtnum_clone.c` from the spec only, `implementer-log.tsv`; the first version (`fmtnum_clone_round1.c`) was flagged by the copy check; `ex5-answer.md` |
+| ch36 ex6 | 45 vectors, 240000 random lines, 400 random argument lists: 0 differences; `compat-report.md`; `ex6-answer.md` |
+| ch36 ex7 | `review-record.md`: copycheck 31.2 % / 90 tokens (first version) and 14.9 % / 28 tokens (final), log review, disclosure; `ex7-answer.md` |
+| ch36 challenge | the complete package in `solutions/ch36/`; `challenge-answer.md` |
+| ch36 doc | `printf("%.2f", 2.675)` is 2.67 (binary value), the tool and `decimal` ROUND_HALF_EVEN give 2.68; man 3 printf quoted; `doc-answer.md` |

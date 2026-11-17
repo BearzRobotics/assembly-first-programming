@@ -1,0 +1,4 @@
+# names that exist only inside the subject (found in the analysis room); a specification must not use them
+Curl_range
+curlx_str_number
+setup_range

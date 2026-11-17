@@ -1,0 +1,6 @@
+put jobs second session
+put a1 x
+get a1
+get zz
+raw FROB
+purge jobs

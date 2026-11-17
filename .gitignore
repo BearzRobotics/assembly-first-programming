@@ -92,3 +92,16 @@ book_002/chapters/20-windows-apis-and-runtime-behavior/out/
 book_002/chapters/21-investigating-windows-applications/greeter.log
 book_002/chapters/21-investigating-windows-applications/out/
 book_002/chapters/22-comparing-linux-and-windows-builds/out/
+
+# Book 2 Parts VI-VII and appendices
+book_002/appendices/check/
+book_002/appendices/samples/out/
+book_002/chapters/27-clean-room-principles/out/
+book_002/chapters/28-designing-a-clean-room-workflow/out/
+book_002/chapters/29-writing-behavioral-specifications/out/
+book_002/chapters/30-building-an-independent-implementation/out/
+book_002/chapters/32-project-stripped-linux-utility/out/
+book_002/chapters/33-project-recover-unknown-file-format/out/
+book_002/chapters/34-project-windows-application/out/
+book_002/chapters/35-project-undocumented-protocol/out/
+book_002/chapters/36-project-clean-room-reimplementation/out/
