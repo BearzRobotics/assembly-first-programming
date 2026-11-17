@@ -3,8 +3,12 @@
 A beginner-oriented introduction to programming through x86-64 Linux assembly (LLVM `llvm-mc`, Intel syntax).
 
 - [spec.md](spec.md) — project specification
-- [outline.md](outline.md) — book outline
+- [outlines/](outlines/) — the outlines of the series: [Book 1, this book](outlines/book_001.md), [Book 2, Reverse Engineering](outlines/book_002.md), [Book 3, Systems Programming](outlines/book_003.md)
 - [decisions.md](decisions.md) — resolved open questions
+
+## The series
+
+This is **Book 1** of a series. **Book 2, *Reverse Engineering*,** teaches how to investigate programs that already exist (Ghidra, Linux first, with a native Windows section). **Book 3, *Systems Programming*,** builds the software beneath the software, with Zig as the main language and assembly only where the hardware requires it. Both are outlined in [outlines/](outlines/); neither is written yet.
 
 ## Getting it
 

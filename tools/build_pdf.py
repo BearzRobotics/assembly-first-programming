@@ -48,7 +48,7 @@ def read_md(path):
 
 SUBTITLE = "A beginner's introduction to programming through x86-64 Linux assembly"
 
-# Part headings, keyed by the number of the first chapter in the part (from outline.md).
+# Part headings, keyed by the number of the first chapter in the part (from outlines/book_001.md).
 PARTS = {
     1: "Part I — First Contact with the Machine",
     5: "Part II — Learning to Program",

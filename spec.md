@@ -211,7 +211,7 @@ Not every chapter needs an artificial bug or project change; use the pattern whe
 ```text
 assembly-first/
 ├── README.md
-├── outline.md
+├── outlines/            (book_001.md is this book's outline; book_002.md and book_003.md outline the follow-up books)
 ├── spec.md
 ├── book/
 ├── chapters/
