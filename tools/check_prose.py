@@ -52,6 +52,9 @@ for _a in args:                                   # book_002/chapters/05-x  ->  
         _book = _m.group(1)
 args = [re.sub(r"^(?:\./)?book_00\d/", "", a) for a in args]
 ROOT = REPO if _book in (None, "1") else os.path.join(REPO, f"book_00{_book}")
+if not os.path.isdir(ROOT):
+    print(f"{os.path.basename(ROOT)} does not exist yet: nothing to check")
+    sys.exit(0)
 os.chdir(ROOT)
 EXERCISES = "--exercises" in sys.argv
 STRICT_ART = "--strict-art" in sys.argv
@@ -128,6 +131,9 @@ for d in ([] if ONLY_EXERCISES else chapters):
     text = open(readme, encoding="utf-8").read()
     where0 = os.path.basename(d.rstrip("/"))
 
+    fences = [i + 1 for i, l in enumerate(text.split("\n")) if re.match(r"^\s*```", l)]
+    if len(fences) % 2:                                   # an unpaired fence turns prose into code (and hides test markers)
+        bad(where0, f"unbalanced code fences ({len(fences)}): the last fence is on line {fences[-1]}")
     for marker, info, body, ln in fenced_blocks(text):
         where = f"{where0}:{ln}"
         if marker:

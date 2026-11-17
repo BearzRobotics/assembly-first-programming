@@ -43,3 +43,20 @@ chapters/31-where-next/exit7.mips
 chapters/31-where-next/callasm
 chapters/31-where-next/*.bin
 chapters/31-where-next/out/
+
+# Book 2 chapter build products
+book_002/chapters/03-identifying-an-executable/out/
+book_002/chapters/04-reading-disassembly/out/
+book_002/chapters/05-working-in-ghidra/ledger
+book_002/chapters/05-working-in-ghidra/ledger-sym
+book_002/chapters/05-working-in-ghidra/ledger-raw
+book_002/chapters/05-working-in-ghidra/ledger-found
+book_002/chapters/05-working-in-ghidra/offsets
+book_002/chapters/05-working-in-ghidra/bits
+book_002/chapters/05-working-in-ghidra/vault
+book_002/chapters/05-working-in-ghidra/ghidra-project/
+book_002/chapters/06-recognizing-compiler-output/out/
+book_002/chapters/06-recognizing-compiler-output/exe/
+book_002/chapters/06-recognizing-compiler-output/magic
+book_002/case-study/src/
+book_002/case-study/out/

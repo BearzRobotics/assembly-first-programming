@@ -1,0 +1,16 @@
+sum_to:
+  401126: push   rbp                      ; save the caller's frame pointer
+  401127: mov    rbp,rsp                  ; rbp = this function's frame (locals are [rbp-N])
+  40112a: mov    DWORD PTR [rbp-0x14],edi ; the argument edi is kept at [rbp-0x14]: call it n
+  40112d: mov    DWORD PTR [rbp-0x4],0x0  ; [rbp-0x4] = 0: a total that starts at zero: call it s
+  401134: mov    DWORD PTR [rbp-0x8],0x1  ; [rbp-0x8] = 1: a counter that starts at one: call it i
+  40113b: jmp    401147                   ; jump to the TEST first (it is at the bottom)
+  40113d: mov    eax,DWORD PTR [rbp-0x8]  ; --- loop body --- eax = i
+  401140: add    DWORD PTR [rbp-0x4],eax  ; s += i
+  401143: add    DWORD PTR [rbp-0x8],0x1  ; i += 1
+  401147: mov    eax,DWORD PTR [rbp-0x8]  ; --- the test --- eax = i
+  40114a: cmp    eax,DWORD PTR [rbp-0x14] ; compare i with n
+  40114d: jle    40113d                   ; signed "less or equal": i <= n: run the body again
+  40114f: mov    eax,DWORD PTR [rbp-0x4]  ; the result goes in eax: return s
+  401152: pop    rbp                      ; restore the caller's frame pointer
+  401153: ret                             ; return to the caller

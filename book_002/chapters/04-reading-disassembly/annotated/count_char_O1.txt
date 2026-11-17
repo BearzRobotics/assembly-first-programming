@@ -1,0 +1,20 @@
+count_char:
+  4011d6: movzx  eax,BYTE PTR [rdi]       ; rdi = a pointer (first argument): load a byte: *s
+  4011d9: test   al,al                    ; is that byte zero? (test x,x sets ZF if x == 0)
+  4011db: je     401219                   ; yes: the string is empty, go return 0
+  4011dd: mov    edx,0x0                  ; edx = 0: the running count, n
+  4011e2: nop    DWORD PTR [rax+rax*1+0x0]  ; padding: nothing happens (it aligns the loop)
+  4011ea: data16 cs nop WORD PTR [rax+rax*1+0x0]  ; more padding
+  4011f5: data16 cs nop WORD PTR [rax+rax*1+0x0]  ; more padding
+  401200: cmp    sil,al                   ; sil = low byte of rsi (second argument): c against *s
+  401203: sete   al                       ; al = 1 if equal, else 0 (a comparison made a number)
+  401206: movzx  eax,al                   ; widen it to 32 bits
+  401209: add    edx,eax                  ; n += (*s == c): no branch for the "if"
+  40120b: add    rdi,0x1                  ; s++ (a pointer: rdi, 64 bits)
+  40120f: movzx  eax,BYTE PTR [rdi]       ; load the next byte
+  401212: test   al,al                    ; zero?
+  401214: jne    401200                   ; not the terminator: loop
+  401216: mov    eax,edx                  ; return n
+  401218: ret
+  401219: mov    edx,0x0                  ; (the empty-string case) n = 0 ...
+  40121e: jmp    401216                   ; ... and return it
