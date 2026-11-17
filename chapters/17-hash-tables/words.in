@@ -1,0 +1,19 @@
+p apple 3
+p pear 5
+p plum 8
+p apple 9
+g pear
+g fig
+n
+k
+t
+h
+d apple
+k
+t
+d zzz
+p fig 1
+d fig
+n
+p
+x

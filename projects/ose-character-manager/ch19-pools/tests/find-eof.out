@@ -1,0 +1,38 @@
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Name to find (not case sensitive): Input ended; nothing changed.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Goodbye.

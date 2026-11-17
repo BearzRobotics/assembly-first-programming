@@ -1,0 +1,47 @@
+sorted:
+compares: 0
+sorted:
+compares: 0
+sorted:
+compares: 0
+order:
+compares: 0
+order:
+compares: 0
+sorted:
+compares: 0
+sorted: 7
+compares: 0
+sorted: 1 2
+compares: 1
+sorted: 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5
+compares: 30
+sorted: 1 2 3 4 5 6 7 8 9 10
+compares: 45
+sorted: 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+compares: 39
+sorted: 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+compares: 53
+sorted: 0 1 2147483648 4294967294 4294967295
+compares: 8
+order: 1 3 6 2 5 0 4
+compares: 13
+order: 8 1 3 6 2 5 0 4 7
+compares: 0
+sorted: 0 3 3 10 18 18 255
+compares: 0
+a number above 255
+a number above 255
+lower: 2 (probes 3)
+upper: 5 (probes 3)
+lower: 0 (probes 2)
+upper: 0 (probes 2)
+lower: 3 (probes 2)
+upper: 3 (probes 2)
+lower: 2 (probes 2)
+upper: 2 (probes 2)
+lower: 0 (probes 0)
+upper: 0 (probes 0)
+unknown command
+bad number
+bad number

@@ -1,0 +1,41 @@
+slots: [.][.][.][.]
+gens: 0 0 0 0
+free: 0 -> 1 -> 2 -> 3 -> end
+handle 0:1
+handle 1:1
+handle 2:1
+slots: [10][20][30][.]
+gens: 1 1 1 0
+free: 3 -> end
+freed
+slots: [10][.][30][.]
+gens: 1 2 1 0
+free: 1 -> 3 -> end
+stale
+stale
+handle 1:3
+stale
+value 40
+handle 3:1
+handle 4:1
+handle 5:1
+slots: [10][40][30][50][60][70][.][.]
+gens: 1 3 1 1 1 1 0 0
+free: 6 -> 7 -> end
+6 in use of 8 slots, mmap calls 4
+freed
+stale
+stale
+freed
+slots: [.][40][.][50][60][70][.][.]
+gens: 2 3 2 1 1 1 0 0
+free: 2 -> 0 -> 6 -> 7 -> end
+stale
+unknown command
+handle 2:3
+handle 0:3
+slots: [88][40][77][50][60][70][.][.]
+gens: 3 3 3 1 1 1 0 0
+free: 6 -> 7 -> end
+6 in use of 8 slots, mmap calls 4
+unknown command

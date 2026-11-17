@@ -1,0 +1,22 @@
+######## ch17: hash tables: a table written by hand in C, and the standard libraries of Rust, Zig, and Python
+C: 1000 keys in 2048 slots, longest displacement 13, average displacement 0.47 (hashquality.asm printed the same)
+C: sizeof(slot) = 8, so 8 slots fill one 64-byte cache line
+C: fnv1a("foobar") = 0xbf9cf968
+C: hsearch found apple -> 3; pear -> not found; there is no function to delete an entry (man 3 hsearch)
+Rust: two HashMaps built from the same ten keys iterate in the same order: false
+Rust: with the FNV hasher they iterate in the same order: true
+Rust: FNV-1a of "foobar" is 0xbf9cf968
+Rust: the capacity (entries before it must grow) went [3, 7, 14, 28, 56, 112, 224] while inserting 200 keys
+Rust: HashSet::insert returns whether the key was new: true then false
+Rust: Vec::swap_remove(0) on [a, b, c] leaves ["c", "b"]: a HashMap<K, usize> of rows must be updated for the moved element, as in 17.8
+Zig: StringHashMap iteration order:      pear fig mango apple lime plum kiwi date olive cherry 
+Zig: StringArrayHashMap iteration order: pear apple plum fig cherry kiwi lime date mango olive (insertion order)
+Zig: after swapRemove("pear"):          olive apple plum fig cherry kiwi lime date mango (olive took pear's place)
+Zig: after orderedRemove("apple"):      olive plum fig cherry kiwi lime date mango (everything after it moved down, and every stored position after it was rewritten)
+Zig: std.hash.Fnv1a_32.hash("foobar") = 0xbf9cf968
+Zig: the maximum load factor of std.HashMap is 80%; Chapter 17's table uses 75%
+Python: dict order is insertion order: ['pear', 'apple', 'plum', 'fig', 'cherry']
+Python: after deleting apple and adding kiwi: ['pear', 'plum', 'fig', 'cherry', 'kiwi'] (the new key goes last: nothing was shifted into the hole)
+Python: hash(7) = 7 and hash(-1) = -2 (-1 is reserved for errors, so it becomes -2)
+Python: hash('key1') in three processes with different seeds gave 3 different values (a defense against attacks, see 17.7)
+Python: the dict's memory grows when it holds [1, 6, 11, 22, 43, 86, 171] ... entries (it resizes before it is full: about two thirds)

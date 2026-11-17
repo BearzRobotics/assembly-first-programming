@@ -1,0 +1,76 @@
+inserted 50 (node 0)
+inserted 30 (node 1)
+inserted 70 (node 2)
+inserted 20 (node 3)
+inserted 40 (node 4)
+inserted 60 (node 5)
+inserted 80 (node 6)
+        80
+    70
+        60
+50
+        40
+    30
+        20
+in order: 20 30 40 50 60 70 80
+min 20, max 80
+height 3, 7 nodes
+found 60 at node 5 (payload 120) after 3 comparisons
+65 not found after 3 comparisons
+deleted 20
+deleted 30
+deleted 50
+        80
+    70
+60
+    40
+root 0 free 5 count 4 slots 7
+  0: key 60 payload 120 left 4 right 2
+  1: key 30 payload 60 left 3 right 4
+  2: key 70 payload 140 left - right 6
+  3: key 20 payload 40 left - right -
+  4: key 40 payload 80 left - right -
+  5: key 60 payload 120 left 1 right -
+  6: key 80 payload 160 left - right -
+inserted 55 (node 5)
+root 0 free 1 count 5 slots 7
+  0: key 60 payload 120 left 4 right 2
+  1: key 30 payload 60 left 3 right 4
+  2: key 70 payload 140 left - right 6
+  3: key 20 payload 40 left - right -
+  4: key 40 payload 80 left - right 5
+  5: key 55 payload 110 left - right -
+  6: key 80 payload 160 left - right -
+99 not found
+99 not found after 3 comparisons
+recursive walk: 5 nodes, deepest 3 calls, 32 bytes per call, 96 bytes of stack
+comparisons: 30
+node: key at 0, payload at 4, left at 8, right at 12, 16 bytes; tree descriptor: 56 bytes
+inserted 60 (node 1)
+inserted 60 (node 3)
+in order: 40 55 60 60 60 70 80
+deleted 60
+deleted 60
+deleted 60
+in order: 40 55 70 80
+height 3, 4 nodes
+deleted 70
+deleted 80
+deleted 40
+deleted 55
+20 not found
+61 not found
+in order: (empty)
+empty
+height 0, 0 nodes
+(empty)
+root - free 5 count 0 slots 7
+  0: key 80 payload 160 left 6 right -
+  1: key 60 payload 120 left - right 3
+  2: key 70 payload 140 left 3 right 6
+  3: key 60 payload 120 left 1 right -
+  4: key 40 payload 80 left 0 right 5
+  5: key 55 payload 110 left 4 right -
+  6: key 80 payload 160 left 2 right -
+bad arguments
+unknown command

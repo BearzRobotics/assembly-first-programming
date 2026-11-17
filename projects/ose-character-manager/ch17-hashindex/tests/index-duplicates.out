@@ -1,0 +1,279 @@
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+x) Name index statistics
+q) Quit
+> New name (1-32 characters): Updated.
+(party storage grown to room for 8 characters)
+Added. The party now has 5 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+x) Name index statistics
+q) Quit
+> New name (1-32 characters): Updated.
+Added. The party now has 6 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+x) Name index statistics
+q) Quit
+> Name to find (not case sensitive): === Character Sheet ===
+Name:  Isolde Verrane
+Class: Cleric    Level: 2
+HP: 9/9   XP: 0
+-----------------------
+STR  9  (mod  0)
+INT 13  (mod +1)
+WIS 16  (mod +1)
+DEX 11  (mod  0)
+CON 10  (mod  0)
+CHA 12  (mod  0)
+Looked at 2 of 6 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+x) Name index statistics
+q) Quit
+> Name to remove: Removed Isolde Verrane. The party now has 5 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+x) Name index statistics
+q) Quit
+> Name to find (not case sensitive): === Character Sheet ===
+Name:  Isolde verrane
+Class: Fighter    Level: 1
+HP: 4/4   XP: 0
+-----------------------
+STR 10  (mod  0)
+INT 10  (mod  0)
+WIS 10  (mod  0)
+DEX 10  (mod  0)
+CON 10  (mod  0)
+CHA 10  (mod  0)
+Looked at 4 of 5 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+x) Name index statistics
+q) Quit
+> Name index: 5 entries in 16 slots (load 31%)
+Longest probe (slots read): 2
+Last find (slots read, names compared): 4, 1
+Index check: consistent
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+x) Name index statistics
+q) Quit
+> Restored Isolde Verrane. The party now has 6 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+x) Name index statistics
+q) Quit
+> Name to find (not case sensitive): === Character Sheet ===
+Name:  Isolde Verrane
+Class: Cleric    Level: 2
+HP: 9/9   XP: 0
+-----------------------
+STR  9  (mod  0)
+INT 13  (mod +1)
+WIS 16  (mod +1)
+DEX 11  (mod  0)
+CON 10  (mod  0)
+CHA 12  (mod  0)
+Looked at 2 of 6 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+x) Name index statistics
+q) Quit
+> Name to remove: Removed Isolde Verrane. The party now has 5 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+x) Name index statistics
+q) Quit
+> Name to remove: Removed Isolde verrane. The party now has 4 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+x) Name index statistics
+q) Quit
+> Name index: 4 entries in 16 slots (load 25%)
+Longest probe (slots read): 2
+Last find (slots read, names compared): 4, 1
+Index check: consistent
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+x) Name index statistics
+q) Quit
+> 1. Brannoc Thistledown (level 1)
+2. Pip Underbough (level 1)  <- current
+3. Zenobar the Grey (level 3)
+4. PIP UNDERBOUGH (level 1)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+x) Name index statistics
+q) Quit
+> Goodbye.

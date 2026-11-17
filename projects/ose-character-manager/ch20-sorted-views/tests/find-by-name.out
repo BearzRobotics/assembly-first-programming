@@ -1,0 +1,113 @@
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+o) Order the party by a column (the data does not move)
+m) Mark or unmark a character
+M) List the marked characters
+q) Quit
+> Name to find (not case sensitive): === Character Sheet ===
+Name:  Isolde Verrane
+Class: Cleric    Level: 2
+HP: 9/9   XP: 0
+-----------------------
+STR  9  (mod  0)
+INT 13  (mod +1)
+WIS 16  (mod +1)
+DEX 11  (mod  0)
+CON 10  (mod  0)
+CHA 12  (mod  0)
+Looked at 2 of 4 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+o) Order the party by a column (the data does not move)
+m) Mark or unmark a character
+M) List the marked characters
+q) Quit
+> Name to find (not case sensitive): === Character Sheet ===
+Name:  Zenobar the Grey
+Class: Magic-User    Level: 3
+HP: 6/6   XP: 0
+-----------------------
+STR  7  (mod -1)
+INT 17  (mod +1)
+WIS 13  (mod +1)
+DEX 10  (mod  0)
+CON  8  (mod -1)
+CHA 11  (mod  0)
+Looked at 4 of 4 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+o) Order the party by a column (the data does not move)
+m) Mark or unmark a character
+M) List the marked characters
+q) Quit
+> Name to find (not case sensitive): === Character Sheet ===
+Name:  Pip Underbough
+Class: Thief    Level: 1
+HP: 4/4   XP: 0
+-----------------------
+STR  8  (mod -1)
+INT 12  (mod  0)
+WIS  9  (mod  0)
+DEX 17  (mod +1)
+CON 10  (mod  0)
+CHA 13  (mod +1)
+Looked at 3 of 4 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+o) Order the party by a column (the data does not move)
+m) Mark or unmark a character
+M) List the marked characters
+q) Quit
+> Goodbye.

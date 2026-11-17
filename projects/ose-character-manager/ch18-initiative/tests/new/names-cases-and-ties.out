@@ -1,0 +1,199 @@
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+i) Initiative: roll the turn order
+n) Names in alphabetical order
+q) Quit
+> New name (1-32 characters): Updated.
+(party storage grown to room for 8 characters)
+Added. The party now has 5 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+i) Initiative: roll the turn order
+n) Names in alphabetical order
+q) Quit
+> New name (1-32 characters): Updated.
+Added. The party now has 6 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+i) Initiative: roll the turn order
+n) Names in alphabetical order
+q) Quit
+> New name (1-32 characters): Updated.
+Added. The party now has 7 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+i) Initiative: roll the turn order
+n) Names in alphabetical order
+q) Quit
+> New name (1-32 characters): Updated.
+Added. The party now has 8 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+i) Initiative: roll the turn order
+n) Names in alphabetical order
+q) Quit
+> New name (1-32 characters): Updated.
+(party storage grown to room for 16 characters)
+Added. The party now has 9 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+i) Initiative: roll the turn order
+n) Names in alphabetical order
+q) Quit
+> New name (1-32 characters): Updated.
+Added. The party now has 10 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+i) Initiative: roll the turn order
+n) Names in alphabetical order
+q) Quit
+> Names in alphabetical order:
+1. AL (party position 7)
+2. alder (party position 5)
+3. Brannoc Thistledown (party position 1)
+4. Brannoc Thistledown (party position 10)
+5. Briar (party position 6)
+6. Isolde Verrane (party position 2)
+7. Pip Underbough (party position 3)
+8. zed (party position 8)
+9. Zed (party position 9)
+10. Zenobar the Grey (party position 4)
+(binary search tree: 10 nodes, height 6)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+i) Initiative: roll the turn order
+n) Names in alphabetical order
+q) Quit
+> 1. Brannoc Thistledown (level 1)  <- current
+2. Isolde Verrane (level 2)
+3. Pip Underbough (level 1)
+4. Zenobar the Grey (level 3)
+5. alder (level 1)
+6. Briar (level 1)
+7. AL (level 1)
+8. zed (level 1)
+9. Zed (level 1)
+10. Brannoc Thistledown (level 1)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+i) Initiative: roll the turn order
+n) Names in alphabetical order
+q) Quit
+> Goodbye.

@@ -1,0 +1,121 @@
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+o) Order the party by a column (the data does not move)
+m) Mark or unmark a character
+M) List the marked characters
+q) Quit
+> Seed (0-4294967295): Seed set to 3.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+o) Order the party by a column (the data does not move)
+m) Mark or unmark a character
+M) List the marked characters
+q) Quit
+> Rolled 3d6 for each ability:
+=== Character Sheet ===
+Name:  Brannoc Thistledown
+Class: Fighter    Level: 1
+HP: 8/8   XP: 0
+-----------------------
+STR  6  (mod -1)
+INT 10  (mod  0)
+WIS  7  (mod -1)
+DEX  9  (mod  0)
+CON  6  (mod -1)
+CHA 11  (mod  0)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+o) Order the party by a column (the data does not move)
+m) Mark or unmark a character
+M) List the marked characters
+q) Quit
+> Ability (1=STR 2=INT 3=WIS 4=DEX 5=CON 6=CHA): New score (3-18): Updated.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+o) Order the party by a column (the data does not move)
+m) Mark or unmark a character
+M) List the marked characters
+q) Quit
+> === Character Sheet ===
+Name:  Brannoc Thistledown
+Class: Fighter    Level: 1
+HP: 8/8   XP: 0
+-----------------------
+STR 18  (mod +1)
+INT 10  (mod  0)
+WIS  7  (mod -1)
+DEX  9  (mod  0)
+CON  6  (mod -1)
+CHA 11  (mod  0)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+o) Order the party by a column (the data does not move)
+m) Mark or unmark a character
+M) List the marked characters
+q) Quit
+> Goodbye.

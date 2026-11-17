@@ -1,0 +1,22 @@
+put apple = 3 (new)
+put pear = 5 (new)
+put plum = 8 (new)
+put apple = 9 (was 3)
+pear = 5
+fig: missing
+3 words, 16 slots
+keys: apple pear plum
+slot 11: hash b6adb06b row 2 plum
+slot 13: hash d01fc26d row 1 pear
+slot 15: hash 10bc2abf row 0 apple
+disp 0: 3 ###
+deleted apple (9)
+keys: plum pear
+slot 11: hash b6adb06b row 0 plum
+slot 13: hash d01fc26d row 1 pear
+zzz: missing
+put fig = 1 (new)
+deleted fig (1)
+2 words, 16 slots
+unknown command
+unknown command

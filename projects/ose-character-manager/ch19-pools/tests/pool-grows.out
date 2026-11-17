@@ -1,0 +1,523 @@
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> New name (1-32 characters): Updated.
+(party storage grown to room for 8 characters)
+Added. The party now has 5 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> New name (1-32 characters): Updated.
+Added. The party now has 6 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> New name (1-32 characters): Updated.
+Added. The party now has 7 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> New name (1-32 characters): Updated.
+Added. The party now has 8 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> New name (1-32 characters): Updated.
+(party storage grown to room for 16 characters)
+Added. The party now has 9 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> New name (1-32 characters): Updated.
+Added. The party now has 10 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Graveyard pool: 0 of 4 slots in use.
+Scratch arena: the last command used 0 of 65536 bytes.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Name to remove: Removed Alder Underhill. The party now has 9 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Name to remove: Removed Briar Underhill. The party now has 8 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Name to remove: Removed Cedar Underhill. The party now has 7 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Name to remove: Removed Dogwood Underhill. The party now has 6 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Name to remove: Removed Elm Underhill. The party now has 5 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Name to remove: Removed Fennel Underhill. The party now has 4 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Graveyard pool: 6 of 8 slots in use.
+Scratch arena: the last command used 0 of 65536 bytes.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> 1. Fennel Underhill (level 1), was number 5
+2. Elm Underhill (level 1), was number 5
+3. Dogwood Underhill (level 1), was number 5
+4. Cedar Underhill (level 1), was number 5
+5. Briar Underhill (level 1), was number 5
+6. Alder Underhill (level 1), was number 5
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> 1. Brannoc Thistledown (level 1)  <- current
+2. Isolde Verrane (level 2)
+3. Pip Underbough (level 1)
+4. Zenobar the Grey (level 3)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Graveyard pool: 6 of 8 slots in use.
+Scratch arena: the last command used 131 of 65536 bytes.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Restored Fennel Underhill. The party now has 5 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Restored Elm Underhill. The party now has 6 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Restored Dogwood Underhill. The party now has 7 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Restored Cedar Underhill. The party now has 8 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Restored Briar Underhill. The party now has 9 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Restored Alder Underhill. The party now has 10 characters.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Graveyard pool: 0 of 8 slots in use.
+Scratch arena: the last command used 0 of 65536 bytes.
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> 1. Brannoc Thistledown (level 1)
+2. Isolde Verrane (level 2)
+3. Pip Underbough (level 1)
+4. Zenobar the Grey (level 3)
+5. Alder Underhill (level 1)  <- current
+6. Briar Underhill (level 1)
+7. Cedar Underhill (level 1)
+8. Dogwood Underhill (level 1)
+9. Elm Underhill (level 1)
+10. Fennel Underhill (level 1)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+g) Graveyard: list the removed characters (newest first)
+k) Allocator statistics
+q) Quit
+> Goodbye.

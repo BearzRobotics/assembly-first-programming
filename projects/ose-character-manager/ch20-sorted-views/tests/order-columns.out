@@ -1,0 +1,116 @@
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+o) Order the party by a column (the data does not move)
+m) Mark or unmark a character
+M) List the marked characters
+q) Quit
+> Order by (1=name 2=level 3=xp 4=hit points): The party by name (the party itself is unchanged):
+1. Brannoc Thistledown (level 1)  <- current
+2. Isolde Verrane (level 2)
+3. Pip Underbough (level 1)
+4. Zenobar the Grey (level 3)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+o) Order the party by a column (the data does not move)
+m) Mark or unmark a character
+M) List the marked characters
+q) Quit
+> Order by (1=name 2=level 3=xp 4=hit points): The party by level (the party itself is unchanged):
+1. Brannoc Thistledown (level 1)  <- current
+3. Pip Underbough (level 1)
+2. Isolde Verrane (level 2)
+4. Zenobar the Grey (level 3)
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+o) Order the party by a column (the data does not move)
+m) Mark or unmark a character
+M) List the marked characters
+q) Quit
+> Order by (1=name 2=level 3=xp 4=hit points): The party by xp (the party itself is unchanged):
+1. Brannoc Thistledown (level 1)  xp 0  <- current
+2. Isolde Verrane (level 2)  xp 0
+3. Pip Underbough (level 1)  xp 0
+4. Zenobar the Grey (level 3)  xp 0
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+o) Order the party by a column (the data does not move)
+m) Mark or unmark a character
+M) List the marked characters
+q) Quit
+> Order by (1=name 2=level 3=xp 4=hit points): The party by hit points (the party itself is unchanged):
+3. Pip Underbough (level 1)  hp 4/4
+4. Zenobar the Grey (level 3)  hp 6/6
+1. Brannoc Thistledown (level 1)  hp 8/8  <- current
+2. Isolde Verrane (level 2)  hp 9/9
+
+1) Show character sheet
+2) Edit an ability score
+3) Edit the name
+4) Roll new ability scores (3d6, in order)
+5) Set the random seed (repeatable rolls)
+6) Find a character by name
+7) Add a character
+8) List the party
+9) Choose the current character
+r) Remove a character by name
+u) Undo the last removal
+h) Rest: everyone heals 1 hit point
+d) Danger: everyone takes 1 damage
+t) Party totals
+o) Order the party by a column (the data does not move)
+m) Mark or unmark a character
+M) List the marked characters
+q) Quit
+> Goodbye.

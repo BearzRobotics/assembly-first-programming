@@ -1,0 +1,37 @@
+used 0 of 4096, peak 0, marks 0
+offset 0
+offset 4
+offset 8
+offset 16
+used 24 of 4096, peak 24, marks 0
+mark 1 at 24
+offset 24
+mark 2 at 124
+offset 124
+used 324 of 4096, peak 324, marks 2
+released to 124
+released to 24
+used 24 of 4096, peak 324, marks 0
+no mark
+out of memory
+used 24 of 4096, peak 324, marks 0
+reset (was 24)
+offset 0
+out of memory
+out of memory
+trimmed to 4096
+trimmed to 100
+bad trim
+used 100 of 4096, peak 4096, marks 0
+reset (was 100)
+bad alignment
+bad alignment
+bad alignment
+unknown command
+unknown command
+reset (was 0)
+offset 0
+mark 1 at 10
+reset (was 10)
+stale mark
+used 0 of 4096, peak 4096, marks 0

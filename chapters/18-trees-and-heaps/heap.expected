@@ -1,0 +1,65 @@
+pushed 5:1
+pushed 2:7
+pushed 9:3
+pushed 1:0
+pushed 8:2
+array: 1:0 2:7 9:3 5:1 8:2
+    9:3
+1:0
+        8:2
+    2:7
+        5:1
+popped 1:0
+popped 2:7
+array: 5:1 8:2 9:3
+    9:3
+5:1
+    8:2
+smallest 5:1
+pushed 2:3
+pushed 2:1
+array: 2:1 2:3 9:3 8:2 5:1
+    9:3
+2:1
+        5:1
+    2:3
+        8:2
+popped 2:1
+popped 2:3
+popped 5:1
+popped 8:2
+popped 9:3
+empty
+heapify: 9 elements, 14 comparisons
+array: 1:3 3:7 2:5 4:1 8:4 7:2 6:6 9:0 5:8
+        6:6
+    2:5
+        7:2
+1:3
+        8:4
+    3:7
+            5:8
+        4:1
+            9:0
+heapsort, largest first: 9:0 8:4 7:2 6:6 5:8 4:1 3:7 2:5 1:3
+heapsort: 9 elements, 28 comparisons
+pushes: 9 elements, 12 comparisons
+array: 1:3 3:7 2:5 4:1 8:4 7:2 6:6 9:0 5:8
+        6:6
+    2:5
+        7:2
+1:3
+        8:4
+    3:7
+            5:8
+        4:1
+            9:0
+heapify: 0 elements, 0 comparisons
+array: (empty)
+empty
+element: payload at 0 (4 bytes), priority at 4 (4 bytes), 8 bytes in all
+comparisons: 74
+bad arguments
+bad arguments
+bad arguments
+unknown command

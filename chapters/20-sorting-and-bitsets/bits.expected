@@ -1,0 +1,215 @@
+A len 0 count 0 bits -
+count 0
+bit 0
+next none
+bad index
+past the end
+bad index
+ok
+A len 1 count 1 bits 1
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+A len 9 count 5 bits 110110010
+bit 1
+bit 0
+bit 1
+bit 0
+old 1
+old 1
+old 1
+old 0
+old 0
+A len 9 count 5 bits 010110011
+count 5
+next 1
+next 3
+next 7
+next 8
+ok
+A len 10 count 6 bits 0101110011
+ok
+A len 11 count 6 bits 00101110011
+ok
+A len 12 count 7 bits 001011100111
+ok
+removed 0
+A len 12 count 8 bits 010111001111
+removed 1
+removed 1
+A len 10 count 6 bits 0101110011
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+B len 70 count 4 bits 1000000000000000000000000000000000000000000000000000000000000001100001
+next 63
+next 64
+next 69
+count 4
+ok
+B len 71 count 5 bits 11000000000000000000000000000000000000000000000000000000000000001100001
+count 5
+ok
+B len 72 count 6 bits 110000000000000000000000000000000000000000000000000000000000000011100001
+removed 1
+removed 1
+B len 70 count 4 bits 0000000000000000000000000000000000000000000000000000000000000011100001
+removed 1
+B len 69 count 3 bits 000000000000000000000000000000000000000000000000000000000000001100001
+next 62
+next 63
+next none
+bad index
+bad bit
+bad index
+bad bit
+bad number
+lengths differ
+lengths differ
+lengths differ
+C len 0 count 0 bits -
+unknown set
+unknown command
+bad number
+bad number
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+A len 69 count 35 bits 010111001101010101010101010101010101010101010101010101010101010101010
+B len 69 count 3 bits 000000000000000000000000000000000000000000000000000000000000001100001
+ok
+C len 69 count 37 bits 010111001101010101010101010101010101010101010101010101010101011101011
+ok
+C len 69 count 1 bits 000000000000000000000000000000000000000000000000000000000000000100000
+ok
+C len 69 count 34 bits 010111001101010101010101010101010101010101010101010101010101010001010
+count 34
+next 1

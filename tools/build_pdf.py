@@ -35,6 +35,17 @@ OUT_TXT = os.path.join(OUT_DIR, "assembly-first-programming.txt")
 OUT_MD = os.path.join(OUT_DIR, "assembly-first-programming.md")
 
 TITLE = "Assembly-First Programming"
+def read_md(path):
+    """Read a Markdown file, dropping the test markers (<!-- ... --> comments) used by tools/check_prose.py.
+    Code blocks are left alone, so an HTML comment shown as an example survives."""
+    t = open(path, encoding="utf-8").read()
+    parts = re.split(r"(?ms)(^```.*?^```[ \t]*$)", t)
+    for k in range(0, len(parts), 2):
+        parts[k] = re.sub(r"(?m)^[ \t]*<!--.*?-->[ \t]*\n", "", parts[k])
+        parts[k] = re.sub(r"<!--.*?-->", "", parts[k])
+    return "".join(parts)
+
+
 SUBTITLE = "A beginner's introduction to programming through x86-64 Linux assembly"
 
 # Part headings, keyed by the number of the first chapter in the part (from outline.md).
@@ -186,7 +197,7 @@ def collect_documents(md):
     docs = []
     for path in sorted(glob.glob(os.path.join(ROOT, "chapters", "*", "README.md"))):
         n = int(os.path.basename(os.path.dirname(path)).split("-")[0])
-        text = open(path, encoding="utf-8").read()
+        text = read_md(path)
         h = classify_blockquotes(md.render(text))
         m = re.search(r"<h1>(.*?)</h1>", h)
         title = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))) if m else f"Chapter {n}"
@@ -196,7 +207,7 @@ def collect_documents(md):
     for rel, did in appendix_files + [("reference/resources.md", "resources")]:
         path = os.path.join(ROOT, rel)
         if os.path.exists(path):
-            text = open(path, encoding="utf-8").read()
+            text = read_md(path)
             h = classify_blockquotes(md.render(text))
             m = re.search(r"<h1>(.*?)</h1>", h)
             title = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))) if m else rel
@@ -629,7 +640,7 @@ def story_for(docs):
             s += [PageBreak(), Spacer(1, 3.2 * inch), Heading(esc(PARTS[n], "Sans"), ST["part"], 0, _key(), PARTS[n], toc=True)]
         if kind == "appendix" and not in_app:
             in_app, parent = True, "Appendices and references"
-        node = SyntaxTreeNode(MarkdownIt("commonmark", {"html": False}).enable("table").parse(open(path, encoding="utf-8").read()))
+        node = SyntaxTreeNode(MarkdownIt("commonmark", {"html": False}).enable("table").parse(read_md(path)))
         fl = blocks(node)
         first = True
         for f in fl:
@@ -690,7 +701,7 @@ def build_md(docs):
         if kind == "appendix" and not in_app:
             in_app = True
             out.append("\n---\n\n# Appendices and references\n")
-        out.append("\n" + demote(open(path, encoding="utf-8").read().strip(), 1) + "\n")
+        out.append("\n" + demote(read_md(path).strip(), 1) + "\n")
     with open(OUT_MD, "w", encoding="utf-8") as f:
         f.write("\n".join(out).rstrip() + "\n")
 
