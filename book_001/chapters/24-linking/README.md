@@ -270,7 +270,7 @@ This one is dangerous. The link *succeeds*, and the program begins at the start 
 `ld` writes an **ELF** file (Executable and Linkable Format). Everything you have built since Chapter 2 is one. `readelf` shows its structure. First the **header**, for the two-file program:
 
 <!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; readelf -h greeter => Entry point address:               0x401000 -->
-<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; readelf -h greeter => Start of section headers:          9248 (bytes into file) -->
+<!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; readelf -h greeter => Start of section headers:          9264 (bytes into file) -->
 <!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; readelf -h greeter => Number of section headers:         10 -->
 <!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; readelf -h greeter => Number of program headers:         3 -->
 <!-- expect: make -s clean; make -s greeter >/dev/null 2>&1; readelf -h greeter => Machine:                           Advanced Micro Devices X86-64 -->
@@ -283,10 +283,12 @@ $ readelf -h greeter
   Machine:                           Advanced Micro Devices X86-64
   Entry point address:               0x401000
   Start of program headers:          64 (bytes into file)
-  Start of section headers:          9248 (bytes into file)
+  Start of section headers:          9264 (bytes into file)
   Number of program headers:         3
   Number of section headers:         10
 ```
+
+(The `Start of section headers` number depends on how long the path of the directory is that you build in, because `-g` records that path in the debug information: yours may differ from this one, which was measured in this repository's checkout. Every other line is the same everywhere.)
 
 The first four bytes are the magic number `7f 45 4c 46`: `7f` and the letters `ELF`. The header says it is 64-bit, little-endian, for x86-64, and where the entry point is.
 
