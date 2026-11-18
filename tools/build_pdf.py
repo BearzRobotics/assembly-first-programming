@@ -4,7 +4,7 @@
 Markdown (chapters/*/README.md, the appendices, the resources page)
   -> PDF   (ReportLab, pure Python; no browser. Syntax colors from pygments. The table of contents
             page numbers come from ReportLab's own multi-pass build; the PDF gets bookmarks.)
-  -> TXT   (pdftotext -layout on that PDF, with the running page footer removed)
+  -> TXT   (rendered from the one-file Markdown, wrapped at 80 columns; code lines longer than that continue behind a ">")
   -> MD    (every source file concatenated in book order, headings pushed down under Part headings)
   -> HTML  (markdown-it-py + pygments; one self-contained page for reading and copying on screen)
 
@@ -15,6 +15,7 @@ Output: build/<book-slug>.{pdf,txt,md,html}   (build/ is not tracked by git); a 
 
 Needs: python3 with reportlab, markdown-it-py and pygments; pdftotext and pdfinfo (poppler-utils).
 """
+import textwrap
 import datetime
 import glob
 import html
@@ -717,11 +718,169 @@ def build_pdf(docs):
 # ---------------------------------------------------------------------------------------------------------------
 # Plain text and Markdown
 # ---------------------------------------------------------------------------------------------------------------
+TXT_WIDTH = 80
+
+
+def _inline_text(tok):
+    """Flatten an inline token to plain text: links keep their address when it is a web address."""
+    out, stack = [], []
+    for c in tok.children or []:
+        if c.type == "link_open":
+            stack.append(c.attrGet("href") or "")
+        elif c.type == "link_close":
+            href = stack.pop()
+            if href.startswith("http"):
+                out.append(f" <{href}>")
+        elif c.type == "softbreak":
+            out.append(" ")
+        elif c.type == "hardbreak":
+            out.append("\n")
+        elif c.type in ("image", "code_inline", "text"):
+            out.append(c.content)
+    return "".join(out)
+
+
+def _wrap(text, width, first, rest):
+    """Wrap one paragraph; explicit line breaks inside it are kept."""
+    res = []
+    for part in text.split("\n"):
+        res += textwrap.wrap(part, width, initial_indent=first if not res else rest, subsequent_indent=rest,
+                             break_long_words=False, break_on_hyphens=False) or [first.rstrip() if not res else ""]
+    return res
+
+
+def _break_points(line):
+    """Positions of spaces outside string literals, with the bracket depth there."""
+    pts, depth, q, i = [], 0, None, 0
+    while i < len(line):
+        c = line[i]
+        if q:
+            if c == "\\":
+                i += 1
+            elif c == q:
+                q = None
+        elif c in "\"'" and not (c == "'" and i > 0 and line[i - 1].isalnum()):
+            q = c
+        elif c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+        elif c == " " and i > 0 and line[i - 1] != " ":
+            pts.append((i, depth))
+        i += 1
+    return pts
+
+
+def _fit_code_line(line, width):
+    """Break one over-long code line at sensible places (spaces outside strings, outermost bracket level first,
+    comments at word boundaries). A line that cannot be broken well (aligned columns, a diagram) is kept whole."""
+    ind = len(line) - len(line.lstrip(" "))
+    body = line[ind:]
+    m = re.match(r"(//+!?|#|;|--)\s", body)
+    if not m and (re.search(r"\S {2,}\S", body) or re.search(r"[│─┌┐└┘├┤┬┴┼|+^<>]{2,}|-{3,}|={3,}", body)):
+        return [line]
+    if m:                                             # a comment line: keep the marker on each line
+        return _wrap(body[m.end():], width - ind - len(m.group(1)) - 1, line[:ind] + m.group(1) + " ",
+                     line[:ind] + m.group(1) + " ")
+    out, cont = [], " " * (ind + 4)
+    while len(line) > width:
+        pts = [(i, d) for i, d in _break_points(line) if i <= width and i > len(line) - len(line.lstrip(" "))]
+        if not pts:
+            break
+        best = min(d for _, d in pts)
+        i = max(i for i, d in pts if d == best) if best == min(d for _, d in pts) else pts[-1][0]
+        if i < ind + 12:                              # too early to be a useful break: use the rightmost one
+            i = pts[-1][0]
+        out.append(line[:i])
+        line = cont + line[i + 1:]
+    return out + [line]
+
+
+def _code(content, indent, width):
+    res = []
+    for line in content.rstrip("\n").split("\n"):
+        for l in _fit_code_line(line.rstrip(), width - len(indent)):
+            res.append((indent + l).rstrip())
+    return res
+
+
+def _span(tokens, i, open_t, close_t):
+    depth, j = 1, i + 1
+    while depth:
+        depth += (tokens[j].type == open_t) - (tokens[j].type == close_t)
+        j += 1
+    return j
+
+
+def _render(tokens, width, indent=""):
+    """Render block tokens as plain text lines, at most `width` columns wide."""
+    lines, i = [], 0
+    while i < len(tokens):
+        t = tokens[i]
+        if t.type == "heading_open":
+            txt = _inline_text(tokens[i + 1]); lvl = int(t.tag[1])
+            if lvl == 1:
+                lines += ["", ""] + _wrap(txt.upper(), width, "", "") + ["=" * min(len(txt), width), ""]
+            elif lvl == 2:
+                lines += [""] + _wrap(txt, width, "", "") + ["-" * min(len(txt), width), ""]
+            else:
+                lines += [""] + _wrap(txt, width, "#" * (lvl - 1) + " ", "") + [""]
+            i += 3
+        elif t.type == "paragraph_open":
+            lines += _wrap(_inline_text(tokens[i + 1]), width, indent, indent) + [""]
+            i += 3
+        elif t.type in ("fence", "code_block"):
+            lines += _code(t.content, indent + "  ", width) + [""]
+            i += 1
+        elif t.type in ("bullet_list_open", "ordered_list_open"):
+            j = _span(tokens, i, t.type, t.type.replace("_open", "_close"))
+            inner, items, k = tokens[i + 1:j - 1], [], 0
+            while k < len(inner):             # split into items at the top nesting level
+                m = _span(inner, k, "list_item_open", "list_item_close")
+                items.append(inner[k + 1:m - 1]); k = m
+            n = int(t.attrGet("start") or 1)
+            for item in items:
+                mark = f"{n}. " if t.type == "ordered_list_open" else "- "
+                n += 1
+                sub = _render(item, width - len(indent) - len(mark))
+                while sub and sub[-1] == "":
+                    sub.pop()
+                for x, l in enumerate(sub):
+                    lines.append((indent + (mark if x == 0 else " " * len(mark)) + l) if l else "")
+            lines.append("")
+            i = j
+        elif t.type == "blockquote_open":
+            j = _span(tokens, i, "blockquote_open", "blockquote_close")
+            sub = _render(tokens[i + 1:j - 1], width - len(indent) - 2)
+            lines += [(indent + "| " + l).rstrip() for l in sub]
+            i = j
+        elif t.type == "table_open":
+            j = _span(tokens, i, "table_open", "table_close")
+            row = []
+            for x in tokens[i:j]:
+                if x.type == "tr_open":
+                    row = []
+                elif x.type == "inline":
+                    row.append(_inline_text(x))
+                elif x.type == "tr_close":
+                    lines += _wrap(" | ".join(row), width, indent, indent + "    ")
+            lines.append("")
+            i = j
+        elif t.type == "hr":
+            lines += ["", "-" * (width - len(indent)), ""]
+            i += 1
+        else:                                 # html comments (the test markers) and anything else are skipped
+            i += 1
+    return lines
+
+
 def build_txt():
-    out = subprocess.run(["pdftotext", "-layout", OUT_PDF, "-"], capture_output=True, text=True, check=True).stdout
-    lines = [l.rstrip() for l in out.replace("\f", "\n").split("\n")]
-    lines = [l for l in lines if not re.fullmatch(rf"{re.escape(TITLE)}\s+\d+", l.strip()) and not re.fullmatch(r"\d+", l.strip())]
-    text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip() + "\n"
+    """Plain text from the one-file Markdown, wrapped at 80 columns (code and output lines longer than that are
+    continued on the next line behind a '>')."""
+    md = MarkdownIt("commonmark", {"html": False}).enable("table")
+    with open(OUT_MD, encoding="utf-8") as f:
+        lines = _render(md.parse(f.read()), TXT_WIDTH)
+    text = re.sub(r"\n{4,}", "\n\n\n", "\n".join(l.rstrip() for l in lines)).strip() + "\n"
     with open(OUT_TXT, "w", encoding="utf-8") as f:
         f.write(text)
 
@@ -773,8 +932,8 @@ def build_book(n):
     build_pdf(docs)
     with open(OUT_HTML, "w", encoding="utf-8") as f:
         f.write(build_html(docs, {}, screen=True))
-    build_txt()
     build_md(docs)
+    build_txt()
     info = subprocess.run(["pdfinfo", OUT_PDF], capture_output=True, text=True).stdout
     m = re.search(r"Pages:\s+(\d+)", info)
     for path, what in ((OUT_PDF, f"{m.group(1) if m else '?'} pages"), (OUT_HTML, "for reading and copying on screen"),

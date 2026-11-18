@@ -161,6 +161,12 @@ vendor("intel-sdm", "Intel 64 and IA-32 Architectures Software Developer's Manua
        "Landing page: https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html. The combined file is under 50 MB, so the per-volume files are not needed.")
 vendor("intel-opt", "Intel 64 and IA-32 Architectures Optimization Reference Manual, Volume 1 (248966)",
        "intel-optimization-v1.pdf", "https://cdrdv2.intel.com/v1/dl/getContent/814198", "Intel copyright")
+vendor("amd64-apm-all", "AMD64 Architecture Programmer's Manual, Volumes 1-5 combined (publication 40332)",
+       "amd64-apm-volumes-1-5.pdf", "https://www.amd.com/en/support/tech-docs", "AMD copyright", "",
+       "Downloaded by the repository owner from AMD's documentation site; amd.com refuses scripts, so fetch.sh cannot re-download it (place the file by hand).")
+vendor("amd64-apm-v1", "AMD64 Architecture Programmer's Manual, Volume 1: Application Programming (24592)",
+       "amd64-apm-volume-1.pdf", "https://www.amd.com/en/support/tech-docs", "AMD copyright", "",
+       "Downloaded by the repository owner from AMD's documentation site; fetch.sh cannot re-download it.")
 vendor("avr-datasheet", "Microchip ATmega48A/PA/88A/PA/168A/PA/328/P datasheet DS40002061A", "atmega328p-datasheet.pdf",
        "https://ww1.microchip.com/downloads/en/DeviceDoc/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061A.pdf", "Microchip copyright")
 vendor("avr-iset", "Microchip AVR Instruction Set Manual DS40002198", "avr-instruction-set.pdf",
@@ -191,6 +197,26 @@ vendor("jss-xorshift", "Marsaglia, Xorshift RNGs, Journal of Statistical Softwar
 for n, p in [(10, "int-10"), (13, "int-13"), (16, "int-16")]:
     vendor(f"ctyme-{p}", f"Ralf Brown's Interrupt List, page {p} (ctyme.com)", f"ctyme-{p}.html",
            f"https://www.ctyme.com/intr/{p}.htm", "Ralf Brown (third-party hosting)")
+
+# ---------------------------------------------------------------- added: Book 2/3 references (fetched 2026-11-17)
+vendor("acpi-spec", "ACPI Specification, Release 6.6 (May 13, 2025)", "acpi-6.6.pdf",
+       "https://uefi.org/sites/default/files/resources/ACPI_Spec_6.6.pdf", "UEFI Forum copyright", "Book 3 (boot, hardware)",
+       "The link is the one on https://uefi.org/specifications.")
+vendor("dwarf5", "DWARF Debugging Information Format, Version 5", "dwarf5.pdf", "https://dwarfstd.org/doc/DWARF5.pdf",
+       "DWARF Debugging Information Format Committee copyright", "Books 2-3 (debug information)",
+       "Linked from https://dwarfstd.org/dwarf5std.html.")
+vendor("multiboot", "Multiboot specification (GNU GRUB manual, PDF)", "multiboot.pdf",
+       "https://www.gnu.org/software/grub/manual/multiboot/multiboot.pdf", "Free Software Foundation (GNU documentation licence)",
+       "Book 3 (boot)", "The books cite the HTML edition https://www.gnu.org/software/grub/manual/multiboot/multiboot.html; same text.")
+vendor("man-pages", "Linux man-pages 6.20 (source tarball, kernel.org)", "man-pages-6.20.tar.xz",
+       "https://www.kernel.org/pub/linux/docs/man-pages/man-pages-6.20.tar.xz", "Various free licences (see the tarball's COPYING / LICENSES), mixed per page",
+       "Books 1-3 (man7.org links)", "Official release directory https://www.kernel.org/pub/linux/docs/man-pages/ ; the tarball ships its own licence texts.")
+vendor("zig-langref", "Zig 0.17.1 language reference (HTML, as served)", "zig-0.17.1-langref.html",
+       "https://ziglang.org/documentation/0.17.1/", "Zig Software Foundation (the Zig project is MIT-licensed)", "Book 3 (Zig chapters)",
+       "Self-contained single page; stored verbatim.")
+vendor("zig-std-sources", "Zig 0.17.1 standard library sources used by the std documentation (sources.tar)", "zig-0.17.1-std-sources.tar",
+       "https://ziglang.org/documentation/0.17.1/std/sources.tar", "Zig Software Foundation (the Zig project is MIT-licensed)", "Book 3 (Zig chapters)",
+       "The archive the official std docs page loads to render its pages.")
 
 # ---------------------------------------------------------------- legal texts (Book 2 Chapter 31)
 # Fetched 2026-11-17. Texts are stored verbatim as served (HTML/XML). The chapter says: not legal advice.
@@ -240,7 +266,7 @@ NOT_CACHED = [
     ("man pages (man7.org, 45 links)", "Shipped with Ubuntu: `man 2 write` etc. The text cites man7.org for a stable URL."),
     ("sourceware.org / gcc.gnu.org HTML pages", "Covered by the cached GNU PDFs above (same text)."),
     ("Arm Architecture Reference Manual (developer.arm.com ddi0487)", "Arm's terms do not allow redistribution; the page is a moving 'latest' HTML target, so there is nothing stable to hash."),
-    ("AMD64 Architecture Programmer's Manual (amd.com)", "The vendor's PDF links did not resolve from a script (the site answered 404/HTTP2 errors for the document numbers we tried), so it is not stored; nothing was guessed."),
+    ("AMD64 Architecture Programmer's Manual (amd.com)", "amd.com serves the PDFs (https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/24592.pdf, 24593, 24594, 26568, 26569) as HTTP 404 to scripts (bot protection); not fetched, and no mirrors are used."),
     ("wiki.osdev.org (3 pages)", "The site is behind a bot challenge (HTTP 403 to curl); not fetched, nothing stored."),
     ("docs.python.org, doc.rust-lang.org/std, ziglang.org/documentation, qemu.org, nasm.us HTML, lldb/llvm HTML, strace.io", "Version-moving web docs (Python PSF licence, Zig MIT, QEMU GPL): cited online; the matching sources are only cached above where listed."),
     ("learn.microsoft.com pages", "Their Markdown sources are cached above (CC-BY-4.0); the rendered pages stay online."),

@@ -8,6 +8,7 @@ $(CURL):
 	$(MAKE) -s -C ../../case-study
 
 out/project/provenance.jsonl: $(CURL) story.sh cr_init.py airlock.py review.py implcheck.py observe.py demo/impl-clean/range_impl.py demo/drafts/range-spec-v0.md
+	@mkdir -p out
 	./story.sh > out/story.txt
 
 out/challenge/provenance.jsonl: out/project/provenance.jsonl mkchallenge.py

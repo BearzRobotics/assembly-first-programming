@@ -58,6 +58,8 @@ rust-license-mit	commit	rust/LICENSE-MIT.txt	0621878e61f0d0fda054bcbe02df75192c2
 splitmix64	commit	misc/splitmix64.c	920282fcf60da413d5d823b4049b4962db16816de59d5cc63507d816f2938742	2128	https://prng.di.unimi.it/splitmix64.c	ok
 intel-sdm	owner	vendor/intel-sdm.pdf	a4a62e6a7ba11a76c7753a195b825087306812aac39b930973f9168ee599f321	26664929	https://cdrdv2.intel.com/v1/dl/getContent/671200	ok
 intel-opt	owner	vendor/intel-optimization-v1.pdf	387e05369b6e2baf21efa6ff6964be64a65f23eb028341b51c2fc96e9f2b9127	14823623	https://cdrdv2.intel.com/v1/dl/getContent/814198	ok
+amd64-apm-all	owner	vendor/amd64-apm-volumes-1-5.pdf	522f77237f1113f126107d12184cace3f58b7fe8fe24cfa0a30383eec3c15400	15167946	https://www.amd.com/en/support/tech-docs	ok
+amd64-apm-v1	owner	vendor/amd64-apm-volume-1.pdf	aed9236b718ae86cdb49f7d628f4ebb1a4bdce1a012df6cf6aad6735776c8a38	4774887	https://www.amd.com/en/support/tech-docs	ok
 avr-datasheet	owner	vendor/atmega328p-datasheet.pdf	bf1c2e470f8ec7d4db340984f57556342557fed3eb9c457dd174b08db5993af6	34343538	https://ww1.microchip.com/downloads/en/DeviceDoc/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061A.pdf	ok
 avr-iset	owner	vendor/avr-instruction-set.pdf	3b5e1d0ed09f80001e2ebbefdcc8aa97a4e4aa7ecc9df0c66fa0478360a9e05a	1232586	https://ww1.microchip.com/downloads/en/DeviceDoc/AVR-InstructionSet-Manual-DS40002198.pdf	ok
 uefi-spec	owner	vendor/uefi-2.11.pdf	a64b8e442004b91becc3de9afaf8ca61b259a9a3b436accb6b3711ab5400cee9	16698759	https://uefi.org/sites/default/files/resources/UEFI_Spec_Final_2.11.pdf	ok
@@ -72,6 +74,12 @@ jss-xorshift	owner	vendor/xorshift-marsaglia.pdf	f049f61cebbc9f9ce81e17526a7be75
 ctyme-int-10	owner	vendor/ctyme-int-10.html	4b39ac4eb12c00492e0391b7bc8778a800f4e9d2e853baecc37f72d5fb981002	69889	https://www.ctyme.com/intr/int-10.htm	ok
 ctyme-int-13	owner	vendor/ctyme-int-13.html	1b70784f7cd34a1e48af214cfd6ab8e6be46bd30104ee2585c430489aefd7b9f	29084	https://www.ctyme.com/intr/int-13.htm	ok
 ctyme-int-16	owner	vendor/ctyme-int-16.html	c3cdccb2d1822a9c3a403fca4d4300ab6f5f03230e3f0738a1f35fb2772b8a69	47355	https://www.ctyme.com/intr/int-16.htm	ok
+acpi-spec	owner	vendor/acpi-6.6.pdf	8c7542dd4de974ae47bba71bb0336637fe1e3838daad7692370ab4cf218efd35	6955208	https://uefi.org/sites/default/files/resources/ACPI_Spec_6.6.pdf	ok
+dwarf5	owner	vendor/dwarf5.pdf	cc9a9b49163aa7c65923b45ade0df6f5dff5ee50ecf8e5938c03ffbfa06a25e4	3662602	https://dwarfstd.org/doc/DWARF5.pdf	ok
+multiboot	owner	vendor/multiboot.pdf	144be3792e5c97acfdd09c6f186e54fa7e9f024e8a1f50c16f0a31e7aae4be3d	221362	https://www.gnu.org/software/grub/manual/multiboot/multiboot.pdf	ok
+man-pages	owner	vendor/man-pages-6.20.tar.xz	180f0d16a2142dd9671760ac0afeadcc25e861f695eb420293e1206a87ca083f	1914692	https://www.kernel.org/pub/linux/docs/man-pages/man-pages-6.20.tar.xz	ok
+zig-langref	owner	vendor/zig-0.17.1-langref.html	253e0d40c3bdecdec02b19f3e19fffcd0270b1197bf86662efff2a1536a01337	984982	https://ziglang.org/documentation/0.17.1/	ok
+zig-std-sources	owner	vendor/zig-0.17.1-std-sources.tar	14dd4ebe11350a8a34112fc9ed2f9948f7d0005454eba5cea582cbc07761cb73	17620480	https://ziglang.org/documentation/0.17.1/std/sources.tar	ok
 us-17usc1201	commit	legal/us-17usc1201.htm	2eab2c5e50d37486062b5a1a1e6b64ab99db3808e1f14ef8af506f97ad213774	39945	https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap12-sec1201.htm	ok
 us-17usc117	commit	legal/us-17usc117.htm	620bd455f9ce0ed0e30f49e31cc3b49cb40bd0041fe2229e767acef8165b9aa8	7921	https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec117.htm	ok
 us-18usc1030	commit	legal/us-18usc1030.htm	4ae5e8f28403b826a6c540d4f204e8f8581cc434769b5fe23021a108760004a7	53244	https://www.govinfo.gov/content/pkg/USCODE-2023-title18/html/USCODE-2023-title18-partI-chap47-sec1030.htm	ok

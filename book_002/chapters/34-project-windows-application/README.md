@@ -57,7 +57,6 @@ report_text.dll
 stockroom-audit.ini
 stockroom.exe
 stockroom.ini
-stockroom.ini.bak
 ```
 
 `out/lab` is your scratch directory: copy it (`cp -r out/lab out/mylab`) whenever you want to change its files. The tools are the ones you already know, plus three small helpers that this chapter copies from Chapters 20 and 21 so that it stands alone:

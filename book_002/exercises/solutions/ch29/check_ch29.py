@@ -87,6 +87,7 @@ check(big["status"] == 33, "ex3: (d) a 25-digit start gives status 33 (UNSPECIFI
 check(speccheck.observe_http(curl, ["-r", "5abc"], rec)["range_headers"] == ["Range: bytes=5-"], "ex3: (e) -r 5abc sends bytes=5-")
 
 # ex4 / ZPK
+os.makedirs("out", exist_ok=True)
 subprocess.run(["gcc", "-O1", "-w", "-o", "out/zclean", "../27-clean-room-principles/candidates/clean/zpkw_clean.c"], check=True)
 extra = [("Z9", "Z8", ["%OUT", "sub/dir/a.txt"], {"sub/dir/a.txt": b"hi\n"}, {}),
          ("Z10", "Z5", ["-2", "%OUT", "e1", "e2"], {"e1": b"", "e2": b""}, {}),

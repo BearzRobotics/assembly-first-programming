@@ -3,14 +3,14 @@
 Sites known to return 403 to scripts are reported as 'blocked', not as failures.
 Run from the repository root: make check-links
 """
-import glob, re, subprocess
+import glob, re, subprocess, time
 
-BLOCKED = ("intel.com", "gitlab.com", "gnu.org")
+BLOCKED = ("intel.com", "gitlab.com", "gnu.org", "wiki.osdev.org", "developer.arm.com")
 files = glob.glob("chapters/*/README.md") + glob.glob("reference/*.md") + glob.glob("appendices/*.md")
 urls = {}
 for f in files:
     text = open(f, encoding="utf-8").read()
-    for u in re.findall(r"\]\((https?://[^)\s]+)\)", text):
+    for u in re.findall(r"\]\((https?://(?:[^()\s]|\([^()\s]*\))+)\)", text):
         urls.setdefault(u, f)
 
 cache, failed = {}, 0
@@ -20,9 +20,13 @@ for u in sorted(urls):
         # Big files (the Intel PDF): ask for the first bytes only; 206 means "partial content", i.e. it exists.
         big = base.endswith(".pdf") or "getContent" in base
         extra = ["-r", "0-1023"] if big else []
-        r = subprocess.run(["curl", "-s", "-L", "-m", "30", "-A", "Mozilla/5.0", *extra, "-w", "\n%{http_code}", base],
-                           capture_output=True)
-        body = r.stdout.decode("utf-8", "replace")
+        for attempt in range(3):  # GitHub throttles with 503: retry after a pause
+            r = subprocess.run(["curl", "-s", "-L", "-m", "30", "-A", "Mozilla/5.0", *extra, "-w", "\n%{http_code}", base],
+                               capture_output=True)
+            body = r.stdout.decode("utf-8", "replace")
+            if body.rsplit("\n", 1)[-1] != "503":
+                break
+            time.sleep(5)
         cache[base] = (body.rsplit("\n", 1)[-1], body)
     code, body = cache[base]
     if code == "206":

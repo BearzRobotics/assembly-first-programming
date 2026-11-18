@@ -86,6 +86,12 @@ Every chapter points to authoritative sources the **first time** it uses somethi
 - [GCC manual](https://gcc.gnu.org/onlinedocs/gcc/) (for example `-fwrapv` in Code Generation Options)
 - The checks themselves: [`reference/language-checks/`](language-checks/README.md)
 
+## A large third-party collection of papers and manuals
+
+[tpn/pdfs](https://github.com/tpn/pdfs) (searchable at <https://tpn.github.io/pdfs>) is a community-kept collection of technical PDFs: processor manuals (several older revisions of Intel's and AMD's), papers on compilers, memory models, hashing, allocators and operating systems, conference slides. It is a convenience, not an authority: the files are copies of other people's documents, the revisions are often years old, and nothing there is checked against the publisher. For a fact you will cite, take the vendor's own document (see the list above and `reference/manuals/MANIFEST.md`); use the collection to find a paper by title when the original link has died.
+
+Three more collections of programming books, all of the same kind (copies of books gathered by their maintainers, not checked against the publishers, so check a book's licence and edition before relying on a copy): [VadymMakohon/eBook](https://github.com/VadymMakohon/eBook) (a curated selection of programming eBooks by language), [dan-savage/Coding-Books](https://github.com/dan-savage/Coding-Books) (general coding reference books) and [avinash201199/Free-programming-books](https://github.com/avinash201199/Free-programming-books) (free programming books as PDFs). They are useful for the general-programming books these three books do not try to replace (algorithms, language tutorials); for the architecture and operating-system documents the books cite, use the vendor copies.
+
 ## Habits for reading a reference
 
 1. Start from the **question** ("what does `div` put in `edx`?"), not from page one.
