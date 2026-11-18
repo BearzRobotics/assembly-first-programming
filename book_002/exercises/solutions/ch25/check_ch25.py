@@ -106,8 +106,8 @@ check(f["key"] == 90, "challenge: the data section is XORed with 90 (thirty time
 # ---- the documentation exercise
 hdr = rd("/usr/lib/avr/include/avr/iom328p.h").decode()
 check(re.search(r"#define UDR0 _SFR_MEM8\(0xC6\)", hdr) is not None and "sts\t0x00C6" in run(["avr-objdump", "-D", "-b", "binary", "-m", "avr:5", O("avr_fw.bin")]).stdout, "doc 1: UDR0 is 0xC6 in the header and in the firmware's stores")
-sys.path.insert(0, os.path.join(CH, "..", "..", "..", "chapters", "30-riscv"))
-dt = subprocess.run([sys.executable, "-I", os.path.join(CH, "..", "..", "..", "chapters", "30-riscv", "dtb.py")], capture_output=True, text=True).stdout
+sys.path.insert(0, os.path.join(CH, "..", "..", "..", "book_001", "chapters", "30-riscv"))
+dt = subprocess.run([sys.executable, "-I", os.path.join(CH, "..", "..", "..", "book_001", "chapters", "30-riscv", "dtb.py")], capture_output=True, text=True).stdout
 check(re.search(r"serial@10000000|uart@10000000", dt) is not None, "doc 3: the virt machine's serial port is at 0x10000000 (device tree)")
 check(re.search(r"lui\s+a0, 0x10000\n", run([os.path.join(CH, "rawdis.sh"), "riscv64", O("rv_boot.bin"), "0x80000000", "+m"]).stdout) is not None, "doc 3: the boot loader builds the address 0x10000000 with lui a0, 0x10000")
 

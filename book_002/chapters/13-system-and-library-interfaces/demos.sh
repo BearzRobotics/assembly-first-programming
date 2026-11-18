@@ -96,7 +96,7 @@ pcap_http() {
 # ---- 13.8 processes and signals
 spawn() {
   strace -f -e trace=clone,clone3,execve,wait4,kill -o out/demo/spawn.trace ./out/spawner >/dev/null
-  ./norm.py --tidy < out/demo/spawn.trace | grep -v 'execve("./out/spawner'
+  ./norm.py --tidy < out/demo/spawn.trace | grep -v 'execve("./out/spawner' | sed -E 's/\) {2,}= /) = /'
 }
 # ---- 13.9 memory
 memory_strace() {

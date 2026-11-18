@@ -480,7 +480,7 @@ $ ./demos.sh spawn
 P1 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=PTR) = P2
 P1 wait4(P2, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = P2
 P1 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=P2, si_uid=UID, si_status=0, si_utime=0, si_stime=0} ---
-P1 kill(P1, SIGUSR1)            = 0
+P1 kill(P1, SIGUSR1) = 0
 P1 --- SIGUSR1 {si_signo=SIGUSR1, si_code=SI_USER, si_pid=P1, si_uid=UID} ---
 P1 +++ exited with 0 +++
 P2 execve("/bin/echo", ["echo", "child says hi"], PTR /* N vars */) = 0
@@ -825,7 +825,7 @@ pcap_http() {
 # ---- 13.8 processes and signals
 spawn() {
   strace -f -e trace=clone,clone3,execve,wait4,kill -o out/demo/spawn.trace ./out/spawner >/dev/null
-  ./norm.py --tidy < out/demo/spawn.trace | grep -v 'execve("./out/spawner'
+  ./norm.py --tidy < out/demo/spawn.trace | grep -v 'execve("./out/spawner' | sed -E 's/\) {2,}= /) = /'
 }
 # ---- 13.9 memory
 memory_strace() {
