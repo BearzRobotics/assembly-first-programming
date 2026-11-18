@@ -32,7 +32,11 @@ if shutil.which("lldb"):
         shutil.copy("crash", d)
         r = subprocess.run(["sh", "-c", "ulimit -c unlimited; ./crash"], cwd=d, capture_output=True)
         cores = glob.glob(os.path.join(d, "core*"))
-        check(r.returncode == 139 and len(cores) == 1, "crash: SIGSEGV (exit status 139) leaves a core file", f"{r.returncode} {cores} (core_pattern: {open('/proc/sys/kernel/core_pattern').read().strip()})")
+        if not cores and open('/proc/sys/kernel/core_pattern').read().startswith("|"):
+            print("skip  core file: core_pattern pipes crashes to a handler (apport on Ubuntu), so no core file is written here (check with: sudo sysctl kernel.core_pattern=core)")
+            cores = None
+        else:
+            check(r.returncode == 139 and len(cores) == 1, "crash: SIGSEGV (exit status 139) leaves a core file", f"{r.returncode} {cores} (core_pattern: {open('/proc/sys/kernel/core_pattern').read().strip()})")
         if cores:
             out = lldb(["bt", "register read rdi", "disassemble -s $pc -c 1", "x/dw &table"], "-c", cores[0], os.path.join(d, "crash"))
             check("SIGSEGV: address not mapped to object (fault address=0x7ffff000000c)" in out and "rdi = 0x0000000000000003" in out
