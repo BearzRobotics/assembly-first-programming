@@ -1,6 +1,6 @@
 # Book 2 decisions
 
-Decisions that belong to Book 2 (*Reverse Engineering*). The decisions of Book 1 and of the series are in `../decisions.md`.
+Decisions that belong to Book 2 (*Reverse Engineering*). The decisions of Book 1 and of the series are in `../book_001/decisions.md`.
 
 | Where | Topic | Decision |
 |---|---|---|

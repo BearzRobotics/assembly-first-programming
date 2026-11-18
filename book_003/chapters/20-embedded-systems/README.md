@@ -2,7 +2,7 @@
 
 <!-- diagrams: 7 -->
 
-**Prerequisites:** [Book 1, Chapter 29 (Arduino)](../../../chapters/29-arduino/README.md) and [Chapter 30 (RISC-V)](../../../chapters/30-riscv/README.md) (the same two machines in assembly: this chapter does not repeat their instruction-level material), this book's Chapter 19 (registers, `volatile`, the idea of a device) and Chapter 3 (Zig). Chapter 18 (interrupts) comes next in spirit; this chapter polls.
+**Prerequisites:** [Book 1, Chapter 29 (Arduino)](../../../book_001/chapters/29-arduino/README.md) and [Chapter 30 (RISC-V)](../../../book_001/chapters/30-riscv/README.md) (the same two machines in assembly: this chapter does not repeat their instruction-level material), this book's Chapter 19 (registers, `volatile`, the idea of a device) and Chapter 3 (Zig). Chapter 18 (interrupts) comes next in spirit; this chapter polls.
 
 **By the end of this chapter you can:**
 - Say what makes a system *embedded* (the program is the whole system, memory is counted in kilobytes, and the hardware is whatever the board has) and what that changes about how you write and test code.
@@ -14,7 +14,7 @@
 
 An **embedded system** is a computer you do not think of as one: the controller in a thermostat, a charger, a printer, a car. Three things distinguish its software. It runs **without an operating system** (or with a very small one), so the program *is* the system. It has **very little memory**: the Arduino Uno's chip has 2,048 bytes of RAM, millions of times less than a laptop, and every byte is accounted for. And it is written for **specific hardware**: the program names the address of the serial port because there is no driver between it and the wire. [Chapter 19](../19-communicating-with-hardware/README.md) gave the vocabulary (registers, `volatile`, DMA); this chapter puts it in a setting where nothing else exists.
 
-> **How this chapter was checked.** The RISC-V firmware runs under **QEMU 10.2.1** (`qemu-system-riscv64`, machine `virt`, no firmware: `-bios none`). The AVR firmware runs under **simavr** through the small runner of [Book 1, Chapter 29](../../../chapters/29-arduino/README.md), which reports every event in *simulated* time: the timings below are exact, repeatable, and do not depend on the speed of this machine. The 32-bit RISC-V and Cortex-M3 builds were **built but not run**: this machine has neither `qemu-system-riscv32` nor `qemu-system-arm`; what the tests check about them is what the files say about themselves. The debugger is LLDB. Zig is 0.17.1. Every output shown was produced by the command above it and `make test` runs it again.
+> **How this chapter was checked.** The RISC-V firmware runs under **QEMU 10.2.1** (`qemu-system-riscv64`, machine `virt`, no firmware: `-bios none`). The AVR firmware runs under **simavr** through the small runner of [Book 1, Chapter 29](../../../book_001/chapters/29-arduino/README.md), which reports every event in *simulated* time: the timings below are exact, repeatable, and do not depend on the speed of this machine. The 32-bit RISC-V and Cortex-M3 builds were **built but not run**: this machine has neither `qemu-system-riscv32` nor `qemu-system-arm`; what the tests check about them is what the files say about themselves. The debugger is LLDB. Zig is 0.17.1. Every output shown was produced by the command above it and `make test` runs it again.
 
 ## 20.1 What is in the box
 

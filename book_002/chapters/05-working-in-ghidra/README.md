@@ -2,7 +2,7 @@
 
 <!-- diagrams: 5 -->
 
-**Prerequisites:** Book 2, Chapters 3 and 4 (identifying an executable, reading disassembly), and [Book 1, Chapter 22](../../../chapters/22-debugging/README.md) (observe, hypothesize, test). You need Ghidra 12.2 and a JDK 25 (Chapter 2 and [Appendix B](../../appendices/B-ghidra-installation-and-workflow.md) of this book explain installing them).
+**Prerequisites:** Book 2, Chapters 3 and 4 (identifying an executable, reading disassembly), and [Book 1, Chapter 22](../../../book_001/chapters/22-debugging/README.md) (observe, hypothesize, test). You need Ghidra 12.2 and a JDK 25 (Chapter 2 and [Appendix B](../../appendices/B-ghidra-installation-and-workflow.md) of this book explain installing them).
 
 **By the end of this chapter you can:**
 - Create a Ghidra project, import a program, and say what the importer and the automatic analysis decided.

@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Chapter 1](../01-what-is-reverse-engineering/README.md) (the investigation loop, a first `strace` and `ltrace`), [Chapter 3](../03-identifying-an-executable/README.md) (imports and `DT_NEEDED`), [Chapter 4](../04-reading-disassembly/README.md) (the PLT and GOT), [Chapter 5](../05-working-in-ghidra/README.md) (Ghidra scripts), and from Book 1: [Chapter 2](../../../chapters/02-first-executable/README.md) (system calls), [Chapter 21](../../../chapters/21-files/README.md) (files), [Chapter 22](../../../chapters/22-debugging/README.md) (`strace` as a first look) and [Chapter 25](../../../chapters/25-c-ffi/README.md) (calling C library functions, `ltrace`).
+**Prerequisites:** [Chapter 1](../01-what-is-reverse-engineering/README.md) (the investigation loop, a first `strace` and `ltrace`), [Chapter 3](../03-identifying-an-executable/README.md) (imports and `DT_NEEDED`), [Chapter 4](../04-reading-disassembly/README.md) (the PLT and GOT), [Chapter 5](../05-working-in-ghidra/README.md) (Ghidra scripts), and from Book 1: [Chapter 2](../../../book_001/chapters/02-first-executable/README.md) (system calls), [Chapter 21](../../../book_001/chapters/21-files/README.md) (files), [Chapter 22](../../../book_001/chapters/22-debugging/README.md) (`strace` as a first look) and [Chapter 25](../../../book_001/chapters/25-c-ffi/README.md) (calling C library functions, `ltrace`).
 
 **By the end of this chapter you can:**
 - Say where a program meets the operating system and the C library, and which tool sees which boundary.
@@ -493,7 +493,7 @@ A program that handles signals has installed handlers with `rt_sigaction` (a `si
 
 ## 13.9 Memory
 
-Memory comes from the kernel in two ways, as Book 1 ([Chapter 14](../../../chapters/14-dynamic-memory/README.md)) showed: `brk` moves the end of the data segment (the **heap**), and `mmap` asks for a new region. `malloc` in the C library chooses between them: **small requests come from the heap; large ones get their own mapping**. `memuser` allocates 100 bytes, then 1 MiB, then maps 8 KiB itself, then frees. `strace` shows what the kernel is asked for (from the heap's creation on; the earlier lines are the loader's):
+Memory comes from the kernel in two ways, as Book 1 ([Chapter 14](../../../book_001/chapters/14-dynamic-memory/README.md)) showed: `brk` moves the end of the data segment (the **heap**), and `mmap` asks for a new region. `malloc` in the C library chooses between them: **small requests come from the heap; large ones get their own mapping**. `memuser` allocates 100 bytes, then 1 MiB, then maps 8 KiB itself, then frees. `strace` shows what the kernel is asked for (from the heap's creation on; the earlier lines are the loader's):
 
 <!-- run: ./demos.sh memory_strace -->
 ```text

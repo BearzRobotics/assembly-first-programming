@@ -2,7 +2,7 @@
 
 <!-- diagrams: 3 -->
 
-**Prerequisites:** [Book 1, Chapter 22](../../../chapters/22-debugging/README.md) (reading a program's system calls and signals), [Chapter 5](../05-processes-and-threads/README.md) of this book (`fork`, `execve`, `wait4`, pipes, signals), [Chapter 21](../21-command-line-utilities/README.md) (the utilities a shell starts, SIGPIPE, exit statuses). Everything is Zig 0.17.1 on Linux x86-64; the reference shell for every comparison is dash 0.5.12, the `/bin/sh` of this Ubuntu.
+**Prerequisites:** [Book 1, Chapter 22](../../../book_001/chapters/22-debugging/README.md) (reading a program's system calls and signals), [Chapter 5](../05-processes-and-threads/README.md) of this book (`fork`, `execve`, `wait4`, pipes, signals), [Chapter 21](../21-command-line-utilities/README.md) (the utilities a shell starts, SIGPIPE, exit statuses). Everything is Zig 0.17.1 on Linux x86-64; the reference shell for every comparison is dash 0.5.12, the `/bin/sh` of this Ubuntu.
 
 **By the end of this chapter you can:**
 - Say what a shell does in four stages (lex, parse, expand, execute) and show each stage in running code.

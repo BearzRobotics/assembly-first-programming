@@ -2,7 +2,7 @@
 
 <!-- diagrams: 5 -->
 
-**Prerequisites:** Book 2, [Chapter 27](../27-clean-room-principles/README.md) (the principles, `provlog.py`, `boundary.py`: this chapter uses them), [Chapter 8](../08-dynamic-analysis-with-gdb/README.md) (observing a running program), [Chapter 13](../13-system-and-library-interfaces/README.md) (what a program does at its edges). From Book 1: [Chapter 22 (Debugging)](../../../chapters/22-debugging/README.md) for keeping a log while you work.
+**Prerequisites:** Book 2, [Chapter 27](../27-clean-room-principles/README.md) (the principles, `provlog.py`, `boundary.py`: this chapter uses them), [Chapter 8](../08-dynamic-analysis-with-gdb/README.md) (observing a running program), [Chapter 13](../13-system-and-library-interfaces/README.md) (what a program does at its edges). From Book 1: [Chapter 22 (Debugging)](../../../book_001/chapters/22-debugging/README.md) for keeping a log while you work.
 
 **By the end of this chapter you can:**
 - Turn the principles of Chapter 27 into a **directory layout and a procedure** that a team (or one careful person) can follow.

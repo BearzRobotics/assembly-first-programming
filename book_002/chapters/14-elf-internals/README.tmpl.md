@@ -2,7 +2,7 @@
 
 <!-- Generated: edit README.tmpl.md and run `python3 fill_blocks.py`. -->
 
-**Prerequisites:** [Book 2, Chapter 3](../03-identifying-an-executable/README.md) (identifying a file, `readelf -h`), [Chapter 4](../04-reading-disassembly/README.md) (the PLT and GOT as seen in a disassembly), [Chapter 7](../07-static-analysis/README.md) (`nm`, imports, Ghidra's importer) and, from Book 1, [Chapter 24 (Linking)](../../../chapters/24-linking/README.md), which built an ELF file by hand with `ld`. You need `readelf`, `objdump`, `nm`, `file`, `xxd`, `gdb` and Python 3. [Appendix A](../../../appendices/A-linux-wsl-setup.md) installs them.
+**Prerequisites:** [Book 2, Chapter 3](../03-identifying-an-executable/README.md) (identifying a file, `readelf -h`), [Chapter 4](../04-reading-disassembly/README.md) (the PLT and GOT as seen in a disassembly), [Chapter 7](../07-static-analysis/README.md) (`nm`, imports, Ghidra's importer) and, from Book 1, [Chapter 24 (Linking)](../../../book_001/chapters/24-linking/README.md), which built an ELF file by hand with `ld`. You need `readelf`, `objdump`, `nm`, `file`, `xxd`, `gdb` and Python 3. [Appendix A](../../../book_001/appendices/A-linux-wsl-setup.md) installs them.
 
 **By the end of this chapter you can:**
 - Say what an ELF file is for each of its two readers: the **linker** (sections) and the **loader** (segments), and which one needs which table.

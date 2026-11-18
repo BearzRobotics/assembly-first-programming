@@ -7,7 +7,7 @@ and cannot restart, in a program with no standard output (a boot loader, an inte
 thousand runs. This chapter collects the tools for those cases and, as in Book 1's Chapter 22 and Book 2's Chapter 8, runs every one of them
 against a program that fails on purpose. It is the last chapter of the Book 3 tools part; the capstone projects will lean on it.
 
-**Prerequisites.** [Book 1, Chapter 22](../../../chapters/22-debugging/README.md) (a debugger session, printing, tests) and
+**Prerequisites.** [Book 1, Chapter 22](../../../book_001/chapters/22-debugging/README.md) (a debugger session, printing, tests) and
 [Book 2, Chapter 8](../../../book_002/chapters/08-dynamic-analysis-with-gdb/README.md) (gdb scripting, watchpoints, `gcore`). In this book:
 Chapter 3 (Zig's build modes), Chapter 5 (threads and the futex), Chapter 7 (allocators), and Chapters 16 to 18 (the kernel of section 29.10).
 

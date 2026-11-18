@@ -9,8 +9,8 @@ failure is reported, what the compiler can do for you at compile time, how Zig m
 programs for several systems.
 
 **Prerequisites.** [Chapter 1](../01-what-is-systems-programming/README.md) and [Chapter 2](../02-understanding-the-operating-system-interface/README.md)
-of this book; basic programming experience. From Book 1: [data structures](../../../chapters/15-data-structures/README.md) and
-[dynamic memory](../../../chapters/14-dynamic-memory/README.md), which build in assembly what this chapter gets from the standard library.
+of this book; basic programming experience. From Book 1: [data structures](../../../book_001/chapters/15-data-structures/README.md) and
+[dynamic memory](../../../book_001/chapters/14-dynamic-memory/README.md), which build in assembly what this chapter gets from the standard library.
 
 **By the end of this chapter you can** read and print the layout of a type; choose an allocator and say who frees what;
 write functions whose errors are part of their type; use `comptime` for tables, generic types and layout checks; export a Zig

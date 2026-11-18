@@ -58,7 +58,7 @@ Every chapter points to authoritative sources the **first time** it uses somethi
 
 - Microsoft Learn, official: [Install WSL](https://learn.microsoft.com/en-us/windows/wsl/install), [Basic commands](https://learn.microsoft.com/en-us/windows/wsl/basic-commands), [Set up a development environment](https://learn.microsoft.com/en-us/windows/wsl/setup/environment), [File systems](https://learn.microsoft.com/en-us/windows/wsl/filesystems), [Troubleshooting](https://learn.microsoft.com/en-us/windows/wsl/troubleshooting), [Compare WSL versions](https://learn.microsoft.com/en-us/windows/wsl/compare-versions)
 - Visual Studio Code, official: [Developing in WSL](https://code.visualstudio.com/docs/remote/wsl)
-- Setup walk-through with troubleshooting: [Appendix A](../appendices/A-linux-wsl-setup.md)
+- Setup walk-through with troubleshooting: [Appendix A](../book_001/appendices/A-linux-wsl-setup.md)
 
 ## C toolchains on Windows (Chapter 25, optional)
 

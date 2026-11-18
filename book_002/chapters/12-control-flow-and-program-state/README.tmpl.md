@@ -2,7 +2,7 @@
 
 <!-- diagrams: 7 -->
 
-**Prerequisites:** Book 2, Chapters 4 to 6 and 11 (reading disassembly, Ghidra, compiler output, data structures); from Book 1, [flags and jumps](../../../chapters/05-decisions-and-flags/README.md) (Chapter 5), [loops](../../../chapters/06-loops/README.md) (6), [functions and the stack](../../../chapters/09-functions/README.md) (9) and [debugging](../../../chapters/22-debugging/README.md) (22).
+**Prerequisites:** Book 2, Chapters 4 to 6 and 11 (reading disassembly, Ghidra, compiler output, data structures); from Book 1, [flags and jumps](../../../book_001/chapters/05-decisions-and-flags/README.md) (Chapter 5), [loops](../../../book_001/chapters/06-loops/README.md) (6), [functions and the stack](../../../book_001/chapters/09-functions/README.md) (9) and [debugging](../../../book_001/chapters/22-debugging/README.md) (22).
 
 **By the end of this chapter you can:**
 - Split a function into **basic blocks**, draw its control-flow graph, and read loops, branches, early exits and joins off it.

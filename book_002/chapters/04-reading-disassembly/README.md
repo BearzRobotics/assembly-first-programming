@@ -1,6 +1,6 @@
 # Chapter 4 — Reading Disassembly
 
-**Prerequisites:** [Book 1, Chapter 9](../../../chapters/09-functions/README.md) (functions, the stack, the System V AMD64 calling convention) and [Appendix C](../../../appendices/C-registers-flags-abi.md); [Book 1, Chapter 5](../../../chapters/05-decisions-and-flags/README.md) (flags and jumps); [Book 1 Appendix B §B.9](../../../appendices/B-assembler-quick-reference.md) (Intel and AT&T syntax). Book 2, Chapter 3 (which file is this?).
+**Prerequisites:** [Book 1, Chapter 9](../../../book_001/chapters/09-functions/README.md) (functions, the stack, the System V AMD64 calling convention) and [Appendix C](../../../book_001/appendices/C-registers-flags-abi.md); [Book 1, Chapter 5](../../../book_001/chapters/05-decisions-and-flags/README.md) (flags and jumps); [Book 1 Appendix B §B.9](../../../book_001/appendices/B-assembler-quick-reference.md) (Intel and AT&T syntax). Book 2, Chapter 3 (which file is this?).
 
 **By the end of this chapter you can:**
 - Produce a disassembly with `objdump` or `llvm-objdump`, in either syntax, and say what each column is.
@@ -345,7 +345,7 @@ $ strings -t x out/funcs_o0 | grep -E ' (sum_to|max3)\('
 
 `strings -t x` prints the offsets in hexadecimal. The file offset `2028` is the address `0x402028` (this program is loaded at `0x400000` and `.rodata` follows its code in the file at the same distance), so the first string is `"sum_to(10) = %d\n"`. That is how you connect a number in the code to a string in the data. A common first step in an investigation is to list the strings and look for the code that uses each one: the strings are the program's own words.
 
-Notice too `mov eax,0x0` just before each `call printf`. `printf` takes a variable number of arguments, and the System V ABI says `al` must hold the number of vector registers that carry arguments (zero here): [Book 1, Chapter 25](../../../chapters/25-c-ffi/README.md) found out the hard way what happens if it is wrong.
+Notice too `mov eax,0x0` just before each `call printf`. `printf` takes a variable number of arguments, and the System V ABI says `al` must hold the number of vector registers that carry arguments (zero here): [Book 1, Chapter 25](../../../book_001/chapters/25-c-ffi/README.md) found out the hard way what happens if it is wrong.
 
 **The default build looks a little different.** Compare the start of `sum_to` in the default build:
 

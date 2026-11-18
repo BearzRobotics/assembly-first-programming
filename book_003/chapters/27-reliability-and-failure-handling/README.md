@@ -2,7 +2,7 @@
 
 <!-- diagrams: 8 -->
 
-**Prerequisites:** [Book 1, Chapter 22](../../../chapters/22-debugging/README.md) (debugging, `strace`), this book's Chapter 2 (the system-call interface and `errno`), Chapter 3 (Zig: error sets, `defer`, allocators), Chapter 5 (signals, `fork`), Chapter 10 (files and filesystems), Chapter 14 (pipes) and Chapter 15 (the supervisor: this chapter's watchdog is its small cousin). Zig 0.17.1 on Linux x86-64.
+**Prerequisites:** [Book 1, Chapter 22](../../../book_001/chapters/22-debugging/README.md) (debugging, `strace`), this book's Chapter 2 (the system-call interface and `errno`), Chapter 3 (Zig: error sets, `defer`, allocators), Chapter 5 (signals, `fork`), Chapter 10 (files and filesystems), Chapter 14 (pipes) and Chapter 15 (the supervisor: this chapter's watchdog is its small cousin). Zig 0.17.1 on Linux x86-64.
 
 **By the end of this chapter you can:**
 - Design an error set so that the compiler tells you when a caller forgot a case, and decide for each error whether to retry, wait, give up or fix the program.

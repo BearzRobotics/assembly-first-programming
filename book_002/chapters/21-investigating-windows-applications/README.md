@@ -23,7 +23,7 @@ Every program in this chapter was **cross-built on Linux** with MinGW-w64, and *
 Microsoft Windows [Version 10.0.22631.6199]
 ```
 
-The compiler is **x86_64-w64-mingw32-gcc 13-win32** (the Ubuntu MinGW-w64 packages) with its `windres` resource compiler; the Wine runs use **wine-10.0**. Install them with the packages in [Appendix A](../../../appendices/A-linux-wsl-setup.md) and [Appendix B](../../appendices/B-ghidra-installation-and-workflow.md)'s list (`mingw-w64`, `wine64`). `make` builds everything into `out/`. The Windows chapters of this book are about **reading** programs, and a cross-built program is a fine thing to read: the PE format, the imports and the code are the same whoever built them. A program cross-built on Linux ran unchanged on Windows 11 in every case below.
+The compiler is **x86_64-w64-mingw32-gcc 13-win32** (the Ubuntu MinGW-w64 packages) with its `windres` resource compiler; the Wine runs use **wine-10.0**. Install them with the packages in [Appendix A](../../../book_001/appendices/A-linux-wsl-setup.md) and [Appendix B](../../appendices/B-ghidra-installation-and-workflow.md)'s list (`mingw-w64`, `wine64`). `make` builds everything into `out/`. The Windows chapters of this book are about **reading** programs, and a cross-built program is a fine thing to read: the PE format, the imports and the code are the same whoever built them. A program cross-built on Linux ran unchanged on Windows 11 in every case below.
 
 Because the samples are ours, the source is the answer key. As in the earlier chapters it is withheld from the text until it is useful.
 

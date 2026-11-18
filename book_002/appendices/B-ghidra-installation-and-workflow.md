@@ -2,7 +2,7 @@
 
 This appendix is the reference for the tool that Book 2 uses most. Every statement about what Ghidra *requires*, *contains* or *offers* comes from the documentation **shipped inside the Ghidra 12.2 distribution** (`GettingStarted.md`, `docs/CheatSheet.html`, `support/analyzeHeadlessREADME.html`, `support/launch.sh`) or from the project's GitHub page, and is re-checked by the tests of Chapter 2 against a real installation. Two things in it come from running Ghidra headless on the author's machine: the troubleshooting entries marked *(found here)*, and the walk-through of the book's helper script in [Chapter 2](../chapters/02-building-the-analysis-workbench/README.md). **There was no display session where this book was written**, so everything about the graphical CodeBrowser (§B.4) is taken from the official documentation and is labeled as such; none of it was run.
 
-Official sources: the project page, [github.com/NationalSecurityAgency/ghidra](https://github.com/NationalSecurityAgency/ghidra) (source, issues, and the *Releases* page with the downloads), and [ghidra-sre.org](https://ghidra-sre.org/). The Linux and WSL setup is Book 1's [Appendix A](../../appendices/A-linux-wsl-setup.md), shared by all three books.
+Official sources: the project page, [github.com/NationalSecurityAgency/ghidra](https://github.com/NationalSecurityAgency/ghidra) (source, issues, and the *Releases* page with the downloads), and [ghidra-sre.org](https://ghidra-sre.org/). The Linux and WSL setup is Book 1's [Appendix A](../../book_001/appendices/A-linux-wsl-setup.md), shared by all three books.
 
 ## B.1 What it needs
 

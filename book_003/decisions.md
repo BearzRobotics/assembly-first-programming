@@ -1,6 +1,6 @@
 # Book 3 decisions
 
-Decisions that belong to Book 3 (*Systems Programming*). The decisions of Book 1 and of the series are in `../decisions.md`.
+Decisions that belong to Book 3 (*Systems Programming*). The decisions of Book 1 and of the series are in `../book_001/decisions.md`.
 
 | Where | Topic | Decision |
 |---|---|---|

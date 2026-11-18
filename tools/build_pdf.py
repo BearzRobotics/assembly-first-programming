@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the book as a PDF, one plain-text file, one Markdown file, and one HTML file.
 
-Markdown (chapters/*/README.md, the appendices, the resources page)
+Markdown (book_00N/chapters/*/README.md, the appendices, the resources page)
   -> PDF   (ReportLab, pure Python; no browser. Syntax colors from pygments. The table of contents
             page numbers come from ReportLab's own multi-pass build; the PDF gets bookmarks.)
   -> TXT   (rendered from the one-file Markdown, wrapped at 80 columns; code lines longer than that continue behind a ">")
@@ -35,12 +35,12 @@ OUT_DIR = os.path.join(ROOT, "build")
 
 # The books of the series. Book 1 lives at the top level of the repository; Books 2 and 3 live in their own directories.
 # "shared" lists documents from other books' trees that are appended to the appendices (the Linux/WSL setup applies to all three).
-SHARED_SETUP = "appendices/A-linux-wsl-setup.md"
+SHARED_SETUP = "book_001/appendices/A-linux-wsl-setup.md"
 BOOKS = {
     1: dict(slug="assembly-first-programming", title="Assembly-First Programming",
             subtitle="A beginner's introduction to programming through x86-64 Linux assembly",
-            root=ROOT, outline="outlines/book_001.md", total=31, shared=[],
-            extra=["reference/resources.md"],
+            root=os.path.join(ROOT, "book_001"), outline="outlines/book_001.md", total=31, shared=[],
+            extra=["../reference/resources.md"],
             cover="All examples tested with LLVM {llvm} and GDB {gdb} on Ubuntu 26.04 (x86-64)",
             parts={1: "Part I — First Contact with the Machine", 5: "Part II — Learning to Program",
                    12: "Part III — Building Abstractions", 22: "Part IV — Seeing and Fixing What Happens",

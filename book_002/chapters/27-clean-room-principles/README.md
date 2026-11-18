@@ -2,7 +2,7 @@
 
 <!-- diagrams: 5 -->
 
-**Prerequisites:** Book 2, [Chapter 23](../23-reverse-engineering-binary-file-formats/README.md) (the ZPK format and its writer: this chapter's subject is that program), [Chapter 5](../05-working-in-ghidra/README.md) (Ghidra and its decompiler), [Chapter 7](../07-static-analysis/README.md) (static analysis). From Book 1: [Chapter 22 (Debugging)](../../../chapters/22-debugging/README.md) for the habit of keeping a log, and [Chapter 23 (Documentation)](../../../chapters/23-documentation/README.md) for writing things down so that someone else can use them.
+**Prerequisites:** Book 2, [Chapter 23](../23-reverse-engineering-binary-file-formats/README.md) (the ZPK format and its writer: this chapter's subject is that program), [Chapter 5](../05-working-in-ghidra/README.md) (Ghidra and its decompiler), [Chapter 7](../07-static-analysis/README.md) (static analysis). From Book 1: [Chapter 22 (Debugging)](../../../book_001/chapters/22-debugging/README.md) for the habit of keeping a log, and [Chapter 23 (Documentation)](../../../book_001/chapters/23-documentation/README.md) for writing things down so that someone else can use them.
 
 **By the end of this chapter you can:**
 - Say what a clean-room procedure is, what it is *for*, and what it does **not** do.

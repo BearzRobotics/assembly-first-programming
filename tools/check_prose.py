@@ -51,7 +51,7 @@ for _a in args:                                   # book_002/chapters/05-x  ->  
     if _m:
         _book = _m.group(1)
 args = [re.sub(r"^(?:\./)?book_00\d/", "", a) for a in args]
-ROOT = REPO if _book in (None, "1") else os.path.join(REPO, f"book_00{_book}")
+ROOT = os.path.join(REPO, f"book_00{_book or 1}")
 if not os.path.isdir(ROOT):
     print(f"{os.path.basename(ROOT)} does not exist yet: nothing to check")
     sys.exit(0)

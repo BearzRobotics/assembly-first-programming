@@ -2,7 +2,7 @@
 
 <!-- diagrams: 4 -->
 
-**Prerequisites:** [Book 1](../../../README.md), mainly Chapter 2 (assemble, link, run), Chapter 9 (functions and the stack), Chapter 22 (debugging as an experiment) and Chapter 25 (calling C library functions). You need a Linux shell (Book 1's [Appendix A](../../../appendices/A-linux-wsl-setup.md) sets one up, under WSL or a virtual machine) and `gcc`, `gdb`, `ltrace`, `strace` and the binutils. Ghidra comes in Chapter 2; this chapter uses only the tools you already have.
+**Prerequisites:** [Book 1](../../../README.md), mainly Chapter 2 (assemble, link, run), Chapter 9 (functions and the stack), Chapter 22 (debugging as an experiment) and Chapter 25 (calling C library functions). You need a Linux shell (Book 1's [Appendix A](../../../book_001/appendices/A-linux-wsl-setup.md) sets one up, under WSL or a virtual machine) and `gcc`, `gdb`, `ltrace`, `strace` and the binutils. Ghidra comes in Chapter 2; this chapter uses only the tools you already have.
 
 **By the end of this chapter you can:**
 - Say what reverse engineering is, what it is for, and how it differs from debugging and from vulnerability research.

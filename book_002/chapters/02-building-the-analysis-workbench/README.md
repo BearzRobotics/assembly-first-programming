@@ -2,7 +2,7 @@
 
 <!-- diagrams: 3 -->
 
-**Prerequisites:** [Chapter 1](../01-what-is-reverse-engineering/README.md) (the investigation loop and the log), Book 1's [Appendix A](../../../appendices/A-linux-wsl-setup.md) (a working Linux shell, under WSL or a virtual machine) and [Book 1, Chapter 22](../../../chapters/22-debugging/README.md) (debugger basics).
+**Prerequisites:** [Chapter 1](../01-what-is-reverse-engineering/README.md) (the investigation loop and the log), Book 1's [Appendix A](../../../book_001/appendices/A-linux-wsl-setup.md) (a working Linux shell, under WSL or a virtual machine) and [Book 1, Chapter 22](../../../book_001/chapters/22-debugging/README.md) (debugger basics).
 
 **By the end of this chapter you can:**
 - Install Ghidra, verify the download, and run it headless on a binary.

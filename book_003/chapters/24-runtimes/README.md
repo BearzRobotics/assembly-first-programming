@@ -6,7 +6,7 @@ Every program you have run in this book had something under it that you did not 
 
 By the end you will have a runtime for static Linux programs of about two hundred lines (`rt.zig`), a green-thread scheduler on top of it, and a small language, a stack machine with a garbage collector, running on both Zig's runtime and ours. Along the way you will find out what is actually necessary, and a few things that are only necessary because you did not know about them.
 
-**Prerequisites.** [Chapter 7](../07-memory-allocators/README.md) (the free-list allocator, which becomes our heap), [Chapter 8](../08-executable-loading/README.md) (what the kernel gives a new process), [Chapter 9](../09-dynamic-linking-and-runtime/README.md) (dynamic linking), [Chapter 5](../05-processes-and-threads/README.md) (kernel threads, for contrast) and [Book 1, Chapter 14](../../../chapters/14-dynamic-memory/README.md) (memory management).
+**Prerequisites.** [Chapter 7](../07-memory-allocators/README.md) (the free-list allocator, which becomes our heap), [Chapter 8](../08-executable-loading/README.md) (what the kernel gives a new process), [Chapter 9](../09-dynamic-linking-and-runtime/README.md) (dynamic linking), [Chapter 5](../05-processes-and-threads/README.md) (kernel threads, for contrast) and [Book 1, Chapter 14](../../../book_001/chapters/14-dynamic-memory/README.md) (memory management).
 
 **By the end of this chapter you can**
 

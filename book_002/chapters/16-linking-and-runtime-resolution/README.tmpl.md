@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Chapter 3](../03-identifying-an-executable/README.md) (what kind of file is it: `file`, `readelf -d`, `DT_NEEDED`), [Chapter 4](../04-reading-disassembly/README.md) (the PLT and GOT in a listing, `_start` and `__libc_start_main`), [Chapter 8](../08-dynamic-analysis-with-gdb/README.md) (breakpoints, reading memory), [Chapter 12](../12-control-flow-and-program-state/README.md) (`.init_array` and constructors) and [Chapter 13](../13-system-and-library-interfaces/README.md) (`strace`, `ltrace`, imports). From Book 1: [Chapter 24](../../../chapters/24-linking/README.md) (linking a program from objects) and [Chapter 25](../../../chapters/25-c-ffi/README.md) (calling C library functions).
+**Prerequisites:** [Chapter 3](../03-identifying-an-executable/README.md) (what kind of file is it: `file`, `readelf -d`, `DT_NEEDED`), [Chapter 4](../04-reading-disassembly/README.md) (the PLT and GOT in a listing, `_start` and `__libc_start_main`), [Chapter 8](../08-dynamic-analysis-with-gdb/README.md) (breakpoints, reading memory), [Chapter 12](../12-control-flow-and-program-state/README.md) (`.init_array` and constructors) and [Chapter 13](../13-system-and-library-interfaces/README.md) (`strace`, `ltrace`, imports). From Book 1: [Chapter 24](../../../book_001/chapters/24-linking/README.md) (linking a program from objects) and [Chapter 25](../../../book_001/chapters/25-c-ffi/README.md) (calling C library functions).
 
 **By the end of this chapter you can:**
 - Say what happens between `execve` and the first instruction of `main`, and which tool shows each step.

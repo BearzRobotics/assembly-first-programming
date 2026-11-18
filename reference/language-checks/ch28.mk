@@ -3,7 +3,7 @@
 .RECIPEPREFIX = >
 RUSTC ?= rustc --edition 2024
 PEL := ld -m i386pep --subsystem 10 -e efi_main
-RUN := python3 -I ../../chapters/28-uefi/qemu_uefi.py
+RUN := python3 -I ../../book_001/chapters/28-uefi/qemu_uefi.py
 .PHONY: ch28
 ch28: | out
 > @echo "######## ch28: the same UEFI hello in C, Rust and Zig, run in QEMU with OVMF"

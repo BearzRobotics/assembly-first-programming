@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** Book 1 [Chapter 27](../../../chapters/27-bios/README.md) (a BIOS boot sector, real mode) and [Chapter 28](../../../chapters/28-uefi/README.md) (a UEFI application), Book 2 [Chapter 14](../../../book_002/chapters/14-elf-internals/README.md) and [Chapter 15](../../../book_002/chapters/15-pe-coff-internals/README.md) (the ELF and PE formats that kernels and UEFI programs are stored in). Chapters 3 and 4 of this book (Zig for systems programming, the workshop) set up the Zig 0.17.1 tools used here.
+**Prerequisites:** Book 1 [Chapter 27](../../../book_001/chapters/27-bios/README.md) (a BIOS boot sector, real mode) and [Chapter 28](../../../book_001/chapters/28-uefi/README.md) (a UEFI application), Book 2 [Chapter 14](../../../book_002/chapters/14-elf-internals/README.md) and [Chapter 15](../../../book_002/chapters/15-pe-coff-internals/README.md) (the ELF and PE formats that kernels and UEFI programs are stored in). Chapters 3 and 4 of this book (Zig for systems programming, the workshop) set up the Zig 0.17.1 tools used here.
 
 **By the end of this chapter you can:**
 - Describe what happens from the moment power arrives to the first instruction of a user-space program, and say which software is running at each step.

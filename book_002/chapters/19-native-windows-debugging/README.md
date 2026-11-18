@@ -2,7 +2,7 @@
 
 <!-- diagrams: 5 -->
 
-**Prerequisites:** [Chapter 18](../18-building-a-windows-analysis-environment/README.md) (the bench, PE files, symbols), [Chapter 8](../08-dynamic-analysis-with-gdb/README.md) (GDB), [Chapter 6](../06-recognizing-compiler-output/README.md) (the Microsoft x64 section), [Book 1, Chapter 9](../../../chapters/09-functions/README.md) (calls and the stack).
+**Prerequisites:** [Chapter 18](../18-building-a-windows-analysis-environment/README.md) (the bench, PE files, symbols), [Chapter 8](../08-dynamic-analysis-with-gdb/README.md) (GDB), [Chapter 6](../06-recognizing-compiler-output/README.md) (the Microsoft x64 section), [Book 1, Chapter 9](../../../book_001/chapters/09-functions/README.md) (calls and the stack).
 
 **By the end of this chapter you can:**
 - Start, attach to, break, step and inspect a Windows x64 program with a debugger, and say which of those steps you ran and which you read from the documentation.

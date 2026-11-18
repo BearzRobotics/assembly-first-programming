@@ -38,18 +38,18 @@ Five parts, 27 chapters so far (the outline plans 31, with four more capstones):
 | `book_002/`, `book_003/` | Book 2 (*Reverse Engineering*) and Book 3 (*Systems Programming*): their own `chapters/`, `appendices/`, `exercises/solutions/`. The rest of this table describes Book 1, which lives at the top level |
 | `outlines/` | The outline of each book |
 | `tools/` | The build (`build_pdf.py`), the test runner and the prose checker, shared by all three books |
-| `chapters/` | One directory per chapter: prose, examples, Makefile (the capstones, BIOS, UEFI, Arduino and RISC-V, are chapters 27 to 30; the optional Windows project is the end of chapter 25) |
-| `exercises/` | Chapter exercises |
-| `debugging/` | `broken/` programs and `solutions/` (spoilers) |
-| `projects/ose-character-manager/` | The evolving OSE CLI project |
-| `appendices/` | Setup guide (A) and **cheat sheets**: instructions (B), registers/flags/ABI (C), system calls (D), debuggers and tools (E), ASCII and extended ASCII tables (F) |
+| `book_001/chapters/` | One directory per chapter: prose, examples, Makefile (the capstones, BIOS, UEFI, Arduino and RISC-V, are chapters 27 to 30; the optional Windows project is the end of chapter 25) |
+| `book_001/exercises/` | Chapter exercises |
+| `book_001/debugging/` | `broken/` programs and `solutions/` (spoilers) |
+| `book_001/projects/ose-character-manager/` | The evolving OSE CLI project |
+| `book_001/appendices/` | Setup guide (A) and **cheat sheets**: instructions (B), registers/flags/ABI (C), system calls (D), debuggers and tools (E), ASCII and extended ASCII tables (F) |
 | `reference/` | Links to official documentation |
 
 ## Toolchain
 
 Linux x86-64 (WSL is fine): `llvm-mc` (package `llvm`), `make`, `ld`, `lldb`, `gdb`, `gcc`, `strace`, `git`, `objdump`, `readelf`, `nm`; later also `clang`, `ltrace`, `qemu-system-x86_64`. To build the book as PDF, plain text, Markdown and HTML (`make pdf`): `pdftotext` and `pdfinfo` (`poppler-utils`) and the Python packages `reportlab`, `markdown-it-py` and `pygments` (no browser needed).
 
-Setting up Linux: Windows users use WSL; macOS and everyone else use a virtual machine (VirtualBox, or UTM on Apple Silicon). See [appendices/A-linux-wsl-setup.md](appendices/A-linux-wsl-setup.md) and Chapter 2 §2.1.
+Setting up Linux: Windows users use WSL; macOS and everyone else use a virtual machine (VirtualBox, or UTM on Apple Silicon). See [appendices/A-linux-wsl-setup.md](book_001/appendices/A-linux-wsl-setup.md) and Chapter 2 §2.1.
 
 ## Testing
 
@@ -57,11 +57,11 @@ Everything in the book is tested, including the prose:
 
 ```console
 $ tools/run_tests.sh                    # every chapter's, stage's and solution's `make test`, then the prose and exercise checks
-$ make -C chapters/16-data-oriented-design test    # one chapter: programs, models, fuzz tests, controls, prose
-$ python3 -I tools/check_prose.py chapters/17-hash-tables   # only the prose: do the listings, outputs and numbers match the code?
+$ make -C book_001/chapters/16-data-oriented-design test    # one chapter: programs, models, fuzz tests, controls, prose
+$ python3 -I tools/check_prose.py book_001/chapters/17-hash-tables   # only the prose: do the listings, outputs and numbers match the code?
 $ python3 -I tools/check_prose.py --only-exercises          # does every exercise have a solution in the repository?
 ```
 
 Chapter 22's core-file test needs `core_pattern` to be a plain file name (on Ubuntu, `sudo sysctl kernel.core_pattern=core` or stop `apport`). The book times its experiments inside the programs, so it does not need `perf`. The test suite is slow on a busy machine (the audit's fuzz step has a 30-second limit per input).
 
-Run `make check-tools` to verify. The install commands are in [Appendix A §A.4](appendices/A-linux-wsl-setup.md).
+Run `make check-tools` to verify. The install commands are in [Appendix A §A.4](book_001/appendices/A-linux-wsl-setup.md).

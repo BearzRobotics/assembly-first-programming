@@ -2,7 +2,7 @@
 
 <!-- diagrams: 3 -->
 
-**Prerequisites:** Book 2, Chapters 3 to 6 ([identifying an executable](../03-identifying-an-executable/README.md), [reading disassembly](../04-reading-disassembly/README.md), [Ghidra](../05-working-in-ghidra/README.md), [compiler output](../06-recognizing-compiler-output/README.md)). The tools: `identify.py` from Chapter 3, `findmain.py` from Chapter 4, `ghidra.sh`-style headless Ghidra from Chapter 5. Book 1's [calling convention](../../../appendices/C-registers-flags-abi.md) is used throughout.
+**Prerequisites:** Book 2, Chapters 3 to 6 ([identifying an executable](../03-identifying-an-executable/README.md), [reading disassembly](../04-reading-disassembly/README.md), [Ghidra](../05-working-in-ghidra/README.md), [compiler output](../06-recognizing-compiler-output/README.md)). The tools: `identify.py` from Chapter 3, `findmain.py` from Chapter 4, `ghidra.sh`-style headless Ghidra from Chapter 5. Book 1's [calling convention](../../../book_001/appendices/C-registers-flags-abi.md) is used throughout.
 
 **By the end of this chapter you can:**
 - Take a program you have never run and answer five questions about it from the file alone: *what is it, what does it depend on, what does it say, where does it start, and what does each part do*.
@@ -175,7 +175,7 @@ Imports are **not** a complete list of capabilities:
 
 - A **statically linked** program has no import table. The same question is then asked of its strings and of the system calls it can make (§7.9, and Chapter 13).
 - A program can load a library at run time with `dlopen` and ask for functions by name with `dlsym`: the functions it then uses are not in the table, but `dlopen` and `dlsym` are.
-- A program can make a **system call directly** with the `syscall` instruction, without any import ([Book 1, Chapter 2](../../../chapters/02-first-executable/README.md) does it throughout). The import table does not show those.
+- A program can make a **system call directly** with the `syscall` instruction, without any import ([Book 1, Chapter 2](../../../book_001/chapters/02-first-executable/README.md) does it throughout). The import table does not show those.
 - The *absence* of an import is weaker than its presence: it tells you what the program cannot do the easy way.
 
 ## 7.5 Strings to functions: the case study
@@ -260,7 +260,7 @@ The call graph has a blind spot, and it is the subject of §7.7: it contains onl
 
 Return to `tally`. `main` calls `qsort`, and `qsort` must call a function that compares two elements. Where is that function? Not in the call graph of §7.3, because `main` never calls it: it passes its **address** to `qsort`, which calls it. A function reached only through a pointer has no call instruction aimed at it, so automatic analysis can easily miss it, and so does a call graph. (Ghidra misses `main` itself in the programs of this chapter for the same kind of reason: `_start` passes `main`'s address to `__libc_start_main`, it does not call it.)
 
-But the address had to be loaded into a register to be passed, and **that** is visible. The fourth argument of `qsort` goes in `rcx` ([Appendix C](../../../appendices/C-registers-flags-abi.md)), so the instruction that loads `rcx` just before `call qsort` names the function:
+But the address had to be loaded into a register to be passed, and **that** is visible. The fourth argument of `qsort` goes in `rcx` ([Appendix C](../../../book_001/appendices/C-registers-flags-abi.md)), so the instruction that loads `rcx` just before `call qsort` names the function:
 
 <!-- run: python3 -I callback_arg.py out/tally-stripped qsort rcx -->
 ```console

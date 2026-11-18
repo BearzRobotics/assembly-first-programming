@@ -2,7 +2,7 @@
 
 <!-- diagrams: 5 -->
 
-**Prerequisites:** [Chapter 3, Zig for Systems Programming](../03-zig-for-systems-programming/README.md) (the build system and the C-ABI section), [Chapter 7, Memory Allocators](../07-memory-allocators/README.md), [Chapter 9, Dynamic Linking and Runtime Behavior](../09-dynamic-linking-and-runtime/README.md) (sonames and symbol versions), [Book 1, Chapter 18](../../../chapters/18-trees-and-heaps/README.md) (the binary heap) and [Book 1, Chapter 19](../../../chapters/19-allocators/README.md) (generational handles). Chapters 23 (system libraries, APIs and ABIs) and 30 (documentation and maintenance) of this book are being written alongside; this project teaches what it uses and does not depend on them.
+**Prerequisites:** [Chapter 3, Zig for Systems Programming](../03-zig-for-systems-programming/README.md) (the build system and the C-ABI section), [Chapter 7, Memory Allocators](../07-memory-allocators/README.md), [Chapter 9, Dynamic Linking and Runtime Behavior](../09-dynamic-linking-and-runtime/README.md) (sonames and symbol versions), [Book 1, Chapter 18](../../../book_001/chapters/18-trees-and-heaps/README.md) (the binary heap) and [Book 1, Chapter 19](../../../book_001/chapters/19-allocators/README.md) (generational handles). Chapters 23 (system libraries, APIs and ABIs) and 30 (documentation and maintenance) of this book are being written alongside; this project teaches what it uses and does not depend on them.
 
 **By the end of this project you will have:**
 - A **library** that other people's programs can use: a Zig module, and a C library (static and shared) with a header, built from one source by Zig's build system.

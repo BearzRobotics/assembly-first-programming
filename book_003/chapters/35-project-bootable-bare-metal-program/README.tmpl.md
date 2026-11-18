@@ -2,7 +2,7 @@
 
 <!-- diagrams: 5 -->
 
-**Prerequisites:** [Chapter 16, Understanding the Boot Process](../16-understanding-the-boot-process/README.md), [Chapter 17, Building a Bootloader](../17-building-a-bootloader/README.md), [Chapter 18, Interrupts and Exceptions](../18-interrupts-and-exceptions/README.md) and [Chapter 19, Communicating with Hardware](../19-communicating-with-hardware/README.md). [Book 1, Chapter 27 (BIOS)](../../../chapters/27-bios/README.md) shows the same machine from assembly.
+**Prerequisites:** [Chapter 16, Understanding the Boot Process](../16-understanding-the-boot-process/README.md), [Chapter 17, Building a Bootloader](../17-building-a-bootloader/README.md), [Chapter 18, Interrupts and Exceptions](../18-interrupts-and-exceptions/README.md) and [Chapter 19, Communicating with Hardware](../19-communicating-with-hardware/README.md). [Book 1, Chapter 27 (BIOS)](../../../book_001/chapters/27-bios/README.md) shows the same machine from assembly.
 
 **By the end of this project you will have:**
 - A kernel of your own that QEMU boots through a documented interface (Multiboot 1), and that prints a fixed, checkable transcript on the serial port.

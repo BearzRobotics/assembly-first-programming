@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Book 1, Chapter 24](../../../chapters/24-linking/README.md) (objects, symbols, the linker), [Book 2, Chapter 6](../../../book_002/chapters/06-recognizing-compiler-output/README.md) (what compilers produce) and [Book 2, Chapter 16](../../../book_002/chapters/16-linking-and-runtime-resolution/README.md) (relocation and resolution), [Chapter 3](../03-zig-for-systems-programming/README.md) and [Chapter 8](../08-executable-loading/README.md) of this book (Zig, and what happens when a program starts). Zig 0.17.1, Linux x86-64.
+**Prerequisites:** [Book 1, Chapter 24](../../../book_001/chapters/24-linking/README.md) (objects, symbols, the linker), [Book 2, Chapter 6](../../../book_002/chapters/06-recognizing-compiler-output/README.md) (what compilers produce) and [Book 2, Chapter 16](../../../book_002/chapters/16-linking-and-runtime-resolution/README.md) (relocation and resolution), [Chapter 3](../03-zig-for-systems-programming/README.md) and [Chapter 8](../08-executable-loading/README.md) of this book (Zig, and what happens when a program starts). Zig 0.17.1, Linux x86-64.
 
 **By the end of this chapter you can:**
 - Name the stages between source text and a running program, and say which program does each one.
@@ -25,7 +25,7 @@ A **toolchain** is the set of programs that turn what a person wrote into what a
   the runtime (rt.o: _start and zc_print) joins at the last step:   prog.o + rt.o  --ld-->  prog
 ```
 
-In this chapter the compiler is ours (`zc`, about a thousand lines of Zig) and the assembler and linker are the ones you already know ([Book 1, Chapter 24](../../../chapters/24-linking/README.md)). Real compilers have more stages and more representations, but the shape is this one. The chapter's second half steps back to the tools themselves: archives, the linker's map, and the toolchain that comes inside the Zig compiler.
+In this chapter the compiler is ours (`zc`, about a thousand lines of Zig) and the assembler and linker are the ones you already know ([Book 1, Chapter 24](../../../book_001/chapters/24-linking/README.md)). Real compilers have more stages and more representations, but the shape is this one. The chapter's second half steps back to the tools themselves: archives, the linker's map, and the toolchain that comes inside the Zig compiler.
 
 **Where C and assembly appear.** The compiler is pure Zig. Assembly appears twice, both times because nothing else can do it: the compiler's *output* is assembly (that is what a code generator emits), and the runtime's `_start` is five instructions of assembly, because before `_start` runs there is no stack frame and no function to call (see [Chapter 8](../08-executable-loading/README.md)). C appears in §25.11 only as the language `zig cc` compiles, to show the C toolchain inside Zig.
 

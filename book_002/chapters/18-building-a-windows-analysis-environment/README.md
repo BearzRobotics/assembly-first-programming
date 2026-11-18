@@ -2,7 +2,7 @@
 
 <!-- diagrams: 4 -->
 
-**Prerequisites:** [Book 1, Chapter 2](../../../chapters/02-first-executable/README.md) (the toolchain), Book 2, [Chapter 2](../02-building-the-analysis-workbench/README.md) and [Chapter 3](../03-identifying-an-executable/README.md) (the workbench; identifying an executable), Chapter 6 (the Microsoft x64 section), and [Appendix A](../../../appendices/A-linux-wsl-setup.md) (Linux or WSL).
+**Prerequisites:** [Book 1, Chapter 2](../../../book_001/chapters/02-first-executable/README.md) (the toolchain), Book 2, [Chapter 2](../02-building-the-analysis-workbench/README.md) and [Chapter 3](../03-identifying-an-executable/README.md) (the workbench; identifying an executable), Chapter 6 (the Microsoft x64 section), and [Appendix A](../../../book_001/appendices/A-linux-wsl-setup.md) (Linux or WSL).
 
 **By the end of this chapter you can:**
 - Say which parts of a Windows analysis environment you can build and test on Linux, and which need a real Windows guest.

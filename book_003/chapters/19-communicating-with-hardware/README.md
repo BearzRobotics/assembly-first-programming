@@ -2,7 +2,7 @@
 
 <!-- diagrams: 7 -->
 
-**Prerequisites:** [Book 1, Chapter 27 (BIOS)](../../../chapters/27-bios/README.md) and [Chapter 29 (Arduino)](../../../chapters/29-arduino/README.md) (a program that touches registers with no operating system), [Book 2, Chapter 14 (ELF)](../../../book_002/chapters/14-elf-internals/README.md) (what the linker script below arranges), and in this book Chapters 2 (the operating-system interface), 3 (Zig) and 6 (virtual memory: why a *physical* address matters in section 19.8). Chapters 16 to 18 (boot, a bootloader, interrupts) are the other half of this story; this chapter takes only as much of them as it needs to run code in ring 0 and leaves interrupts to Chapter 18.
+**Prerequisites:** [Book 1, Chapter 27 (BIOS)](../../../book_001/chapters/27-bios/README.md) and [Chapter 29 (Arduino)](../../../book_001/chapters/29-arduino/README.md) (a program that touches registers with no operating system), [Book 2, Chapter 14 (ELF)](../../../book_002/chapters/14-elf-internals/README.md) (what the linker script below arranges), and in this book Chapters 2 (the operating-system interface), 3 (Zig) and 6 (virtual memory: why a *physical* address matters in section 19.8). Chapters 16 to 18 (boot, a bootloader, interrupts) are the other half of this story; this chapter takes only as much of them as it needs to run code in ring 0 and leaves interrupts to Chapter 18.
 
 **By the end of this chapter you can:**
 - Say which of the three ways a processor reaches a device (**port I/O**, **memory-mapped I/O**, **PCI configuration space**) a given device uses, and write the Zig that does it.
@@ -682,7 +682,7 @@ A program that runs with no operating system has no debugger by default, and has
 - **A serial port** and an **exit device**: output and a status. `qrun.py` turns the first into a file and the second into the test's verdict.
 - **`-d int`**: QEMU logs every exception the guest takes, with the instruction pointer. Section 19.2.1 found its SSE failure with it.
 - **The monitor** (`-monitor`): a command interface into the *machine*, not the program. `info pci` printed the list the guest's own scan was checked against, `info registers` and `x/8xw ADDR` show the processor and memory of a halted guest.
-- **`-s -S`**: a GDB server on port 1234, started stopped. [Book 1, Chapter 30](../../../chapters/30-riscv/README.md) used this for RISC-V; for x86 `gdb` connects the same way (`target remote :1234`). Not run here: the tests above cover the same ground without an interactive session.
+- **`-s -S`**: a GDB server on port 1234, started stopped. [Book 1, Chapter 30](../../../book_001/chapters/30-riscv/README.md) used this for RISC-V; for x86 `gdb` connects the same way (`target remote :1234`). Not run here: the tests above cover the same ground without an interactive session.
 
 ## 19.11 Exercises
 

@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Book 1, Chapter 16](../../../chapters/16-data-oriented-design/README.md) (data-oriented design: the idea, in assembly), [Book 1, Chapter 19](../../../chapters/19-allocators/README.md) (arenas and pools), this book's Chapter 3 (Zig and allocators), Chapter 7 (memory allocators), Chapter 6 (virtual memory: what a page fault costs) and Chapter 27 (failure handling: the habit of testing claims). Zig 0.17.1 on Linux x86-64.
+**Prerequisites:** [Book 1, Chapter 16](../../../book_001/chapters/16-data-oriented-design/README.md) (data-oriented design: the idea, in assembly), [Book 1, Chapter 19](../../../book_001/chapters/19-allocators/README.md) (arenas and pools), this book's Chapter 3 (Zig and allocators), Chapter 7 (memory allocators), Chapter 6 (virtual memory: what a page fault costs) and Chapter 27 (failure handling: the habit of testing claims). Zig 0.17.1 on Linux x86-64.
 
 **By the end of this chapter you can:**
 - Measure a piece of code so that the number means something: right build mode, warm-up, repetitions, minimum and spread, and a result the compiler cannot throw away.
@@ -184,7 +184,7 @@ Two consequences for design:
 
 ## 28.4 Data-oriented design: choosing the layout
 
-[Book 1, Chapter 16](../../../chapters/16-data-oriented-design/README.md) introduced the idea in assembly: store the data a loop reads together, not the data an *object* owns together. Zig makes the choice a matter of declarations. Here is the particle of `layout.zig`, 64 bytes by construction:
+[Book 1, Chapter 16](../../../book_001/chapters/16-data-oriented-design/README.md) introduced the idea in assembly: store the data a loop reads together, not the data an *object* owns together. Zig makes the choice a matter of declarations. Here is the particle of `layout.zig`, 64 bytes by construction:
 
 <!-- listing: src/layout.zig:9-21 -->
 ```zig

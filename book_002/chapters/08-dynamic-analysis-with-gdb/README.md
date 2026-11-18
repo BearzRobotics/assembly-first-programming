@@ -2,7 +2,7 @@
 
 <!-- diagrams: 4 -->
 
-**Prerequisites:** [Chapter 7](../07-static-analysis/README.md) (this chapter tests its findings), [Chapter 4](../04-reading-disassembly/README.md) (reading disassembly), and from Book 1 the debugger chapter ([Book 1, Chapter 22](../../../chapters/22-debugging/README.md)) and [Appendix C](../../../appendices/C-registers-flags-abi.md) for the calling convention. The GDB settings of [Chapter 2](../02-building-the-analysis-workbench/README.md) (`book2.gdbinit`) are assumed.
+**Prerequisites:** [Chapter 7](../07-static-analysis/README.md) (this chapter tests its findings), [Chapter 4](../04-reading-disassembly/README.md) (reading disassembly), and from Book 1 the debugger chapter ([Book 1, Chapter 22](../../../book_001/chapters/22-debugging/README.md)) and [Appendix C](../../../book_001/appendices/C-registers-flags-abi.md) for the calling convention. The GDB settings of [Chapter 2](../02-building-the-analysis-workbench/README.md) (`book2.gdbinit`) are assumed.
 
 **By the end of this chapter you can:**
 - Start a program under GDB stopped at its first instruction, find where it was loaded, and turn an address from a static tool (a file address, or Ghidra's) into the address in the running process.
@@ -78,7 +78,7 @@ argv[2] = ../07-static-analysis/samples/scores.txt
    0x5555555552fa:	push   r14
 ```
 
-The load address is `0x555555554000`: under GDB, with randomization off, the first position-independent program in a process is always put there. (Outside GDB, with randomization on, it is different on every run, which is why you never copy a process address from one run to the next: you compute it from `$base`.) `main` is at `0x5555555552f4`, which is the file address `0x12f4` plus the base. The breakpoint is hit **once**, `argc` (in `edi`, the first argument) is **3** (the program name and the two arguments), and `argv[1]` and `argv[2]` are the arguments, read through the pointer in `rsi`: the second argument of `main` ([Appendix C](../../../appendices/C-registers-flags-abi.md)). That agrees with Chapter 7's hypothesis that the instruction at `0x12f4` is `main`: a function that receives `argc` and `argv` in the first two argument registers, and is called once. The first instruction is `endbr64`, the compiler's marker ([Chapter 6](../06-recognizing-compiler-output/README.md)).
+The load address is `0x555555554000`: under GDB, with randomization off, the first position-independent program in a process is always put there. (Outside GDB, with randomization on, it is different on every run, which is why you never copy a process address from one run to the next: you compute it from `$base`.) `main` is at `0x5555555552f4`, which is the file address `0x12f4` plus the base. The breakpoint is hit **once**, `argc` (in `edi`, the first argument) is **3** (the program name and the two arguments), and `argv[1]` and `argv[2]` are the arguments, read through the pointer in `rsi`: the second argument of `main` ([Appendix C](../../../book_001/appendices/C-registers-flags-abi.md)). That agrees with Chapter 7's hypothesis that the instruction at `0x12f4` is `main`: a function that receives `argc` and `argv` in the first two argument registers, and is called once. The first instruction is `endbr64`, the compiler's marker ([Chapter 6](../06-recognizing-compiler-output/README.md)).
 
 ## 8.3 Breakpoints in code that has no names
 
@@ -129,7 +129,7 @@ A few things to know about breakpoints, all of which the experiments above used:
 
 ## 8.4 Registers, memory, and the stack
 
-Everything GDB shows is registers and memory, and the System V convention ([Book 1, Appendix C](../../../appendices/C-registers-flags-abi.md)) says which register is which argument: `rdi`, `rsi`, `rdx`, `rcx`, `r8`, `r9`, then the stack; the return value is in `rax`. In §8.2 and §8.3 we used `$rdi` and `$rsi`; `info registers` shows them all, `p $rax` one. Memory is read with `x/FORMAT ADDRESS` (`x/s` a string, `x/4gx` four 8-byte words in hex, `x/3i` three instructions) and with `printf` or `p` with a C-like cast, `*(int *)($rdi + 24)`.
+Everything GDB shows is registers and memory, and the System V convention ([Book 1, Appendix C](../../../book_001/appendices/C-registers-flags-abi.md)) says which register is which argument: `rdi`, `rsi`, `rdx`, `rcx`, `r8`, `r9`, then the stack; the return value is in `rax`. In §8.2 and §8.3 we used `$rdi` and `$rsi`; `info registers` shows them all, `p $rax` one. Memory is read with `x/FORMAT ADDRESS` (`x/s` a string, `x/4gx` four 8-byte words in hex, `x/3i` three instructions) and with `printf` or `p` with a C-like cast, `*(int *)($rdi + 24)`.
 
 The **stack** is where a function keeps what it must remember across the calls it makes. Stopped at `by_score`, the stack looks like this (the frames above are the ones that called it):
 
@@ -159,7 +159,7 @@ $ objdump -s -j .data out/balance-stripped | tail -2
  404018 e8030000                             ....
 ```
 
-The `e8 03 00 00` at `0x404018` is 1000 in little-endian bytes ([Book 1, Chapter 3](../../../chapters/03-numbers-and-bits/README.md)). `watch *(int *)0x404018` stops whenever the program writes to those four bytes, and `commands` says what to do at each stop:
+The `e8 03 00 00` at `0x404018` is 1000 in little-endian bytes ([Book 1, Chapter 3](../../../book_001/chapters/03-numbers-and-bits/README.md)). `watch *(int *)0x404018` stops whenever the program writes to those four bytes, and `commands` says what to do at each stop:
 
 <!-- listing: gdb/s3-watch.gdb -->
 ```gdb

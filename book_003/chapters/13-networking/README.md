@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Book 1, Chapter 21](../../../chapters/21-files/README.md) (file descriptors, `read` and `write`), [Book 1, Chapter 22](../../../chapters/22-debugging/README.md) (debugging by experiment), [Book 2, Chapter 8](../../../book_002/chapters/08-dynamic-analysis-with-gdb/README.md) and [Chapter 13](../../../book_002/chapters/13-system-and-library-interfaces/README.md) (`strace`, system calls seen from outside), [Book 2, Chapter 24](../../../book_002/chapters/24-reverse-engineering-network-protocols/README.md) (protocols read off the wire). Book 3, Chapters 2 to 4 (the operating-system interface, Zig, the workshop) are assumed: this chapter uses Zig 0.17.1 and builds with `zig build`.
+**Prerequisites:** [Book 1, Chapter 21](../../../book_001/chapters/21-files/README.md) (file descriptors, `read` and `write`), [Book 1, Chapter 22](../../../book_001/chapters/22-debugging/README.md) (debugging by experiment), [Book 2, Chapter 8](../../../book_002/chapters/08-dynamic-analysis-with-gdb/README.md) and [Chapter 13](../../../book_002/chapters/13-system-and-library-interfaces/README.md) (`strace`, system calls seen from outside), [Book 2, Chapter 24](../../../book_002/chapters/24-reverse-engineering-network-protocols/README.md) (protocols read off the wire). Book 3, Chapters 2 to 4 (the operating-system interface, Zig, the workshop) are assumed: this chapter uses Zig 0.17.1 and builds with `zig build`.
 
 **By the end of this chapter you can:**
 - Say what the kernel gives a program for networking and which system calls reach it, and call them from Zig without a C library.

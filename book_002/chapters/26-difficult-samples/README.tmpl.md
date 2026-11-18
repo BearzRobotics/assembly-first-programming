@@ -2,7 +2,7 @@
 
 <!-- diagrams: 7 -->
 
-**Prerequisites:** [Chapter 3](../03-identifying-an-executable/README.md) (identifying a file, entropy, packers), [Chapter 4](../04-reading-disassembly/README.md) and [Chapter 5](../05-working-in-ghidra/README.md) (disassembly and Ghidra), [Chapter 7](../07-static-analysis/README.md) and [Chapter 8](../08-dynamic-analysis-with-gdb/README.md) (static and dynamic analysis, the guard of Chapter 8), [Chapter 12](../12-control-flow-and-program-state/README.md) (control flow, dispatch tables), and from Book 1 [Chapter 22](../../../chapters/22-debugging/README.md) (debugging). Chapter 25 used the same habit for firmware: say what is confirmed.
+**Prerequisites:** [Chapter 3](../03-identifying-an-executable/README.md) (identifying a file, entropy, packers), [Chapter 4](../04-reading-disassembly/README.md) and [Chapter 5](../05-working-in-ghidra/README.md) (disassembly and Ghidra), [Chapter 7](../07-static-analysis/README.md) and [Chapter 8](../08-dynamic-analysis-with-gdb/README.md) (static and dynamic analysis, the guard of Chapter 8), [Chapter 12](../12-control-flow-and-program-state/README.md) (control flow, dispatch tables), and from Book 1 [Chapter 22](../../../book_001/chapters/22-debugging/README.md) (debugging). Chapter 25 used the same habit for firmware: say what is confirmed.
 
 **By the end of this chapter you can:**
 - Handle an unfamiliar program **safely**: with a record of what it is, without a network, with limits.

@@ -2,7 +2,7 @@
 
 <!-- diagrams: 5 -->
 
-**Prerequisites:** Book 2, Chapters 8 (dynamic analysis with GDB), 13 (system and library interfaces: sockets, `strace`, the recording proxy) and 23 (binary file formats: fields, endianness, checksums, specifications); from Book 1, [your first executable and its system calls](../../../chapters/02-first-executable/README.md) (Chapter 2) and [debugging](../../../chapters/22-debugging/README.md) (Chapter 22).
+**Prerequisites:** Book 2, Chapters 8 (dynamic analysis with GDB), 13 (system and library interfaces: sockets, `strace`, the recording proxy) and 23 (binary file formats: fields, endianness, checksums, specifications); from Book 1, [your first executable and its system calls](../../../book_001/chapters/02-first-executable/README.md) (Chapter 2) and [debugging](../../../book_001/chapters/22-debugging/README.md) (Chapter 22).
 
 **By the end of this chapter you can:**
 - Say what TCP and UDP give a program (a byte stream, a datagram) and what they do not (message boundaries, for TCP), and show it from the system calls.

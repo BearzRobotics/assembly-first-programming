@@ -2,7 +2,7 @@
 
 <!-- diagrams: 5 -->
 
-**Prerequisites:** Book 2, [Chapter 27](../27-clean-room-principles/README.md) and [Chapter 28](../28-designing-a-clean-room-workflow/README.md) (the principles and the workflow; this chapter writes the document that crosses the wall), [Chapter 23](../23-reverse-engineering-binary-file-formats/README.md) (ZPK) and [Chapter 24](../24-reverse-engineering-network-protocols/README.md) (KVP), whose format and protocol get the same treatment in §29.9. From Book 1: [Chapter 23 (Documentation)](../../../chapters/23-documentation/README.md) for writing things that others will use.
+**Prerequisites:** Book 2, [Chapter 27](../27-clean-room-principles/README.md) and [Chapter 28](../28-designing-a-clean-room-workflow/README.md) (the principles and the workflow; this chapter writes the document that crosses the wall), [Chapter 23](../23-reverse-engineering-binary-file-formats/README.md) (ZPK) and [Chapter 24](../24-reverse-engineering-network-protocols/README.md) (KVP), whose format and protocol get the same treatment in §29.9. From Book 1: [Chapter 23 (Documentation)](../../../book_001/chapters/23-documentation/README.md) for writing things that others will use.
 
 **By the end of this chapter you can:**
 - Write a **behavioural specification**: scope, terms, numbered rules with a **status** and **evidence**, an error table, and a list of what is *not* specified.

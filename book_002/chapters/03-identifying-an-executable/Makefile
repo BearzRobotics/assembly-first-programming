@@ -2,7 +2,7 @@
 # The pinned output of the chapter was produced with GCC 15.2.0, UPX 4.2.4, LLVM 21.1.8 and binutils 2.46 (Ubuntu 26.04).
 CC      := gcc
 LLMC    := llvm-mc -filetype=obj
-WIN     := ../../../chapters/25-c-ffi/windows
+WIN     := ../../../book_001/chapters/25-c-ffi/windows
 
 SAMPLES := out/hello_pie out/hello_nopie out/hello_stripped out/hello_static out/libgreet.so out/hello_upx \
            out/hello.exe out/Hello.class out/macho_header.bin out/tiny_riscv out/tiny_avr \

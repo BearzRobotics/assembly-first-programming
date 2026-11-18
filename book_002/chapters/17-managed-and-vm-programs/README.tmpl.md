@@ -2,7 +2,7 @@
 
 <!-- diagrams: 5 -->
 
-**Prerequisites:** [Chapter 3](../03-identifying-an-executable/README.md) (identifying a file), [Chapter 4](../04-reading-disassembly/README.md) (reading instructions), [Chapter 5](../05-working-in-ghidra/README.md) (Ghidra headless), [Chapter 12](../12-control-flow-and-program-state/README.md) (dispatch tables and state machines: a virtual machine is one), [Chapter 13](../13-system-and-library-interfaces/README.md) (the boundary a program meets) and [Chapter 16](../16-linking-and-runtime-resolution/README.md) (what the loader does for a native program). From Book 1: [Chapter 9](../../../chapters/09-functions/README.md) (the stack and calls).
+**Prerequisites:** [Chapter 3](../03-identifying-an-executable/README.md) (identifying a file), [Chapter 4](../04-reading-disassembly/README.md) (reading instructions), [Chapter 5](../05-working-in-ghidra/README.md) (Ghidra headless), [Chapter 12](../12-control-flow-and-program-state/README.md) (dispatch tables and state machines: a virtual machine is one), [Chapter 13](../13-system-and-library-interfaces/README.md) (the boundary a program meets) and [Chapter 16](../16-linking-and-runtime-resolution/README.md) (what the loader does for a native program). From Book 1: [Chapter 9](../../../book_001/chapters/09-functions/README.md) (the stack and calls).
 
 **By the end of this chapter you can:**
 - Tell, from the file alone, whether a program is native code or code for a virtual machine, and name the machine.

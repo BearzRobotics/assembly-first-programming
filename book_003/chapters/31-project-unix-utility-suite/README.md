@@ -2,7 +2,7 @@
 
 <!-- diagrams: 4 -->
 
-**Prerequisites:** [Chapter 2](../02-understanding-the-operating-system-interface/README.md) (system calls and errors), [Chapter 3](../03-zig-for-systems-programming/README.md) (Zig, the build system, tests), [Chapter 10](../10-files-and-filesystems/README.md) (files and the `sys.zig` layer) and Book 1's [chapter on testing](../../../chapters/22-debugging/README.md). Chapters 21 to 30 of this book (command-line utilities, shells, libraries, runtimes, toolchains, security, reliability, performance, debugging, documentation) go deeper into things this project touches; you do not need them first, and the project is a good place to find out which ones you want.
+**Prerequisites:** [Chapter 2](../02-understanding-the-operating-system-interface/README.md) (system calls and errors), [Chapter 3](../03-zig-for-systems-programming/README.md) (Zig, the build system, tests), [Chapter 10](../10-files-and-filesystems/README.md) (files and the `sys.zig` layer) and Book 1's [chapter on testing](../../../book_001/chapters/22-debugging/README.md). Chapters 21 to 30 of this book (command-line utilities, shells, libraries, runtimes, toolchains, security, reliability, performance, debugging, documentation) go deeper into things this project touches; you do not need them first, and the project is a good place to find out which ones you want.
 
 **By the end of this project you can:**
 - Turn a written specification into four working command-line programs and prove that they meet it.

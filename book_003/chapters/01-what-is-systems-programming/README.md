@@ -11,8 +11,8 @@ This first chapter does not build anything large. It answers a question you will
 is systems programming, and where does a piece of software sit in the stack?* We answer it by running one tiny program at four
 different levels and watching the operating system, because the operating system does not care which level you used.
 
-**Prerequisites.** [Book 1, Chapter 2](../../../chapters/02-first-executable/README.md) (a program makes system calls) and
-[Book 1, Chapter 22](../../../chapters/22-debugging/README.md) (reading a trace). Book 2 is helpful, not required for this chapter.
+**Prerequisites.** [Book 1, Chapter 2](../../../book_001/chapters/02-first-executable/README.md) (a program makes system calls) and
+[Book 1, Chapter 22](../../../book_001/chapters/22-debugging/README.md) (reading a trace). Book 2 is helpful, not required for this chapter.
 You need Zig 0.17.1, `strace` and `readelf`; Chapter 4 builds the whole workshop, and `make` in this directory builds this chapter.
 
 **By the end of this chapter you can** place a program in the software stack; show with `strace` which system calls it really

@@ -2,7 +2,7 @@
 
 <!-- diagrams: 5 -->
 
-**Prerequisites:** [Book 1, Chapter 9](../../../chapters/09-functions/README.md) (calls, the stack, the System V convention), [Book 1, Chapter 25](../../../chapters/25-c-ffi/README.md) (compiler output with `-O0` and `-O2`), and Book 2, Chapters 4 and 5 (reading disassembly, working in Ghidra).
+**Prerequisites:** [Book 1, Chapter 9](../../../book_001/chapters/09-functions/README.md) (calls, the stack, the System V convention), [Book 1, Chapter 25](../../../book_001/chapters/25-c-ffi/README.md) (compiler output with `-O0` and `-O2`), and Book 2, Chapters 4 and 5 (reading disassembly, working in Ghidra).
 
 **By the end of this chapter you can:**
 - Say, from a few instructions, which optimization level and which compiler probably produced them.
@@ -610,7 +610,7 @@ When the program is stripped none of these names exists, and Ghidra calls the fu
 
 ## 6.13 The Microsoft x64 convention in compiler output
 
-Everything above is System V code. A Windows program calls functions differently ([Book 1, Chapter 28](../../../chapters/28-uefi/README.md) explained the convention for UEFI): the first four integer arguments are in `rcx`, `rdx`, `r8` and `r9`, the caller reserves 32 bytes of **shadow space** above the return address, and further arguments go on the stack above it. `call5` calls a function with five arguments. This is **clang's** output for the Windows target (`--target=x86_64-pc-windows-msvc`); I have no Microsoft compiler here, so this is the convention shown by one compiler, not what `cl.exe` emits:
+Everything above is System V code. A Windows program calls functions differently ([Book 1, Chapter 28](../../../book_001/chapters/28-uefi/README.md) explained the convention for UEFI): the first four integer arguments are in `rcx`, `rdx`, `r8` and `r9`, the caller reserves 32 bytes of **shadow space** above the return address, and further arguments go on the stack above it. `call5` calls a function with five arguments. This is **clang's** output for the Windows target (`--target=x86_64-pc-windows-msvc`); I have no Microsoft compiler here, so this is the convention shown by one compiler, not what `cl.exe` emits:
 
 <!-- run: python3 show.py call5 clang-msvc -->
 ```text

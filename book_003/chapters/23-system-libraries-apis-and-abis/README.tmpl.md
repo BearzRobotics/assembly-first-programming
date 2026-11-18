@@ -6,7 +6,7 @@ Every chapter so far produced a program. Most of the software beneath the softwa
 
 This chapter is about writing such a library well, in Zig, with a C interface, and about proving that a new version does not break the old programs. It builds one small library, `libtab`, in four revisions, and a tool that compares them.
 
-**Prerequisites.** [Chapter 9](../09-dynamic-linking-and-runtime/README.md) (sonames, `DT_NEEDED`, the `ABI break` demonstration, `LD_LIBRARY_PATH`), [Chapter 3](../03-zig-for-systems-programming/README.md) (`extern struct`, `callconv(.c)`, `addTranslateC`), [Book 2, Appendix D](../../../book_002/appendices/D-system-v-amd64-calling-convention.md) (the System V calling convention) and [Book 1, Chapter 25](../../../chapters/25-c-ffi/README.md) (calling C from assembly and back).
+**Prerequisites.** [Chapter 9](../09-dynamic-linking-and-runtime/README.md) (sonames, `DT_NEEDED`, the `ABI break` demonstration, `LD_LIBRARY_PATH`), [Chapter 3](../03-zig-for-systems-programming/README.md) (`extern struct`, `callconv(.c)`, `addTranslateC`), [Book 2, Appendix D](../../../book_002/appendices/D-system-v-amd64-calling-convention.md) (the System V calling convention) and [Book 1, Chapter 25](../../../book_001/chapters/25-c-ffi/README.md) (calling C from assembly and back).
 
 **By the end of this chapter you can**
 

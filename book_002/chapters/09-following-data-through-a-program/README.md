@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Chapter 4](../04-reading-disassembly/README.md) (reading a function, the calling convention from the callee's side, finding `main`), [Chapter 5](../05-working-in-ghidra/README.md) (cross-references and renaming in Ghidra) and [Book 1, Chapter 22](../../../chapters/22-debugging/README.md) (breakpoints and watchpoints). The running case study is [curl 8.23.0](../../case-study/README.md).
+**Prerequisites:** [Chapter 4](../04-reading-disassembly/README.md) (reading a function, the calling convention from the callee's side, finding `main`), [Chapter 5](../05-working-in-ghidra/README.md) (cross-references and renaming in Ghidra) and [Book 1, Chapter 22](../../../book_001/chapters/22-debugging/README.md) (breakpoints and watchpoints). The running case study is [curl 8.23.0](../../case-study/README.md).
 
 **By the end of this chapter you can:**
 - Name the **source**, the **path** and the **sink** of a piece of data, and say which of the three a given instruction belongs to.
@@ -43,7 +43,7 @@ A program's input arrives in a handful of ways. Each has a library function that
 
 | Source | Library function (the import) | System call underneath |
 |---|---|---|
-| command-line arguments | none: `main(argc, argv)` receives them; they sit on the initial stack ([Book 1, Chapter 10](../../../chapters/10-input/README.md)) | `execve` put them there |
+| command-line arguments | none: `main(argc, argv)` receives them; they sit on the initial stack ([Book 1, Chapter 10](../../../book_001/chapters/10-input/README.md)) | `execve` put them there |
 | environment variables | `getenv`, `environ` | none |
 | standard input, a terminal | `fgets`, `scanf`, `getchar`, `read` | `read` |
 | a file | `fopen` + `fread`/`fgets`, `open` + `read` | `openat`, `read` |

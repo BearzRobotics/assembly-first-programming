@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Chapter 3](../03-identifying-an-executable/README.md) (identifying a file, entropy), [Chapter 4](../04-reading-disassembly/README.md) (reading disassembly), [Chapter 5](../05-working-in-ghidra/README.md) (Ghidra, headless), and from Book 1 the three machine chapters: [Chapter 28](../../../chapters/28-uefi/README.md) (firmware on a PC), [Chapter 29](../../../chapters/29-arduino/README.md) (the AVR and the Arduino Uno) and [Chapter 30](../../../chapters/30-riscv/README.md) (RISC-V under QEMU). The shared setup is [Appendix A](../../../appendices/A-linux-wsl-setup.md).
+**Prerequisites:** [Chapter 3](../03-identifying-an-executable/README.md) (identifying a file, entropy), [Chapter 4](../04-reading-disassembly/README.md) (reading disassembly), [Chapter 5](../05-working-in-ghidra/README.md) (Ghidra, headless), and from Book 1 the three machine chapters: [Chapter 28](../../../book_001/chapters/28-uefi/README.md) (firmware on a PC), [Chapter 29](../../../book_001/chapters/29-arduino/README.md) (the AVR and the Arduino Uno) and [Chapter 30](../../../book_001/chapters/30-riscv/README.md) (RISC-V under QEMU). The shared setup is [Appendix A](../../../book_001/appendices/A-linux-wsl-setup.md).
 
 **By the end of this chapter you can:**
 - Say what a firmware image is and tell a **container** (a file that holds several things) from a program.

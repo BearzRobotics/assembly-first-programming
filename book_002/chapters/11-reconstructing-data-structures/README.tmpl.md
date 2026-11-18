@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** Book 2, Chapters 4 to 6 (reading disassembly, Ghidra, what compilers do) and, from Book 1, the structures you built yourself: [records](../../../chapters/12-records/README.md) (Chapter 12), [stack, queue, array and list](../../../chapters/15-data-structures/README.md) (15), [columns](../../../chapters/16-data-oriented-design/README.md) (16), [hash tables](../../../chapters/17-hash-tables/README.md) (17), [trees](../../../chapters/18-trees-and-heaps/README.md) (18) and [allocators](../../../chapters/19-allocators/README.md) (19).
+**Prerequisites:** Book 2, Chapters 4 to 6 (reading disassembly, Ghidra, what compilers do) and, from Book 1, the structures you built yourself: [records](../../../book_001/chapters/12-records/README.md) (Chapter 12), [stack, queue, array and list](../../../book_001/chapters/15-data-structures/README.md) (15), [columns](../../../book_001/chapters/16-data-oriented-design/README.md) (16), [hash tables](../../../book_001/chapters/17-hash-tables/README.md) (17), [trees](../../../book_001/chapters/18-trees-and-heaps/README.md) (18) and [allocators](../../../book_001/chapters/19-allocators/README.md) (19).
 
 **By the end of this chapter you can:**
 - Say what a compiled function tells you about a structure's layout: field offsets, sizes, element strides, padding, and what it does **not** tell you.
@@ -60,7 +60,7 @@ The second shape is the same sum over two *separate* arrays, `FUN_004011c9`:
 
 {{run: ./show.sh out/lab 0x4011c9 0x401209}}
 
-Now there is no pointer that moves by a record size. The index `rax` counts 0, 1, 2, ..., and every access *scales* it: `[rsi+rax*2]` reads a 2-byte value from one array, `[rdi+rax*8]` an 8-byte value from another. The **scale factor is the element size**: 2 and 8. This is the structure-of-arrays layout of [Book 1, Chapter 16](../../../chapters/16-data-oriented-design/README.md): two columns, one for each field the loop uses.
+Now there is no pointer that moves by a record size. The index `rax` counts 0, 1, 2, ..., and every access *scales* it: `[rsi+rax*2]` reads a 2-byte value from one array, `[rdi+rax*8]` an 8-byte value from another. The **scale factor is the element size**: 2 and 8. This is the structure-of-arrays layout of [Book 1, Chapter 16](../../../book_001/chapters/16-data-oriented-design/README.md): two columns, one for each field the loop uses.
 
 ```text
    array of structures (the first function)               structure of arrays (the second)
@@ -84,7 +84,7 @@ A record is **the set of offsets that one base pointer is used with**. Collect e
 
 {{run: ./key.sh 'struct item'}}
 
-Compare it with what the loop in §11.3 revealed: a 2-byte field at 6 (`qty`) and an 8-byte one at `0x18` (`price`) in a 32-byte element. Everything else is *invisible to that function*: the 4-byte `id` at 0, the 1-byte `kind` at 4, the 12-byte `name` at 8. The holes are padding the compiler put in for alignment: a 2-byte field must start at an even offset, so there is a byte of padding at 5; a double must start at a multiple of 8, so 4 bytes of padding follow the name. [Book 1, Chapter 12](../../../chapters/12-records/README.md) derived these rules by hand; here you apply them backwards. If you know the fields and their sizes, the layout is forced. If you see a double at `0x18` and a word at 6, the space between 8 and `0x18` is at least 16 bytes of *something*, and `main`, which fills in the first record, tells you what:
+Compare it with what the loop in §11.3 revealed: a 2-byte field at 6 (`qty`) and an 8-byte one at `0x18` (`price`) in a 32-byte element. Everything else is *invisible to that function*: the 4-byte `id` at 0, the 1-byte `kind` at 4, the 12-byte `name` at 8. The holes are padding the compiler put in for alignment: a 2-byte field must start at an even offset, so there is a byte of padding at 5; a double must start at a multiple of 8, so 4 bytes of padding follow the name. [Book 1, Chapter 12](../../../book_001/chapters/12-records/README.md) derived these rules by hand; here you apply them backwards. If you know the fields and their sizes, the layout is forced. If you see a double at `0x18` and a word at 6, the space between 8 and `0x18` is at least 16 bytes of *something*, and `main`, which fills in the first record, tells you what:
 
 {{run: ./show.sh out/lab 0x40144b 0x4014aa}}
 
@@ -159,7 +159,7 @@ A **growable array** is three words: a data pointer, a length and a capacity. It
 
 {{run: ./show.sh out/lab 0x40134e 0x40139c}}
 
-`[rdi+8]` (the length) is compared with `[rdi+0xc]` (the capacity); when they are equal the capacity becomes `eax + eax` (doubled) or 4 if it was zero (the `cmove`), and the data pointer `[rdi]` is replaced by `realloc(old, new_capacity << 2)`, **4 bytes per element**. After that, the element is stored at `[data + len*4]` and the length is incremented. That is the whole `vec` of [Book 1, Chapter 15](../../../chapters/15-data-structures/README.md): `{int *data; uint32 len; uint32 cap}`, 16 bytes with `len` at 8 and `cap` at `0xc`.
+`[rdi+8]` (the length) is compared with `[rdi+0xc]` (the capacity); when they are equal the capacity becomes `eax + eax` (doubled) or 4 if it was zero (the `cmove`), and the data pointer `[rdi]` is replaced by `realloc(old, new_capacity << 2)`, **4 bytes per element**. After that, the element is stored at `[data + len*4]` and the length is incremented. That is the whole `vec` of [Book 1, Chapter 15](../../../book_001/chapters/15-data-structures/README.md): `{int *data; uint32 len; uint32 cap}`, 16 bytes with `len` at 8 and `cap` at `0xc`.
 
 A **ring buffer** has a fixed array inside the structure, a head and a count, and a *mask* instead of a division:
 

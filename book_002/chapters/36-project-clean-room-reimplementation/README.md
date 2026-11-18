@@ -6,7 +6,7 @@ The first four capstones ended with a report. This one ends with a program: a re
 of this kind of work. Here you carry out the whole process once, on a tool small enough to finish: one that formats numbers.
 
 You need Chapters 27 to 30 (the clean-room principles, workflow, specifications and implementation: this chapter uses their vocabulary and does not repeat them), [Chapter 34](../34-project-windows-application/README.md) and [Chapter 35](../35-project-undocumented-protocol/README.md)
-(the project method: evidence log, numbered rules, rubric, differential testing). Setup: [Appendix A](../../../appendices/A-linux-wsl-setup.md).
+(the project method: evidence log, numbered rules, rubric, differential testing). Setup: [Appendix A](../../../book_001/appendices/A-linux-wsl-setup.md).
 
 By the end of this chapter you can:
 - state the boundary of a reimplementation: what is reproduced, what is not, and what counts as success;

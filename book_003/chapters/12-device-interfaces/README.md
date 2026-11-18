@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Chapter 10](../10-files-and-filesystems/README.md) (the system-call layer, `statx`, permissions), [Chapter 11](../11-storage-and-block-devices/README.md) (block devices, their numbers and sizes) and [Book 1, Chapter 21](../../../chapters/21-files/README.md) (`open`, `read`, `write` from assembly). Tools: `lsblk` and `udevadm` (Ubuntu packages `util-linux` and `udev`, installed by default) are used to *check* the programs, never to build them.
+**Prerequisites:** [Chapter 10](../10-files-and-filesystems/README.md) (the system-call layer, `statx`, permissions), [Chapter 11](../11-storage-and-block-devices/README.md) (block devices, their numbers and sizes) and [Book 1, Chapter 21](../../../book_001/chapters/21-files/README.md) (`open`, `read`, `write` from assembly). Tools: `lsblk` and `udevadm` (Ubuntu packages `util-linux` and `udev`, installed by default) are used to *check* the programs, never to build them.
 
 **By the end of this chapter you can:**
 - Explain what a device node is, what its major and minor numbers select, and why a node's existence says nothing about whether the hardware is present.

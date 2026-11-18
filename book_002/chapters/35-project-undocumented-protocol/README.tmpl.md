@@ -6,7 +6,7 @@
 You record them, work out the protocol, write it down, and then prove that the document is right in the only way that counts: by writing a client and a server of your own that the originals accept, and that behave like them.
 
 You need Chapter 24 (framing, probing, differential testing), [Chapter 13](../13-system-and-library-interfaces/README.md) (the recording proxy), [Chapter 23](../23-reverse-engineering-binary-file-formats/README.md)
-(a checksum search) and [Chapter 34](../34-project-windows-application/README.md) (the project method: evidence log, numbered claims, rubric). From Book 1: [Chapter 22](../../../chapters/22-debugging/README.md). Setup: [Appendix A](../../../appendices/A-linux-wsl-setup.md).
+(a checksum search) and [Chapter 34](../34-project-windows-application/README.md) (the project method: evidence log, numbered claims, rubric). From Book 1: [Chapter 22](../../../book_001/chapters/22-debugging/README.md). Setup: [Appendix A](../../../book_001/appendices/A-linux-wsl-setup.md).
 
 By the end of this chapter you can:
 - record a conversation without privileges and read message boundaries from it;

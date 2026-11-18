@@ -2,7 +2,7 @@
 
 <!-- diagrams: 5 -->
 
-**Prerequisites:** [Book 1, Chapter 9](../../../chapters/09-functions/README.md) (calls and the stack), [Book 1, Chapter 22](../../../chapters/22-debugging/README.md) (debugging with a debugger and with `strace`), [Book 2, Chapter 13](../../../book_002/chapters/13-system-and-library-interfaces/README.md) (observing the system-call boundary; `/proc`), and Chapters 1 to 4 of this book (what systems programming is, the system-call interface, Zig for systems work, the workshop). Everything here is Zig 0.17.1 on Linux x86-64.
+**Prerequisites:** [Book 1, Chapter 9](../../../book_001/chapters/09-functions/README.md) (calls and the stack), [Book 1, Chapter 22](../../../book_001/chapters/22-debugging/README.md) (debugging with a debugger and with `strace`), [Book 2, Chapter 13](../../../book_002/chapters/13-system-and-library-interfaces/README.md) (observing the system-call boundary; `/proc`), and Chapters 1 to 4 of this book (what systems programming is, the system-call interface, Zig for systems work, the workshop). Everything here is Zig 0.17.1 on Linux x86-64.
 
 **By the end of this chapter you can:**
 - Say what a process is (an address space, a table of open files, one or more threads, an identity) and what the kernel keeps for it.

@@ -6,7 +6,7 @@ all: out/simrun
 	zig build
 
 # the AVR simulator front end is Book 1's: one source, built here too (needs libsimavr-dev; see Appendix A)
-out/simrun: ../../../chapters/29-arduino/sim/simrun.c
+out/simrun: ../../../book_001/chapters/29-arduino/sim/simrun.c
 	@test -n "$(SIMAVR_INC)" || { echo "needs the simavr headers: sudo apt install libsimavr-dev"; exit 1; }
 	mkdir -p out
 	$(CC) -O1 -o $@ $< -I$(SIMAVR_INC) $(SIMAVR_LIB)

@@ -196,7 +196,7 @@ ch23: | out
 # ---- Chapter 25: the same assembly functions (mathlib.asm) called from Rust, Zig, and Python
 ch25: | out
 > @echo "######## ch25: can other languages call the same assembly functions?"
-> @llvm-mc -filetype=obj -triple=x86_64-linux-gnu -o $(OUT)/mathlib.o ../../chapters/25-c-ffi/mathlib.asm
+> @llvm-mc -filetype=obj -triple=x86_64-linux-gnu -o $(OUT)/mathlib.o ../../book_001/chapters/25-c-ffi/mathlib.asm
 > @echo "--- Rust (extern \"C\" block, #[repr(C)] struct):"; $(RUSTC) -C opt-level=2 -C link-arg=$(OUT)/mathlib.o -o $(OUT)/ch25_rs ch25_call.rs && $(OUT)/ch25_rs | sed 's/^/   /'
 > @echo "--- Zig (extern fn, extern struct):"; zig build-exe ch25_call.zig $(OUT)/mathlib.o -lc -femit-bin=$(OUT)/ch25_zig && $(OUT)/ch25_zig 2>&1 | sed 's/^/   /'
 > @echo "--- Python (ctypes; the declarations are the contract):"; clang -shared -o $(OUT)/libmath.so $(OUT)/mathlib.o && python3 -I ch25_call.py $(OUT)/libmath.so | sed 's/^/   /'

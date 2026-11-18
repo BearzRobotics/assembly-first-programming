@@ -2,7 +2,7 @@
 
 <!-- diagrams: 5 -->
 
-**Prerequisites:** [Chapter 16](../16-understanding-the-boot-process/README.md) (what the firmware does before your code runs, and what a boot disk looks like), Book 1 [Chapter 27](../../../chapters/27-bios/README.md) (a BIOS boot sector in real mode) and [Chapter 28](../../../chapters/28-uefi/README.md) (a UEFI application), Book 2 [Chapter 14](../../../book_002/chapters/14-elf-internals/README.md) (the ELF format, because the loader reads one). Chapters 3 and 4 of this book (Zig for systems programming, the workshop) set up the Zig 0.17.1 tools used here.
+**Prerequisites:** [Chapter 16](../16-understanding-the-boot-process/README.md) (what the firmware does before your code runs, and what a boot disk looks like), Book 1 [Chapter 27](../../../book_001/chapters/27-bios/README.md) (a BIOS boot sector in real mode) and [Chapter 28](../../../book_001/chapters/28-uefi/README.md) (a UEFI application), Book 2 [Chapter 14](../../../book_002/chapters/14-elf-internals/README.md) (the ELF format, because the loader reads one). Chapters 3 and 4 of this book (Zig for systems programming, the workshop) set up the Zig 0.17.1 tools used here.
 
 **By the end of this chapter you can:**
 - Say what a bootloader is responsible for, and which of those jobs can be written in Zig and which only in assembly.

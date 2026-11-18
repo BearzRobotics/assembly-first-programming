@@ -1,4 +1,4 @@
-"""Check that URLs cited in chapters/, appendices/, and reference/ resolve, and that #fragments exist.
+"""Check that URLs cited in book_00N/chapters/, book_00N/appendices/, and reference/ resolve, and that #fragments exist.
 
 Sites known to return 403 to scripts are reported as 'blocked', not as failures.
 Run from the repository root: make check-links
@@ -6,7 +6,7 @@ Run from the repository root: make check-links
 import glob, re, subprocess, time
 
 BLOCKED = ("intel.com", "gitlab.com", "gnu.org", "wiki.osdev.org", "developer.arm.com")
-files = glob.glob("chapters/*/README.md") + glob.glob("reference/*.md") + glob.glob("appendices/*.md")
+files = glob.glob("book_00*/chapters/*/README.md") + glob.glob("reference/*.md") + glob.glob("book_00*/appendices/*.md")
 urls = {}
 for f in files:
     text = open(f, encoding="utf-8").read()
@@ -40,19 +40,20 @@ print(f"{len(urls)} links checked, {failed} failed")
 
 # Cross-references to appendix sections ("§C.4", "Appendix D §D.2") must match a real heading.
 import os
-headings = {}
-for f in glob.glob("appendices/*.md"):
-    letter = os.path.basename(f)[0]
+headings = {}                                  # (book directory, appendix letter) -> headings
+for f in glob.glob("book_00*/appendices/*.md"):
+    book, letter = f.split("/")[0], os.path.basename(f)[0]
     for line in open(f, encoding="utf-8"):
         m = re.match(r"#{2,4}\s+(" + letter + r"\.[0-9]+(?:\.[0-9]+)?)\b", line)
         if m:
-            headings.setdefault(letter, set()).add(m.group(1))
+            headings.setdefault((book, letter), set()).add(m.group(1))
 bad_refs = 0
-for f in glob.glob("chapters/*/README.md") + glob.glob("appendices/*.md") + glob.glob("reference/*.md"):
+for f in glob.glob("book_00*/chapters/*/README.md") + glob.glob("book_00*/appendices/*.md") + glob.glob("reference/*.md"):
     text = open(f, encoding="utf-8").read()
     for m in re.finditer(r"§([A-H]\.[0-9]+(?:\.[0-9]+)?)", text):
         ref = m.group(1)
-        if ref not in headings.get(ref[0], set()):
+        # a chapter may cite its own book's appendix or another book's ("Book 1's Appendix B §B.9"): accept any
+        if not any(ref in v for (b, l), v in headings.items() if l == ref[0]):
             print(f"BAD REF  §{ref}  (in {f})")
             bad_refs += 1
 total_refs = sum(len(v) for v in headings.values())

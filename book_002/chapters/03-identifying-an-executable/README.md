@@ -1,6 +1,6 @@
 # Chapter 3 — Identifying an Executable
 
-**Prerequisites:** the habits of [Book 1, Chapter 24](../../../chapters/24-linking/README.md) (you read an ELF file with `readelf` and `nm` there) and one look at a PE file in [Book 1, §25.13](../../../chapters/25-c-ffi/README.md). Book 2, Chapter 1 (the investigation workflow) and Chapter 2 (the workbench: the tools used here are all installed by it, and the Linux/WSL setup is [Appendix A of Book 1](../../../appendices/A-linux-wsl-setup.md)).
+**Prerequisites:** the habits of [Book 1, Chapter 24](../../../book_001/chapters/24-linking/README.md) (you read an ELF file with `readelf` and `nm` there) and one look at a PE file in [Book 1, §25.13](../../../book_001/chapters/25-c-ffi/README.md). Book 2, Chapter 1 (the investigation workflow) and Chapter 2 (the workbench: the tools used here are all installed by it, and the Linux/WSL setup is [Appendix A of Book 1](../../../book_001/appendices/A-linux-wsl-setup.md)).
 
 **By the end of this chapter you can:**
 - Say what a file is from its **bytes**, not its name, and check your answer with a second tool.
@@ -450,7 +450,7 @@ def pe_imports(data, p):
     return names
 ```
 
-The facts it reads: the machine type (`x86-64`), **PE32 versus PE32+** (the optional header's magic number: 32-bit versus 64-bit), the **subsystem** (3 is a console program; 2 a graphical one; 10 an **EFI application**: the same PE format is what UEFI firmware runs, [Book 1, Chapter 28](../../../chapters/28-uefi/README.md)), the **DLL flag** (`0x2000` in the file header's characteristics), and the **import table**: the DLLs and functions the program needs, the PE equivalent of `NEEDED` and `nm -D`.
+The facts it reads: the machine type (`x86-64`), **PE32 versus PE32+** (the optional header's magic number: 32-bit versus 64-bit), the **subsystem** (3 is a console program; 2 a graphical one; 10 an **EFI application**: the same PE format is what UEFI firmware runs, [Book 1, Chapter 28](../../../book_001/chapters/28-uefi/README.md)), the **DLL flag** (`0x2000` in the file header's characteristics), and the **import table**: the DLLs and functions the program needs, the PE equivalent of `NEEDED` and `nm -D`.
 
 <!-- run: python3 identify.py out/hello.exe -->
 ```text

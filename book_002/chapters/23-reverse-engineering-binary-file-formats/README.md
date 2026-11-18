@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** Book 2, Chapters 3 (identifying an executable: magic numbers, `file`, `xxd`), 4 (reading disassembly), 7 (static analysis) and 13 (system and library interfaces); from Book 1, [data layout and records](../../../chapters/12-records/README.md) (Chapter 12) and [files](../../../chapters/21-files/README.md) (Chapter 21).
+**Prerequisites:** Book 2, Chapters 3 (identifying an executable: magic numbers, `file`, `xxd`), 4 (reading disassembly), 7 (static analysis) and 13 (system and library interfaces); from Book 1, [data layout and records](../../../book_001/chapters/12-records/README.md) (Chapter 12) and [files](../../../book_001/chapters/21-files/README.md) (Chapter 21).
 
 **By the end of this chapter you can:**
 - Recognize a file's type from its first bytes, and say what you know and what you only suspect.

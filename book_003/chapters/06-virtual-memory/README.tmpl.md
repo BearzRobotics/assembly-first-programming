@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Book 1, Chapter 14](../../../chapters/14-dynamic-memory/README.md) (memory from the operating system), [Book 2, Chapter 14](../../../book_002/chapters/14-elf-internals/README.md) (ELF segments), [Chapter 5](../05-processes-and-threads/README.md) of this book (`fork`, `wait4`, signals, `/proc`). Zig 0.17.1, Linux x86-64, no libc.
+**Prerequisites:** [Book 1, Chapter 14](../../../book_001/chapters/14-dynamic-memory/README.md) (memory from the operating system), [Book 2, Chapter 14](../../../book_002/chapters/14-elf-internals/README.md) (ELF segments), [Chapter 5](../05-processes-and-threads/README.md) of this book (`fork`, `wait4`, signals, `/proc`). Zig 0.17.1, Linux x86-64, no libc.
 
 **By the end of this chapter you can:**
 - Explain what a virtual address is, how the processor turns it into a physical one, and what the kernel puts in the tables.

@@ -8,8 +8,8 @@ Nobody tells you what the program does; the chapter tells you how to know, how t
 
 You need: [Chapter 15](../15-pe-coff-internals/README.md) (PE files), [Chapter 18](../18-building-a-windows-analysis-environment/README.md) (the environment),
 [Chapter 20](../20-windows-apis-and-runtime-behavior/README.md) (API tracing) and [Chapter 21](../21-investigating-windows-applications/README.md) (the investigation habits), and from Book 1
-[Chapter 22](../../../chapters/22-debugging/README.md) (debugging) and [Chapter 23](../../../chapters/23-documentation/README.md) (documentation). The Linux and WSL setup is
-[Appendix A](../../../appendices/A-linux-wsl-setup.md); Ghidra is [Appendix B](../../appendices/B-ghidra-installation-and-workflow.md).
+[Chapter 22](../../../book_001/chapters/22-debugging/README.md) (debugging) and [Chapter 23](../../../book_001/chapters/23-documentation/README.md) (documentation). The Linux and WSL setup is
+[Appendix A](../../../book_001/appendices/A-linux-wsl-setup.md); Ghidra is [Appendix B](../../appendices/B-ghidra-installation-and-workflow.md).
 
 By the end of this chapter you can:
 - run a short, bounded investigation of a PE program from identification to a written report, with an evidence log that backs every finding;

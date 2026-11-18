@@ -7,7 +7,7 @@ itself: what the kernel promises to every process, what it refuses, and how a pr
 written `sys.zig`, a thin layer over the Linux system calls that the rest of this book builds on.
 
 **Prerequisites.** [Chapter 1](../01-what-is-systems-programming/README.md) (the stack, `trace.sh`). From Book 1:
-[system calls](../../../chapters/02-first-executable/README.md) and [the memory model](../../../chapters/04-registers-memory-instructions/README.md).
+[system calls](../../../book_001/chapters/02-first-executable/README.md) and [the memory model](../../../book_001/chapters/04-registers-memory-instructions/README.md).
 From Book 2: [Chapter 13](../../../book_002/chapters/13-system-and-library-interfaces/README.md) read the same boundary from outside.
 
 **By the end of this chapter you can** explain what the kernel does for a process and what the hardware enforces; call Linux

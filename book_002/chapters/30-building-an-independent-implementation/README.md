@@ -2,7 +2,7 @@
 
 <!-- diagrams: 3 -->
 
-**Prerequisites:** Book 2, Chapter 23 (binary file formats) and Chapter 24 ([network protocols](../24-reverse-engineering-network-protocols/README.md): its client and server written from a specification are this chapter's method in small), and Chapters 27, 28 and 29 of this part (clean-room principles, the clean-room workflow, behavioural specifications). From Book 1, [Chapter 22, debugging](../../../chapters/22-debugging/README.md), and the habit of tests that can fail.
+**Prerequisites:** Book 2, Chapter 23 (binary file formats) and Chapter 24 ([network protocols](../24-reverse-engineering-network-protocols/README.md): its client and server written from a specification are this chapter's method in small), and Chapters 27, 28 and 29 of this part (clean-room principles, the clean-room workflow, behavioural specifications). From Book 1, [Chapter 22, debugging](../../../book_001/chapters/22-debugging/README.md), and the habit of tests that can fail.
 
 **By the end of this chapter you can:**
 - Implement a program from a behavioural specification alone, and keep a **rule number** on every line of code that exists because of a rule.

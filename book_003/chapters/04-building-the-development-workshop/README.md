@@ -9,8 +9,8 @@ Nothing here is decoration. Every later chapter uses `zig build test`, `qemu-tes
 Part IV chapters (boot, interrupts, hardware) cannot be done without QEMU.
 
 **Prerequisites.** [Chapter 3](../03-zig-for-systems-programming/README.md) (Zig and `build.zig`),
-[Chapter 2](../02-understanding-the-operating-system-interface/README.md) (`sys.zig`); from Book 1, [debugging](../../../chapters/22-debugging/README.md)
-and the [boot sector chapter](../../../chapters/27-bios/README.md).
+[Chapter 2](../02-understanding-the-operating-system-interface/README.md) (`sys.zig`); from Book 1, [debugging](../../../book_001/chapters/22-debugging/README.md)
+and the [boot sector chapter](../../../book_001/chapters/27-bios/README.md).
 
 **By the end of this chapter you can** install and verify the pinned Zig; create a project from a template that has a library, tests,
 documentation and a format check; debug a Zig program with GDB and LLDB and know what each can and cannot show; take an executable apart
