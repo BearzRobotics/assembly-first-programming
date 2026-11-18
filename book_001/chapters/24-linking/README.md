@@ -308,11 +308,11 @@ $ readelf -S -W greeter
   [ 1] .text             PROGBITS        0000000000401000 001000 000037 00  AX  0   0  4
   [ 2] .data             PROGBITS        0000000000402000 002000 00001d 00  WA  0   0  1
   [ 3] .debug_aranges    PROGBITS        0000000000000000 00201d 000060 00      0   0  1
-  [ 4] .debug_info       PROGBITS        0000000000000000 00207d 000142 00      0   0  1
-  [ 5] .debug_abbrev     PROGBITS        0000000000000000 0021bf 000042 00      0   0  1
-  [ 6] .debug_line       PROGBITS        0000000000000000 002201 000085 00      0   0  1
-  [ 7] .symtab           SYMTAB          0000000000000000 002288 0000f0 18      8   4  8
-  [ 8] .strtab           STRTAB          0000000000000000 002378 00004c 00      0   0  1
+  [ 4] .debug_info       PROGBITS        0000000000000000 00207d 000154 00      0   0  1
+  [ 5] .debug_abbrev     PROGBITS        0000000000000000 0021d1 000042 00      0   0  1
+  [ 6] .debug_line       PROGBITS        0000000000000000 002213 000085 00      0   0  1
+  [ 7] .symtab           SYMTAB          0000000000000000 002298 0000f0 18      8   4  8
+  [ 8] .strtab           STRTAB          0000000000000000 002388 00004c 00      0   0  1
 ```
 
 `.text` is code (flags `A`lloc, e`X`ecute); `.data` is writable (`W`) data. The four `.debug_*` sections exist because the Makefile assembles with `-g`: they map addresses back to source lines for the debugger. `.symtab` and `.strtab` hold the symbols `nm` showed. Sections with address 0 are for tools and **are not loaded** when the program runs. (A `.bss` section appears only if the program has uninitialized data.)
