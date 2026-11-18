@@ -2,7 +2,7 @@
 
 <!-- diagrams: 4 -->
 
-**Prerequisites:** [Chapter 7](../07-static-analysis/README.md) (this chapter tests its findings), [Chapter 4](../04-reading-disassembly/README.md) (reading disassembly), and from Book 1 the debugger chapter ([Book 1, Chapter 22](../../../book_001/chapters/22-debugging/README.md)) and [Appendix C](../../../book_001/appendices/C-registers-flags-abi.md) for the calling convention. The GDB settings of [Chapter 2](../02-building-the-analysis-workbench/README.md) (`book2.gdbinit`) are assumed.
+**Prerequisites:** [Chapter 7](../07-static-analysis/README.md) (this chapter tests its findings), [Chapter 4](../04-reading-disassembly/README.md) (reading disassembly), and from Book 1 the debugger chapter ([Book 1, Chapter 22](../../../book_001/chapters/22-debugging/README.md)) and [Book 1's Appendix C](../../../book_001/appendices/C-registers-flags-abi.md) for the calling convention. The GDB settings of [Chapter 2](../02-building-the-analysis-workbench/README.md) (`book2.gdbinit`) are assumed.
 
 **By the end of this chapter you can:**
 - Start a program under GDB stopped at its first instruction, find where it was loaded, and turn an address from a static tool (a file address, or Ghidra's) into the address in the running process.

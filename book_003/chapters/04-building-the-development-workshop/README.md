@@ -40,9 +40,9 @@ When something is missing the script says so by name, and its exit status is 1. 
   MISSING  gdb                  (required)
 ```
 
-Install what is missing with your system's package manager (Appendix A lists the Ubuntu packages; on Ubuntu or WSL the needed-later group is
+Install what is missing with your system's package manager (Book 1's Appendix A lists the Ubuntu packages; on Ubuntu or WSL the needed-later group is
 `mtools dosfstools iproute2 iputils-ping qemu-system-arm`). On the machine this book was written on `mcopy` (mtools) and
-`qemu-system-aarch64` were missing when I ran the check; they are first needed in Chapters 10 and 20 respectively.
+`qemu-system-arm` were missing when I ran the check; they are first needed in Chapters 10 and 20 respectively.
 
 ## 4.2 Installing the pinned Zig
 

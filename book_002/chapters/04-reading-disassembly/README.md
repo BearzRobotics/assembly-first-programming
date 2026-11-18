@@ -1,6 +1,6 @@
 # Chapter 4 — Reading Disassembly
 
-**Prerequisites:** [Book 1, Chapter 9](../../../book_001/chapters/09-functions/README.md) (functions, the stack, the System V AMD64 calling convention) and [Appendix C](../../../book_001/appendices/C-registers-flags-abi.md); [Book 1, Chapter 5](../../../book_001/chapters/05-decisions-and-flags/README.md) (flags and jumps); [Book 1 Appendix B §B.9](../../../book_001/appendices/B-assembler-quick-reference.md) (Intel and AT&T syntax). Book 2, Chapter 3 (which file is this?).
+**Prerequisites:** [Book 1, Chapter 9](../../../book_001/chapters/09-functions/README.md) (functions, the stack, the System V AMD64 calling convention) and [Book 1's Appendix C](../../../book_001/appendices/C-registers-flags-abi.md); [Book 1, Chapter 5](../../../book_001/chapters/05-decisions-and-flags/README.md) (flags and jumps); [Book 1 Appendix B §B.9](../../../book_001/appendices/B-assembler-quick-reference.md) (Intel and AT&T syntax). Book 2, Chapter 3 (which file is this?).
 
 **By the end of this chapter you can:**
 - Produce a disassembly with `objdump` or `llvm-objdump`, in either syntax, and say what each column is.

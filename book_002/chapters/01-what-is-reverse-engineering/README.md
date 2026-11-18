@@ -310,7 +310,7 @@ Every line of that drawing is a claim about the code, and the earlier tools pred
 
 ### Step 7: `gdb`, ask the running program
 
-Stop the program just before the `call` to `strcmp` (at `0x40116f`, the address in the listing) and look at the two arguments, which on this platform are in `rdi` and `rsi` (the System V calling convention of Book 1, Chapter 25):
+Stop the program just before the `call` to `strcmp` (at `0x40116f`, the address in the listing) and look at the two arguments, which on this platform are in `rdi` and `rsi` (the System V calling convention of Book 1, Chapter 9):
 
 <!-- run: gdb -q -batch -ex 'set debuginfod enabled off' -ex 'break *0x40116f' -ex 'run guess' -ex 'x/s $rdi' -ex 'x/s $rsi' hello-secret 2>&1 | grep -E '^0x' | sed -e 's/^0x7ff[0-9a-f]*:/<stack address>:/' -e 's/\t/ /' -->
 ```console

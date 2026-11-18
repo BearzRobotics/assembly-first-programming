@@ -23,7 +23,7 @@ Before any technique, three rules that cost nothing.
 
 1. **Record what you have.** Take the file's hash before you do anything, and write it in your notes. `sha256sum` is enough. Everything else you write ("it packs with UPX", "it needs a key") is a claim about *this* file, and a different file will have a different hash.
 2. **Do not run what you do not have to.** Look at it first (`file`, `strings`, entropy: Chapter 3). Most of what you want to know about a program you can read from its bytes.
-3. **When you do run it, run it where it cannot hurt you.** A program you did not write can read your files, write them, and talk to the network. On a real unknown sample you use a **virtual machine** with no connection to anything you care about, and you take a **snapshot** before you start so that you can go back. (Appendix A and Chapter 2 describe the lab.) For the samples of this chapter, which are harmless, a lighter precaution is enough, and it is worth learning because it costs nothing:
+3. **When you do run it, run it where it cannot hurt you.** A program you did not write can read your files, write them, and talk to the network. On a real unknown sample you use a **virtual machine** with no connection to anything you care about, and you take a **snapshot** before you start so that you can go back. (Book 1's Appendix A and Chapter 2 describe the lab.) For the samples of this chapter, which are harmless, a lighter precaution is enough, and it is worth learning because it costs nothing:
 
 <!-- listing: safe-run.sh:1-10 -->
 ```bash

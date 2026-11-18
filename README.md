@@ -2,13 +2,13 @@
 
 A beginner-oriented introduction to programming through x86-64 Linux assembly (LLVM `llvm-mc`, Intel syntax).
 
-- [spec.md](spec.md) — project specification
+- [spec.md](book_001/spec.md) — project specification
 - [outlines/](outlines/) — the outlines of the series: [Book 1, this book](outlines/book_001.md), [Book 2, Reverse Engineering](outlines/book_002.md), [Book 3, Systems Programming](outlines/book_003.md)
-- [decisions.md](decisions.md) — resolved open questions
+- [decisions.md](book_001/decisions.md) — resolved open questions
 
 ## The series
 
-This repository holds three books. **Book 1, *Assembly-First Programming*,** is finished (31 chapters) and lives at the top level (`chapters/`, `appendices/`, `projects/`, ...). **Book 2, *Reverse Engineering*,** teaches how to investigate programs that already exist (Ghidra, Linux first, with a native Windows part); it is in progress in `book_002/` (Part I, chapters 1 to 6, is written). **Book 3, *Systems Programming*,** builds the software beneath the software, with Zig as the main language and assembly only where the hardware requires it; it is outlined and not started (`book_003/`). The outlines are in [outlines/](outlines/). The Linux and WSL setup of Book 1's Appendix A applies to all three books and is included in each.
+This repository holds three books. **Book 1, *Assembly-First Programming*,** (31 chapters) lives in `book_001/`. **Book 2, *Reverse Engineering*,** (36 chapters, with Windows chapters run on a real Windows 11 machine) teaches how to investigate programs that already exist: Ghidra, Linux first, then a native Windows part; it lives in `book_002/`. **Book 3, *Systems Programming*,** (36 chapters) builds the software beneath the software, with Zig 0.17.1 as the main language and assembly only where the hardware requires it; it lives in `book_003/`. All three are written; each is a draft that the tests keep honest. The outlines are in [outlines/](outlines/). The Linux and WSL setup of Book 1's Appendix A applies to all three books and is included in each.
 
 Build one book or all of them (each produces a PDF, a plain-text file, one Markdown file and one HTML page in `build/`):
 
@@ -34,8 +34,8 @@ Five parts, 27 chapters so far (the outline plans 31, with four more capstones):
 
 | Directory | Contents |
 |---|---|
-| `book/` | Assembled book output |
-| `book_002/`, `book_003/` | Book 2 (*Reverse Engineering*) and Book 3 (*Systems Programming*): their own `chapters/`, `appendices/`, `exercises/solutions/`. The rest of this table describes Book 1, which lives at the top level |
+| `build/` | Assembled book output (`make books`; not committed) |
+| `book_002/`, `book_003/` | Book 2 (*Reverse Engineering*) and Book 3 (*Systems Programming*): their own `chapters/`, `appendices/`, `exercises/solutions/` |
 | `outlines/` | The outline of each book |
 | `tools/` | The build (`build_pdf.py`), the test runner and the prose checker, shared by all three books |
 | `book_001/chapters/` | One directory per chapter: prose, examples, Makefile (the capstones, BIOS, UEFI, Arduino and RISC-V, are chapters 27 to 30; the optional Windows project is the end of chapter 25) |
