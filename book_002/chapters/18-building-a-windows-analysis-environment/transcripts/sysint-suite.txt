@@ -1,0 +1,7 @@
+# sigcheck64 Procmon64.exe handle64.exe autorunsc64.exe Listdlls64.exe strings64.exe   (Authenticode status of five of the tools)
+verified: Signed Signed Signed Signed Signed
+files in C:\Tools\Sysinternals: 164
+# autorunsc64 -a * -c   (CSV: the columns, the categories present on this machine, and how many entries point into C:\book2)
+columns: Time,Entry Location,Entry,Enabled,Category,Profile,Description,Company,Image Path,Version,Launch String
+categories: Boot Execute Codecs Drivers Explorer Image Hijacks Internet Explorer Known DLLs LSA Providers Logon Network Providers Packaged Apps Print Monitors Scheduled Tasks Services Winlogon Winsock Providers
+entries from C:\book2: 0

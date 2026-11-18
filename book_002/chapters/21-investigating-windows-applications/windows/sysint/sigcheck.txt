@@ -1,0 +1,18 @@
+# sigcheck64 greeter.exe
+Verified: Unsigned
+Publisher: n/a
+Company: n/a
+Description: n/a
+MachineType: 64-bit
+# sigcheck64 kernel32.dll
+Verified: Signed
+Publisher: Microsoft Windows
+Company: Microsoft Corporation
+Description: Windows NT BASE API Client DLL
+MachineType: 64-bit
+# sigcheck64 Procmon64.exe
+Verified: Signed
+Publisher: Microsoft Corporation
+Company: Sysinternals - www.sysinternals.com
+Description: Process Monitor
+MachineType: 64-bit

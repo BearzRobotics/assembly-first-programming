@@ -134,15 +134,47 @@ check("HeapAlloc  ordinal 877  forwarded to NTDLL.RtlAllocateHeap" in ex and "Wr
 check(rd("kernel32-writefile.txt").startswith("jmp\tqword ptr [rip + "), "windows: kernel32!WriteFile is one jmp through the IAT")
 nt = rd("ntdll-stubs.txt")
 check("NtWriteFile:\n    mov\tr10, rcx\n    mov\teax, 0x8\n" in nt and "mov\teax, 0x55" in nt and "mov\teax, 0xf\n" in nt, "windows: ntdll stubs, system call numbers 0x8, 0x55, 0xf on this build")
+# ---- the Sysinternals transcripts (windows/sysint/*.txt, recorded by vm_sysinternals.py on Windows 11 with the official Sysinternals Suite)
+SI = os.path.join(W, "sysint")
+rs = lambda n: open(os.path.join(SI, n), encoding="utf-8").read()
+st = rs("strings.txt")
+hs = subprocess.run(["strings", "-a", os.path.join(out, "host.exe")], capture_output=True, text=True).stdout
+check(all(x in hs and f"\n{x}\n" in st for x in ("plugin.dll", "plugin_name", "plugin_run")), "sysint: strings.exe finds the plugin's name and exports that `strings -a` finds on Linux")
+check("Click me" in st and "Click me" not in subprocess.run(["strings", "-a", os.path.join(out, "clicker.exe")], capture_output=True, text=True).stdout,
+      "sysint: strings.exe prints the UTF-16 string 'Click me' that Linux strings does not")
+sg = rs("sigcheck.txt")
+check("# sigcheck64 greeter.exe\nVerified: Unsigned" in sg and "Publisher: Microsoft Windows\nCompany: Microsoft Corporation" in sg and "Description: Process Monitor" in sg, "sysint: sigcheck: our program is unsigned, kernel32.dll and Procmon64.exe are signed by Microsoft")
+pg = rs("procmon-greeter.txt").split("\n")
+imgs = [l.split()[-1] for l in pg if l.startswith("Load Image")]
+check([i.lower() for i in imgs] == ["greeter.exe", "ntdll.dll", "kernel32.dll", "kernelbase.dll"] + [d.lower() for d in dlls("out/greeter.exe") if d.lower() != "kernel32.dll"],
+      f"sysint: Process Monitor's image list for greeter.exe = itself, ntdll, its imports and KernelBase {imgs}")
+check("Process Start       greeter.exe Ada" in pg and f"WriteFile           .\\greeter.log  SUCCESS  Length: {len(b'hello, Ada' + bytes([13, 10]))}" in pg and pg[-2] == "Process Exit        Exit Status: 3",
+      "sysint: Process Monitor: the 12 bytes appended to greeter.log, exit status 3 (len('Ada'))")
+ph = rs("procmon-host.txt")
+good, bad_ = ph.split("# host.exe   (helper.dll renamed")
+check(good.count("CreateFile          .\\helper.dll  SUCCESS") == 1 and good.rstrip().endswith("Exit Status: 0") and "Exit Status: 2" in bad_, "sysint: Process Monitor: host.exe finds helper.dll beside plugin.dll (exit 0), and without it ends with status 2")
+check("NAME NOT FOUND" in bad_ and bad_.index("Load Image          plugin.dll") < bad_.index("helper.dll  NAME NOT FOUND") and bad_.count("C:\\Windows\\System32\\helper.dll") == 2,
+      "sysint: the missing static dependency is searched for after plugin.dll is mapped: the application directory, then System32 (twice)")
+check("exit=2" in rd("host.txt") and "cannot load plugin.dll" in rd("host.txt"), "sysint: host.txt (without helper.dll) says the same as the Process Monitor trace: exit 2")
+c20 = os.path.join(CH, "..", "20-windows-apis-and-runtime-behavior", "transcripts")
+ld = open(os.path.join(c20, "sysint-listdlls-clicker.txt")).read().split("\n")[1:]
+need = {d.lower() for d in dlls("out/clicker.exe")} | {"ntdll.dll", "kernelbase.dll", "clicker.exe"}
+check(need <= {m.lower() for m in ld}, f"sysint: ListDLLs of the running clicker.exe has every DLL it imports, plus ntdll and KernelBase: missing {sorted(need - {m.lower() for m in ld})}")
 if os.environ.get("WINSSH") and os.environ.get("WINSCP") and os.environ.get("WINHOST"):
     tmpw = tempfile.mkdtemp()
     r = subprocess.run([sys.executable, "-I", os.path.join(CH, "vm_record.py"), tmpw], capture_output=True, text=True)
     check(r.returncode == 0, "windows: vm_record.py ran against the configured machine")
-    for f in sorted(os.listdir(W)):
+    for f in sorted(x for x in os.listdir(W) if os.path.isfile(os.path.join(W, x))):
         a, b = rd(f), open(os.path.join(tmpw, f), encoding="utf-8").read()
         if f == "modload.txt":
             a, b = [x for x in a.split() if x.lower() != "apphelp.dll"], [x for x in b.split() if x.lower() != "apphelp.dll"]
         check(a == b, f"windows: re-recorded {f} is identical")
+    tmps = tempfile.mkdtemp()
+    r = subprocess.run([sys.executable, "-I", os.path.join(CH, "vm_sysinternals.py"), tmps], capture_output=True, text=True)
+    check(r.returncode == 0, "sysint: vm_sysinternals.py ran against the configured machine")
+    for ch, d in (("21", SI), ("20", c20), ("18", os.path.join(CH, "..", "18-building-a-windows-analysis-environment", "transcripts"))):
+        for f in sorted(os.listdir(os.path.join(tmps, ch))):
+            check(open(os.path.join(d, f), encoding="utf-8").read() == open(os.path.join(tmps, ch, f), encoding="utf-8").read(), f"sysint: re-recorded {ch}/{f} is identical")
 else:
     print("skip  windows: no Windows machine configured (WINSSH, WINSCP, WINHOST): the recorded transcripts were checked")
 print("failures:", bad)

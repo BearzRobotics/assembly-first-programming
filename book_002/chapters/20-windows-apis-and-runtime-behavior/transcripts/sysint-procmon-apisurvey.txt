@@ -1,0 +1,20 @@
+# apisurvey.exe   (Process Monitor, filtered to this process; the child it starts exits with Exit Status: 7)
+Process Start       apisurvey.exe
+CreateFile          C:\ch20-note.txt  SUCCESS  Disposition: OverwriteIf
+WriteFile           C:\ch20-note.txt  SUCCESS  Length: 14
+ReadFile            C:\ch20-note.txt  SUCCESS  Length: 14
+SetDispositionInformationEx  C:\ch20-note.txt  SUCCESS
+CreateFile          C:\ch20-note.txt  NAME NOT FOUND  Disposition: Open
+RegCreateKey        HKCU\Software\BookTwo\Ch20  NAME NOT FOUND
+RegCreateKey        HKCU\Software\BookTwo  SUCCESS  Disposition: REG_CREATED_NEW_KEY
+RegCreateKey        HKCU\Software\BookTwo\Ch20  SUCCESS  Disposition: REG_CREATED_NEW_KEY
+RegSetValue         HKCU\Software\BookTwo\Ch20\Answer  SUCCESS  Type: REG_DWORD, Length: 4, Data: 42
+RegSetValue         HKCU\Software\BookTwo\Ch20\Name  SUCCESS  Type: REG_SZ, Length: 16, Data: reverse
+RegQueryValue       HKCU\Software\BookTwo\Ch20\Answer  SUCCESS  Type: REG_DWORD, Length: 4, Data: 42
+RegQueryValue       HKCU\Software\BookTwo\Ch20\Name  SUCCESS  Type: REG_SZ, Length: 16, Data: reverse
+RegDeleteKey        HKCU\Software\BookTwo\Ch20  SUCCESS
+RegDeleteKey        HKCU\Software\BookTwo  SUCCESS
+Process Create      "C:\book2\sysint\apisurvey.exe" child  SUCCESS
+CreateFile          .\plug2.dll  SUCCESS
+Process Exit        Exit Status: 0
+images loaded: apisurvey.exe ntdll.dll kernel32.dll KernelBase.dll advapi32.dll msvcrt.dll sechost.dll bcrypt.dll rpcrt4.dll plug2.dll

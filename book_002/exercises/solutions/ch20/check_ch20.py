@@ -85,6 +85,19 @@ for name in ("windows-run.txt", "windows-layers.txt", "windows-search.txt", "win
     check(len(open(os.path.join(CH, "transcripts", name)).read()) > 20, f"windows: stored transcript {name} exists")
 check("plug2_twice(21) = 63" in open(os.path.join(CH, "transcripts", "windows-search.txt")).read(), "windows: the decoy in the current directory wins on Windows too")
 check("KERNELBASE!CreateFileW" in open(os.path.join(CH, "transcripts", "windows-layers.txt")).read(), "windows: the CreateFileW stack goes through KERNELBASE")
+# the Sysinternals transcripts (recorded on Windows 11 by ../21-.../vm_sysinternals.py)
+tr = lambda n: open(os.path.join(CH, "transcripts", n), encoding="utf-8").read()
+src = open(os.path.join(CH, "samples", "apisurvey.c")).read()
+pm = tr("sysint-procmon-apisurvey.txt")
+check("return 7;" in src and "the child it starts exits with Exit Status: 7" in pm, "sysint: Process Monitor: the child's exit status 7 is the one in apisurvey.c")
+check("hello, handles" in src and "WriteFile           C:\\ch20-note.txt  SUCCESS  Length: 14" in pm and "ReadFile            C:\\ch20-note.txt  SUCCESS  Length: 14" in pm,
+      "sysint: Process Monitor: 14 bytes written and read back (the length of 'hello, handles')")
+check("Data: 42" in pm and "answer = 42" in src and "Type: REG_SZ, Length: 16, Data: reverse" in pm, "sysint: Process Monitor: Answer = 42 as REG_DWORD, Name as REG_SZ (8 characters, 16 bytes in the registry's UTF-16)")
+check(pm.index("RegSetValue") < pm.index("RegDeleteKey") < pm.index("Process Create") and "RegCreateKey        HKCU\\Software\\BookTwo\\Ch20  NAME NOT FOUND" in pm,
+      "sysint: Process Monitor: the registry events come in the order of the source: create (the key is not found first), set, query, delete, then the process")
+check("CreateFile          .\\plug2.dll  SUCCESS" in pm and pm.rstrip().endswith("plug2.dll"), "sysint: Process Monitor: plug2.dll is opened from the program's directory and mapped last")
+hd = tr("sysint-handle-clicker.txt")
+check("File       (RW-) C:\\book2\\sysint" in hd and "Directory  \\KnownDlls" in hd and "Desktop" in hd, "sysint: handle.exe shows the directory handle, \\KnownDlls and the desktop")
 if winvm.available():
     import capture_windows
     tmp = tempfile.mkdtemp(prefix="ch20-win-")

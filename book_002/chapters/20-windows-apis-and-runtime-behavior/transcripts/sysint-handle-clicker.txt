@@ -1,0 +1,8 @@
+# handle64 -a -p clicker.exe   (handle values and the unnamed handles are left out)
+handle types: ALPC Desktop Directory EtwRegistration Event File IRTimer IoCompletion Key Mutant Semaphore TpWorkerFactory WaitCompletionPacket WindowStation
+Desktop    \Default
+Directory  \BaseNamedObjects
+Directory  \KnownDlls
+File       (RW-) C:\book2\sysint
+Key        HKCU\Control Panel\International
+Key        HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options

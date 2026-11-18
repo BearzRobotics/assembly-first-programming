@@ -1,0 +1,8 @@
+# strings64 -n 6 host.exe | findstr plugin
+plugin.dll
+plugin_name
+plugin_run
+%s is not a plugin
+plugin %s: run(2, 3) = %d
+# strings64 -n 5 clicker.exe | findstr /c:"Click me"   (the string table is UTF-16: strings.exe prints it)
+Click me

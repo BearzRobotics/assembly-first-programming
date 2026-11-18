@@ -21,7 +21,7 @@ Part IV is about Windows, and I have to be plain about the limit of this book's 
 
 - **A real Windows machine, late in the writing.** A Windows 11 guest (version 23H2, build 10.0.22631) became reachable over `ssh`. It has **WinDbg** installed (the Store package `Microsoft.WinDbg`, version 1.2611.4001.0) and LLVM. I ran the *same PE files* on it, natively, and I ran WinDbg's console engine `cdb.exe` on them. Everything marked **run on Windows 11 23H2 (10.0.22631)** was run there; its output is kept in [`transcripts/`](transcripts/) and pinned by the prose test (a Windows guest is only needed to *re-capture* it: `make windows`, section 18.13; the tests pass without one).
 
-What I could **not** run: **Process Monitor, Process Explorer and the rest of Sysinternals** (the package manager's download did not match its recorded hash on the guest, and I did not override that), x64dbg, a kernel debugger, a virtual machine of my own (the guest was given to me; its hypervisor is not part of what I tested). Those parts of the chapter are written from the tools' documentation and marked **written from documentation, not run**. Where the text says what a Windows tool prints and the label is not "run on Windows", it is because I read it in the manual; I will not show you output of a tool I did not run.
+What I could **not** run: Process Explorer and the graphical tools of Sysinternals (the command-line and capture tools of the suite *were* run, see section 18.4), x64dbg, a kernel debugger, a virtual machine of my own (the guest was given to me; its hypervisor is not part of what I tested). Those parts of the chapter are written from the tools' documentation and marked **written from documentation, not run**. Where the text says what a Windows tool prints and the label is not "run on Windows", it is because I read it in the manual; I will not show you output of a tool I did not run.
 
 <!-- expect: x86_64-w64-mingw32-gcc --version | head -1 => 13-win32 -->
 <!-- expect: clang --version | head -1 => 21.1.8 -->
@@ -87,7 +87,7 @@ Everything in this book that you run is **written by us**: small, deterministic,
 
 This book does not teach you to build or to use malware, and it does not use any. If a file you meet in your own work is hostile, the discipline above is the minimum.
 
-## 18.4 The tools of the guest (WinDbg run on Windows; the rest written from documentation)
+## 18.4 The tools of the guest (WinDbg and the Sysinternals command-line tools run on Windows; the rest written from documentation)
 
 Install these in the base image, then snapshot. Names and install routes change, so treat this list as a map and use each tool's own current page.
 
@@ -98,6 +98,12 @@ Install these in the base image, then snapshot. Names and install routes change,
 | Observe | **Sysinternals** suite: Process Monitor, Process Explorer, Autoruns, Sigcheck, Handle, ListDLLs, Strings, TCPView | what a program does to files, the registry, processes, handles, DLLs and the network. Chapter 20. |
 | Read | **PE tools:** `dumpbin` (comes with Visual Studio's build tools), PE-bear, CFF Explorer, Ghidra | headers, imports, resources, disassembly |
 | Symbols | a local **symbol cache** (`C:\Symbols`) and Microsoft's public symbol server | names for Windows' own DLLs (section 18.6) |
+
+**How the Sysinternals Suite got onto the guest (run on Windows 11 23H2, 10.0.22631).** I first tried the package manager, and `winget`'s download of the suite failed its hash check against the manifest; I did not override that. I downloaded the official `SysinternalsSuite.zip` directly from `download.sysinternals.com` instead, checked its Authenticode signatures (all `Valid`), and unpacked it into `C:\Tools\Sysinternals` (164 files). The zip's SHA-256 was `E7F49D1F4477E416B3051636DC44929B20AE025B46A1EE4CD8C1F1E869AF6AE6` when I took it on 2026-11-17; **Sysinternals updates its tools in place at the same address**, so a download on another day hashes differently, and a hash taken now is a record, not a promise. That is also why the record of section 18.8 has a "Sysinternals download date". Sigcheck, a tool of the suite, confirms the signature of five of the tools; and Autoruns' command-line version (`autorunsc64 -a * -c`) lists everything that starts at logon, boot, or by schedule as CSV. The guest's list is its own and is not kept; the transcript keeps only what does not depend on the machine: the columns, the categories, and that none of the book's own programs is in it:
+
+{{run: cat transcripts/sysint-suite.txt}}
+
+Chapter 20 uses Process Monitor and Handle on the chapter's own programs, and Chapter 21 uses Process Monitor, Strings and Sigcheck; Process Explorer is a graphical tool that I did not drive, and its description in these chapters is *written from documentation, not run*. [`vm_sysinternals.py`](../21-investigating-windows-applications/vm_sysinternals.py) records all of these transcripts.
 
 On the Linux side of the bench, for the same questions, you already have the equivalents. This table is the one to keep, because it is what let this chapter test its reading of PE files without a guest:
 

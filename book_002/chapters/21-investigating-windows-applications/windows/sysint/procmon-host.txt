@@ -1,0 +1,29 @@
+# host.exe   (everything in place)
+Process Start       host.exe
+Load Image          host.exe
+Load Image          ntdll.dll
+Load Image          kernel32.dll
+Load Image          KernelBase.dll
+Load Image          msvcrt.dll
+CreateFile          .\plugin.dll  SUCCESS
+Load Image          plugin.dll
+CreateFile          .\helper.dll  SUCCESS
+Load Image          helper.dll
+Process Exit        Exit Status: 0
+# host.exe   (helper.dll renamed: the static dependency of plugin.dll is gone)
+Process Start       host.exe
+Load Image          host.exe
+Load Image          ntdll.dll
+Load Image          kernel32.dll
+Load Image          KernelBase.dll
+Load Image          msvcrt.dll
+CreateFile          .\plugin.dll  SUCCESS
+Load Image          plugin.dll
+CreateFile          .\helper.dll  NAME NOT FOUND
+CreateFile          C:\Windows\System32\helper.dll  NAME NOT FOUND
+CreateFile          C:\Windows\System\helper.dll  NAME NOT FOUND
+CreateFile          C:\Windows\helper.dll  NAME NOT FOUND
+CreateFile          .\helper.dll  NAME NOT FOUND
+CreateFile          C:\Windows\System32\helper.dll  NAME NOT FOUND
+CreateFile          C:\Windows\helper.dll  NAME NOT FOUND
+Process Exit        Exit Status: 2

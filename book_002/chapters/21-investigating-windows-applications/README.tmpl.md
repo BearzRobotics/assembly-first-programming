@@ -13,7 +13,7 @@
 
 ## 21.0 What was run, and what was not
 
-Every program in this chapter was **cross-built on Linux** with MinGW-w64, and **run twice**: under **Wine** on the author's Linux machine, and on a real **Windows 11 23H2** (version 10.0.22631.6199) virtual machine that the author could reach over `ssh` for this chapter. The Wine runs are in the blocks you can re-run with `make test`; the Windows runs are **transcripts recorded on the virtual machine** and kept in [`windows/`](windows/): [`vm_record.py`](vm_record.py) re-records them when the three environment variables it names point at such a machine, and without them `make test` checks the recorded files. I label each result: *run on Windows 11 23H2 (10.0.22631)*, or *under Wine 10.0* (a compatibility layer, with its own implementation of the Windows interfaces), or **written from documentation, not run**. What was not available on the Windows machine: Sysinternals (Process Monitor and the rest were not installed) and the Ghidra GUI; the Ghidra work in this chapter is headless, on Linux, on the same PE files.
+Every program in this chapter was **cross-built on Linux** with MinGW-w64, and **run twice**: under **Wine** on the author's Linux machine, and on a real **Windows 11 23H2** (version 10.0.22631.6199) virtual machine that the author could reach over `ssh` for this chapter. The Wine runs are in the blocks you can re-run with `make test`; the Windows runs are **transcripts recorded on the virtual machine** and kept in [`windows/`](windows/): [`vm_record.py`](vm_record.py) re-records them when the three environment variables it names point at such a machine, and without them `make test` checks the recorded files. I label each result: *run on Windows 11 23H2 (10.0.22631)*, or *under Wine 10.0* (a compatibility layer, with its own implementation of the Windows interfaces), or **written from documentation, not run**. The Sysinternals tools were installed on the virtual machine later: `winget`'s download of the suite failed its hash check (and I did not override that), so I fetched the official `SysinternalsSuite.zip` from `download.sysinternals.com` directly, checked that its Authenticode signatures are valid, and unpacked it into `C:\Tools\Sysinternals` (the zip's SHA-256 was `E7F49D1F4477E416B3051636DC44929B20AE025B46A1EE4CD8C1F1E869AF6AE6` on 2026-11-17; Sysinternals updates its tools in place, so a download on another day hashes differently). Three of them were run on this chapter's programs and are marked *run on Windows 11 (10.0.22631)* in section 21.9: Process Monitor, `strings.exe` and Sigcheck; [`vm_sysinternals.py`](vm_sysinternals.py) re-records their transcripts in [`windows/sysint/`](windows/sysint/). Process Explorer is a graphical tool and was **written from documentation, not run**. Not available on the machine: the Ghidra GUI; the Ghidra work in this chapter is headless, on Linux, on the same PE files.
 
 <!-- expect: x86_64-w64-mingw32-gcc --version | head -1 => 13-win32 -->
 <!-- expect: wine --version => wine-10.0 -->
@@ -259,7 +259,23 @@ The second run is the answer to a question the import table raises: the plugin f
 
 {{run: cd out && WINEDEBUG=+loaddll wine host.exe 2>&1 | grep ' Loaded ' | grep -o '\(plugin\|helper\)\.dll'}}
 
-A plugin that is not in the same directory is searched for by the DLL search order, a source of security problems that is **written from documentation, not run** here: the documentation of `LoadLibrary` lists the order (the application's directory first), and a name without a path is how planting a DLL works. A reverse engineer who sees `LoadLibraryA` with a name that comes from outside the program writes that down.
+**Watching it happen: Process Monitor, `strings.exe` and Sigcheck (run on Windows 11 23H2, 10.0.22631).** The debugger told me the order of the modules. Process Monitor (Sysinternals; `procmon /Quiet /Minimized /BackingFile pm.pml` records, `procmon /Terminate` stops it, `procmon /OpenLog pm.pml /SaveAs pm.csv` turns the log into CSV) tells me what the process *asked the system for*, with a result for each request. The transcripts below are that CSV filtered to one process at a time (time stamps, process ids and addresses are left out). First `greeter.exe Ada`: its image list is itself, `ntdll.dll`, `kernel32.dll`, `KernelBase.dll` and `msvcrt.dll`, and the log file is opened, written with **12 bytes** (`hello, Ada` and CR LF) and closed, as `windows/greeter.log.txt` showed from the other side:
+
+{{run: cat windows/sysint/procmon-greeter.txt}}
+
+Then `host.exe`, in place and with `helper.dll` renamed. The missing static dependency is searched for **after** `plugin.dll` has been mapped, in the application's directory, then in `C:\Windows\System32` and the other system directories (a second pass repeats the search); each miss is a `NAME NOT FOUND`, and the process ends with status 2, which is the same fact as `cannot load plugin.dll` above. (After these the real trace continued through the directories of this machine's `PATH`; they are left out because they belong to the machine.)
+
+{{run: cat windows/sysint/procmon-host.txt}}
+
+`strings.exe` (Sysinternals) differs from the Linux `strings` in one useful way: it prints **both** one-byte and UTF-16 strings by default. It finds the plugin's name and its export names as above, and it prints `Click me`, which is a UTF-16 string-table entry of `clicker.exe` that `strings -a` does not show:
+
+{{run: cat windows/sysint/strings.txt}}
+
+Sigcheck says who signed a file. The programs of this book are not signed, a Microsoft DLL and a Sysinternals tool are, and `Verified: Signed` here means that the Authenticode signature checks out against the file, not that the file is harmless:
+
+{{run: cat windows/sysint/sigcheck.txt}}
+
+The DLL search order in general (the documentation of `LoadLibrary` lists it, the application's directory first) is **written from documentation, not run**, apart from the lines above; the way planting a DLL works is that a name without a path is searched for in those places in that order. A reverse engineer who sees `LoadLibraryA` with a name that comes from outside the program writes that down.
 
 ## 21.10 Following execution through Windows libraries
 

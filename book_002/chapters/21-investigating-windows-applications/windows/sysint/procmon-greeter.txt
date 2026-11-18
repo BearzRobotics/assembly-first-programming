@@ -1,0 +1,11 @@
+# greeter.exe Ada   (Process Monitor, the events of this process: starts, images, the log file, exit)
+Process Start       greeter.exe Ada
+Load Image          greeter.exe
+Load Image          ntdll.dll
+Load Image          kernel32.dll
+Load Image          KernelBase.dll
+Load Image          msvcrt.dll
+CreateFile          .\greeter.log  SUCCESS
+WriteFile           .\greeter.log  SUCCESS  Length: 12
+CloseFile           .\greeter.log  SUCCESS
+Process Exit        Exit Status: 3

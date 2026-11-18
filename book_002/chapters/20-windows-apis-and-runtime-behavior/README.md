@@ -18,7 +18,7 @@ Two environments, as in Chapters 18 and 19, and now I can compare them.
 - **Wine 10.0** (`wine-10.0`, a compatibility layer, headless in a private prefix) runs everything and provides *tracers* that Windows does not have: `WINEDEBUG=+relay` logs every call and return of every DLL function, `+loaddll` logs every DLL load. I wrote two small tools on top of them: [`apitrace.py`](apitrace.py) and [`loadtrace.py`](loadtrace.py). What they show is **Wine's implementation**: the shape of the layering is the one Windows has, and the names and the details are Wine's.
 - **A Windows 11 guest, 23H2, build 10.0.22631**, reached over `ssh`, ran the *same PE files* natively, and WinDbg's console engine `cdb.exe` ran on them there. Everything marked **run on Windows 11 23H2 (10.0.22631)** was run on it; the transcripts are in [`transcripts/`](transcripts/) and pinned by the prose test (a guest is only needed to *re-capture* them: `make windows`; the tests pass without one).
 
-What I could **not** run: Process Monitor, Process Explorer and Sysinternals (not installed on the guest), API Monitor, a kernel debugger. Those are **written from documentation, not run**.
+The Sysinternals Suite was installed on the guest later than the other tools (`winget`'s download failed its hash check and I did not override that; I fetched the official `SysinternalsSuite.zip` from `download.sysinternals.com`, checked its Authenticode signatures, and unpacked it into `C:\Tools\Sysinternals`, [Chapter 18](../18-building-a-windows-analysis-environment/README.md)): **Process Monitor** and **`handle.exe`** and **ListDLLs** were then run on this chapter's programs, and those passages say *run on Windows 11 (10.0.22631)*. What I could **not** run: Process Explorer (a graphical tool that I did not drive), API Monitor, a kernel debugger. Those are **written from documentation, not run**. [`../21-investigating-windows-applications/vm_sysinternals.py`](../21-investigating-windows-applications/vm_sysinternals.py) re-records the Sysinternals transcripts in `transcripts/sysint-*.txt`.
 
 <!-- expect: x86_64-w64-mingw32-gcc --version | head -1 => 13-win32 -->
 <!-- expect: ./winerun.sh --version => wine-10.0 -->
@@ -243,7 +243,25 @@ plug2.dll
 sechost
 ```
 
-`user32`, `GDI32`, `win32u`, and `gdi32full` and `msvcp_win` that the real Windows adds. A console program that imports `user32` pays for it with a graphics library at startup. For analysis the fact is a clue: a program that imports `USER32`/`GDI32` creates windows, reads input or draws; Chapter 21 follows one.
+`user32`, `GDI32`, `win32u`, and `gdi32full` and `msvcp_win` that the real Windows adds. A live view of the same fact, from Sysinternals ListDLLs on Chapter 21's `clicker.exe` (a GUI program, `user32` and `gdi32` imported) while it waits for messages (*run on Windows 11 (10.0.22631)*; the base addresses and sizes differ at every run and are left out, and `apphelp.dll`, a compatibility shim that Windows added in some runs, is left out as in Chapter 21):
+
+<!-- run: cat transcripts/sysint-listdlls-clicker.txt -->
+```text
+# listdlls64 clicker.exe   (the module names, in load order; bases and sizes differ at every run)
+clicker.exe
+ntdll.dll
+KERNEL32.DLL
+KERNELBASE.dll
+msvcrt.dll
+USER32.dll
+win32u.dll
+GDI32.dll
+gdi32full.dll
+msvcp_win.dll
+ucrtbase.dll
+```
+
+The order is the loader's: the program, then `ntdll`, `KERNEL32`, `KERNELBASE` that every process has, `msvcrt` (a static import), and `USER32` with the DLLs it brings. ListDLLs shows a running process; `lm` in `cdb` shows the same list in a debugger, and `listdlls64 -v` (version information) and `-u` (unsigned modules only) are options that I read in its documentation and did not run. A console program that imports `user32` pays for it with a graphics library at startup. For analysis the fact is a clue: a program that imports `USER32`/`GDI32` creates windows, reads input or draws; Chapter 21 follows one.
 
 ## 20.4 Handles and object management
 
@@ -274,7 +292,21 @@ CloseHandle(same handle again) -> FALSE, GetLastError() = 6
 
 `NtClose` gives the **NTSTATUS** `0xC0000008` (`STATUS_INVALID_HANDLE`); `RtlNtStatusToDosError`, `NTDLL`'s translator, maps it to the **Win32 error** 6 (`ERROR_INVALID_HANDLE`); and `CloseHandle`, which calls `NtClose` and translates, returns `FALSE` with `GetLastError()` = 6. Windows printed the same three lines (transcript above). The mapping is how every Win32 failure you see is built from an NT one, and why an error you cannot explain in Win32 can be explained by the `NTSTATUS` below it.
 
-*Written from documentation, not run:* Process Explorer's lower pane (View ▸ Show Lower Pane ▸ Handles) and Sysinternals `handle.exe` list the handles of a process with their types and names; WinDbg's `!handle` does the same in a debugger.
+*Run on Windows 11 (10.0.22631):* `handle64.exe -a -p clicker.exe` (Sysinternals) lists the handles of a running process with their types and names. The transcript is of Chapter 21's `clicker.exe` while it waits for messages; the handle values and the unnamed handles are left out, because they differ from run to run. A GUI program that does nothing yet holds a directory handle (its current directory, `File (RW-)`: the permissions it was opened with), the `\KnownDlls` directory (the list of system DLLs that the loader maps without searching), registry keys, and a window station and desktop:
+
+<!-- run: cat transcripts/sysint-handle-clicker.txt -->
+```text
+# handle64 -a -p clicker.exe   (handle values and the unnamed handles are left out)
+handle types: ALPC Desktop Directory EtwRegistration Event File IRTimer IoCompletion Key Mutant Semaphore TpWorkerFactory WaitCompletionPacket WindowStation
+Desktop    \Default
+Directory  \BaseNamedObjects
+Directory  \KnownDlls
+File       (RW-) C:\book2\sysint
+Key        HKCU\Control Panel\International
+Key        HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options
+```
+
+*Written from documentation, not run:* Process Explorer's lower pane (View ▸ Show Lower Pane ▸ Handles) shows the same list in a window; WinDbg's `!handle` does the same in a debugger.
 
 ## 20.5 Registry access
 
@@ -321,7 +353,31 @@ status 1
 
 The two agree in substance and differ in the wording of the messages (a full stop; `ERROR:` and the longer sentence) and in the blank lines I removed: **do not compare tool output text across Windows and Wine; compare behaviour**. The exit status 1 for a missing key is the same.
 
-*Written from documentation, not run:* Process Monitor's registry events (`RegCreateKey`, `RegSetValue`, `RegQueryValue`, with the key path, the value and a **result** column) are the standard way to watch a program's registry use without a debugger; Chapter 26's samples are the kind of program where that matters.
+*Run on Windows 11 (10.0.22631):* Process Monitor's registry events (`RegCreateKey`, `RegSetValue`, `RegQueryValue`, with the key path, the value and a **result** column) are the standard way to watch a program's registry use without a debugger. This is `apisurvey.exe` under `procmon /Quiet /Minimized /BackingFile` (filtered to that process, repeated lines shown once, time stamps and ids left out). Read the registry lines against the source: the key `Ch20` is first *not found* (`NAME NOT FOUND`) and so created, `Answer` is set as `REG_DWORD` 42, `Name` as `REG_SZ`, and the keys are deleted at the end. `Length: 16` for `reverse` is 8 UTF-16 characters including the terminator: the `A` function converted the string to the wide form that the registry stores. The file events are the same program's section 1, and the last lines are section 4 and the DLL of section 5 (the child's exit status 7 is the one in the source). Chapter 26's samples are the kind of program where this view matters.
+
+<!-- run: cat transcripts/sysint-procmon-apisurvey.txt -->
+```text
+# apisurvey.exe   (Process Monitor, filtered to this process; the child it starts exits with Exit Status: 7)
+Process Start       apisurvey.exe
+CreateFile          C:\ch20-note.txt  SUCCESS  Disposition: OverwriteIf
+WriteFile           C:\ch20-note.txt  SUCCESS  Length: 14
+ReadFile            C:\ch20-note.txt  SUCCESS  Length: 14
+SetDispositionInformationEx  C:\ch20-note.txt  SUCCESS
+CreateFile          C:\ch20-note.txt  NAME NOT FOUND  Disposition: Open
+RegCreateKey        HKCU\Software\BookTwo\Ch20  NAME NOT FOUND
+RegCreateKey        HKCU\Software\BookTwo  SUCCESS  Disposition: REG_CREATED_NEW_KEY
+RegCreateKey        HKCU\Software\BookTwo\Ch20  SUCCESS  Disposition: REG_CREATED_NEW_KEY
+RegSetValue         HKCU\Software\BookTwo\Ch20\Answer  SUCCESS  Type: REG_DWORD, Length: 4, Data: 42
+RegSetValue         HKCU\Software\BookTwo\Ch20\Name  SUCCESS  Type: REG_SZ, Length: 16, Data: reverse
+RegQueryValue       HKCU\Software\BookTwo\Ch20\Answer  SUCCESS  Type: REG_DWORD, Length: 4, Data: 42
+RegQueryValue       HKCU\Software\BookTwo\Ch20\Name  SUCCESS  Type: REG_SZ, Length: 16, Data: reverse
+RegDeleteKey        HKCU\Software\BookTwo\Ch20  SUCCESS
+RegDeleteKey        HKCU\Software\BookTwo  SUCCESS
+Process Create      "C:\book2\sysint\apisurvey.exe" child  SUCCESS
+CreateFile          .\plug2.dll  SUCCESS
+Process Exit        Exit Status: 0
+images loaded: apisurvey.exe ntdll.dll kernel32.dll KernelBase.dll advapi32.dll msvcrt.dll sechost.dll bcrypt.dll rpcrt4.dll plug2.dll
+```
 
 ## 20.6 File and process operations
 
@@ -329,7 +385,7 @@ The file functions are the ones in the traces above: `CreateFileW(name, access, 
 
 A process is created with `CreateProcessA/W`: the command line, flags, and a structure that receives **two handles** (process and its first thread) and two ids. `apisurvey` starts a copy of itself with the argument `child`, waits with `WaitForSingleObject` on the process handle (a process is a waitable object), and reads `GetExitCodeProcess`: `status 7`. On Windows we saw the stack of the call: `CreateProcessA` → `CreateProcessInternalA/W` → `NtCreateUserProcess`. A single NT call creates the process. In Wine's trace the same function also opens the executable (`NtOpenFile`, `NtQueryDirectoryFile`) before `NtCreateUserProcess` and `NtResumeThread`: the loader's work, visible.
 
-*Written from documentation, not run:* in Process Monitor, filter on `Operation is Process Create` and `Path` to see which program a program starts, and in Process Explorer the process tree shows parent and child.
+*Run on Windows 11 (10.0.22631):* in Process Monitor the `Process Create` line of the transcript in section 20.5 shows which program a program starts (the same executable, with the argument `child`), and the child's `Process Exit` carries its status. *Written from documentation, not run:* in Process Explorer the process tree shows parent and child.
 
 ## 20.7 DLL loading
 
@@ -521,7 +577,7 @@ KERNEL32.LoadLibraryA  'plug2.dll'
 3. **A loader trace**: which DLLs, from where (`loadtrace.py`, section 20.7).
 4. **A debugger with breakpoints on the API**: `cdb`'s stacks of section 20.3.
 
-*Written from documentation, not run:* **Process Monitor** shows file, registry, process and thread events with a *Result* column (`SUCCESS`, `NAME NOT FOUND`, `ACCESS DENIED`) for any program, with filters; a program that "looks in four places before it finds its configuration" shows as four `NAME NOT FOUND` lines and one `SUCCESS`. **API Monitor**-class tools log calls with decoded arguments. The `apitrace.py --strings` output above is the same information, at a smaller scale and for a program you can run under Wine.
+*Run on Windows 11 (10.0.22631):* **Process Monitor** shows file, registry, process and thread events with a *Result* column (`SUCCESS`, `NAME NOT FOUND`, `ACCESS DENIED`) for any program, with filters; a program that "looks in several places before it finds a file" shows as several `NAME NOT FOUND` lines and one `SUCCESS`: [Chapter 21](../21-investigating-windows-applications/README.md) shows `host.exe` searching for a missing `helper.dll` that way. *Written from documentation, not run:* **API Monitor**-class tools log calls with decoded arguments. The `apitrace.py --strings` output above is the same information, at a smaller scale and for a program you can run under Wine.
 
 ## 20.10 Guided exercises
 

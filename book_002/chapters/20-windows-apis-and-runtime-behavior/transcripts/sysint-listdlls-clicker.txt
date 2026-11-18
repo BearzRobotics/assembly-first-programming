@@ -1,0 +1,12 @@
+# listdlls64 clicker.exe   (the module names, in load order; bases and sizes differ at every run)
+clicker.exe
+ntdll.dll
+KERNEL32.DLL
+KERNELBASE.dll
+msvcrt.dll
+USER32.dll
+win32u.dll
+GDI32.dll
+gdi32full.dll
+msvcp_win.dll
+ucrtbase.dll

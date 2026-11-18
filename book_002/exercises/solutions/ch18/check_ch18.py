@@ -127,5 +127,8 @@ check("the two keys are identical: yes" in open(os.path.join(CH, "transcripts", 
 check("(private pdb symbols)" in open(os.path.join(CH, "transcripts", "windows-symbols.txt")).read() and "(no symbols)" in open(os.path.join(CH, "transcripts", "windows-nopdb.txt")).read(), "windows: with the PDB private symbols, without it no symbols")
 check(open(os.path.join(CH, "transcripts", "windows-version.txt")).read().strip() == "10.0.22631", "windows: the transcripts come from build 10.0.22631")
 
+su = open(os.path.join(CH, "transcripts", "sysint-suite.txt"), encoding="utf-8").read()
+check("verified: Signed Signed Signed Signed Signed\n" in su and "files in C:\\Tools\\Sysinternals: 164\n" in su, "sysint: the tools of the suite verify as Signed; 164 files in the folder")
+check("columns: Time,Entry Location,Entry,Enabled,Category,Profile,Description,Company,Image Path,Version,Launch String\n" in su and "entries from C:\\book2: 0\n" in su, "sysint: Autoruns' CSV columns; nothing of ours starts at logon")
 print("FAIL" if failed else "all pass")
 sys.exit(1 if failed else 0)
