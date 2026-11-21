@@ -1,5 +1,5 @@
-# Chapter 35, exercise 5 — write the specification (milestone M5)
+# Chapter 35, exercise 5 — the plug-in interface and the row layout (milestone M5)
 
-The result is `spec.md` in this directory: 16 numbered rules (R1-R16), each stating observed behaviour, with the inferred and untested parts marked. It follows `templates/spec-template.md` (transport, framing, messages, state, errors, limits, quirks, security observations, what was not tested).
-A good spec states the *boundary rules* (LF lines, length-prefixed payload, one more LF after MSG), the *digest recipe* with the text it covers, every limit with its exact edge (159 / 160, 256 / 257, 16, 8) and every quirk that a compatible server needs (non-numeric length is 0, counter nonce).
-Test of the spec: `qtp.py` (exercises 6 and 7) was written from `spec.md` only and passes the interoperability matrix: `check_ch35.py`, claims R17 and R18.
+The plug-ins' exports: `python3 pe.py exports out/report_text.dll` -> `Render` (ordinal 1), `Version` (ordinal 2). The decompilation of `main` calls `GetProcAddress(hModule, "Render")` and calls the result with four arguments
+(rows, count, buffer, capacity): `Render(const Row *rows, int n, char *out, int cap)`. The row layout is proved by an experiment, not guessed: `probe_plugin.c` is a plug-in of our own that reports the distance between two
+rows (24) and the integers at offsets 16 and 20 of the first row (qty and price). `plugin=probe.dll` is enough to use it. Claim C14. A DLL that is found but has no `Render` stops the program with `plugin has no Render` (exit 4): C10.

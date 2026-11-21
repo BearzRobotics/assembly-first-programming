@@ -1,5 +1,13 @@
-# Chapter 8, exercise 4: the chunks
+# Chapter 8, exercise 4: the callees of `main`
 
-`./labserver.sh ./gdbb.sh gdb/s5-callback.gdb out/curl-stripped -s -o /dev/null http://127.0.0.1:18087/big.bin` shows **7** calls: six of 16,384 bytes and one of 1,696 (6 x 16,384 + 1,696 = 100,000).
+`./gh.sh run curl-stripped ReDefineFunction 0x10dda0 main` and then `./gh.sh run curl-stripped ReCallGraph 0x10dda0 1` give five functions of `main`'s own and three library calls (`fcntl`, `signal`, `open`: the descriptor check and `signal(SIGPIPE, SIG_IGN)`, which the source confirms in `tool_main.c`). With the answer key (`python3 -I keymap.py ADDRESS...`):
 
-**Why:** libcurl passes downloaded data to the write callback in pieces of at most `CURL_MAX_WRITE_SIZE`, which `include/curl/curl.h` defines as 16,384 (16 KiB). That is a documented upper bound on the size of a *call*; the library may deliver less in one call (a network read can return a short piece), and with this local transfer it happened to deliver full chunks. The last call carries the remainder.
+| Ghidra address | Size | Name in the answer key | What it is for |
+|---|---|---|---|
+| `0x113e30` | 196 | `globalconf_init` | set up the tool's global configuration (called first) |
+| `0x113f00` | 243 | `globalconf_free` | release it at the end |
+| `0x11f7e0` | 226 | `errorf` | report an error to the user |
+| `0x122550` | 2,357 | `operate` | run the whole operation: parse the command line, set up and perform the transfers |
+| `0x1273d0` | 19 | `tool_init_stderr` | set up the stream errors are written to |
+
+The sizes are the numbers Ghidra prints (addresses in the function body); `nm -S` on the symbol build gives slightly different ones for the same functions, because it includes alignment padding.

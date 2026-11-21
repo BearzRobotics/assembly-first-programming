@@ -1,11 +1,13 @@
-# Chapter 5, exercise 4 - the structure from the evidence
+# Chapter 5, exercise 4: a virtual call
 
-| offset | evidence | field |
+`nm out/shapes` gives `_ZTV6Circle` at `0x402058`. The words there (readable with `objdump -s --start-address=0x402058 --stop-address=0x402080 out/shapes`) are:
+
+| Address | Content | What it is |
 |---|---|---|
-| 0 | `find_account`: `*piVar2 == param_1`, the first dword of each element is compared with the argument | `uint id` |
-| 4 | `apply_fee`: `*(int *)(param_1 + 4)` is read, multiplied by the percentage and written back | `int balance` |
-| 8 | `*(byte *)(param_1 + 8) & 1` is tested | flags (a bit set); the code reads one byte, so the width is a guess |
-| 10 | `main` passes `lVar4 + 10` to the checksum function and to `printf("%s")` | `char name[12]` (the size up to the next 4-byte boundary after 22) |
-| size | `find_account` steps `piVar2 + 6`: six dwords | 24 bytes |
+| `0x402058` | `0` | offset-to-top |
+| `0x402060` | `0` | the RTTI pointer (null: built with `-fno-rtti`) |
+| `0x402068` | `0x4014c0` | `Circle::~Circle()` (complete object destructor) |
+| `0x402070` | `0x4014e8` | `Circle::~Circle()` (deleting destructor) |
+| `0x402078` | `0x4013ca` | `Circle::area() const` |
 
-The compiler's own layout (`./offsets`): `sizeof = 24`, `id` at 0 (4), `balance` at 4 (4), `flags` at 8 (2), `name` at 10 (12). `check_ch05.py` runs Ghidra's `ReStruct` with these fields and compares the offsets and sizes with `offsets`: they are equal. The only thing the code could not tell us is that `flags` is two bytes wide, and `name` has 12 bytes (the loop in `checksum` reads until a zero byte, and never says where the array ends: the 2 bytes of padding are invisible too).
+Every `Circle` holds `0x402068`, the address of the first *function* slot (that is the `PTR__Circle_00402068` of the decompiler). The slot at `0x10` from it is `0x402078`, whose content is `0x4013ca`, the address of `area`. The first two slots are the two destructors, which is why the first user-declared virtual function is at offset `0x10`.

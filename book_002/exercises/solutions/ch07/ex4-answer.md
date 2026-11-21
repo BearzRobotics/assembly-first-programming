@@ -1,13 +1,17 @@
-# Chapter 7, exercise 4: the callees of `main`
+# Chapter 7, exercise 4 - when does a switch stop being a table?
 
-`./gh.sh run curl-stripped ReDefineFunction 0x10dda0 main` and then `./gh.sh run curl-stripped ReCallGraph 0x10dda0 1` give five functions of `main`'s own and three library calls (`fcntl`, `signal`, `open`: the descriptor check and `signal(SIGPIPE, SIG_IGN)`, which the source confirms in `tool_main.c`). With the answer key (`python3 -I keymap.py ADDRESS...`):
+`python3 ex4-switch-experiment.py` builds seven variants of `classify` with `gcc -O2` and classifies the code:
 
-| Ghidra address | Size | Name in the answer key | What it is for |
-|---|---|---|---|
-| `0x113e30` | 196 | `globalconf_init` | set up the tool's global configuration (called first) |
-| `0x113f00` | 243 | `globalconf_free` | release it at the end |
-| `0x11f7e0` | 226 | `errorf` | report an error to the user |
-| `0x122550` | 2,357 | `operate` | run the whole operation: parse the command line, set up and perform the transfers |
-| `0x1273d0` | 19 | `tool_init_stderr` | set up the stream errors are written to |
+```text
+cases 0..5 (classify)      table lookup of constants
+plus case 8                table lookup of constants
+plus case 20               table lookup of constants
+plus case 50               table lookup of constants   (a table of BYTES: movsx eax,BYTE PTR [rdi+.rodata])
+plus case 100              jump table (indirect jmp)   (for 0..5; the case 100 is a separate comparison and sete)
+plus case 1000             jump table (indirect jmp)
+cases 0,10,20,30,40,50     5 comparisons, no table
+```
 
-The sizes are the numbers Ghidra prints (addresses in the function body); `nm -S` on the symbol build gives slightly different ones for the same functions, because it includes alignment padding.
+So the answer depends on what you mean by "stops": a *table of constants* is kept while the values are close together (even with a gap of 40 entries, as a table of bytes);
+it is replaced by a *jump table* when a case value is far away (100 and 1000); and by a *compare chain* when the cases are spread out (every tenth value). The compiler's choice is a trade of table size against
+the number of comparisons, so there is no single number: this is why you recognize all three shapes (§7.8).

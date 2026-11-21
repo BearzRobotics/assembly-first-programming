@@ -1,14 +1,17 @@
-# Exercise 1: the table of headers (spoilers)
+# Exercise 1: the exit statuses (spoilers)
 
-| File | Version | Flags | Channels | Records declared | Records present |
-|---|---:|---:|---:|---:|---:|
-| `kettle_v1.sgl` | 1 | 0 | (none stored) | 31 | 31 |
-| `pump_v1.sgl` | 1 | 0 | (none stored) | 41 | 41 |
-| `greenhouse_v2.sgl` | 2 | 0 | 3 | 45 | 45 |
-| `greenhouse_v2f.sgl` | 2 | 1 | 3 | 45 | 45 |
-| `lab_v3.sgl` | 3 | 0 | 2 | 51 | 51 |
-| `lab_v3z.sgl` | 3 | 1 | 2 | 51 | 51 |
-| `corrupt_v2.sgl` | 2 | 0 | 3 | 45 | 45 |
-| `truncated_v1.sgl` | 1 | 0 | (none stored) | 31 | 25 |
+Commands (run in `out/`, `echo $?` after each; the checker `check_ch33.py` re-runs all of them):
 
-`truncated_v1.sgl` declares more records than it holds: 212 bytes = 12 + 8 × 25 [C06]. The version is byte 4 and the flags byte 5 in every file [C01]; the count is at offset 6 (16 bits) in version 1 [C02], at offset 12 (32 bits) in version 2 [C07], in the META chunk in version 3 [C13]; the channels are byte 6 of version 2 [C07] and the first byte of the CHAN chunk in version 3 [C13]. The checker computes the table from the files and compares it with this one.
+| Status | Situation | Command | Evidence |
+|---:|---|---|---|
+| 0 | normal run | `echo 1 \| ./histo` | prints one bucket [C14] |
+| 1 | invalid option | `./histo -z` | `invalid option -- 'z'`, then the help on standard error [C14] |
+| 1 | width not positive, from the configuration file | `printf 'width=-5\n' > x.conf; echo 7 \| ./histo -c x.conf` | `histo: width must be positive` [C13] |
+| 2 | no numbers | `./histo data/empty.txt` | `histo: no data` [C14] |
+| 2 | too many bad lines | `./histo data/mostly-bad.txt` | `histo: too many bad lines (3 of 5)` and the histogram [C15] |
+| 2 | strict mode | `HISTO_STRICT=1 ./histo data/edges.txt` | stops at the first bad line [C18] |
+| 3 | missing input | `./histo /nonexistent` | `No such file or directory` [C14] |
+| 3 | missing configuration | `./histo -c /nonexistent` | `cannot read config` [C14] |
+| 4 | `calloc` or `realloc` fails | cannot be provoked by input of normal size | in the code: `perror` then `mov edi,4; call exit` at the `.cold` parts of `add_value` and `print_histogram` [C14] |
+
+The nightly job can cause status 2 with a few bad lines: the rule is `bad * 100 > max_bad * lines`; `max_bad` is 10 unless the configuration file says otherwise, so 2 bad lines in 10 fail and 1 in 10 passes [C15]. It comes from the global `cfg` (default 10, key `max_bad`) read by `load_config`.

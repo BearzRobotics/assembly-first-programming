@@ -1,29 +1,14 @@
-# Chapter 11, independent challenge - `inventory`
+# Chapter 11, independent challenge - `challenge`
 
-Three structures, recovered from the stripped `out/inventory` (functions at `0x401150`, `0x4011a0`, `0x40122b`):
+The six functions, as they were recovered. The ABI-level prototype is what the binary says; the source's is in the last column.
 
-```c
-struct sample {            /* sample_sum, 0x401150: a loop over 16-byte elements */
-    uint64_t t;            /* +0   8   (never read by sample_sum; main stores 100, 200, 300 here) */
-    int16_t  v[3];         /* +8   3 x 2: three signed words read at +8, +0xa, +0xc (movsx WORD) and added */
-    uint8_t  ok;           /* +14  1   tested first (cmp BYTE PTR [..+0xe], 0): only rows with ok != 0 are summed */
-                           /* +15  padding; sizeof == 16 (the loop's stride is 0x10) */
-};
+| address | recovered prototype | evidence | in the source |
+|---|---|---|---|
+| `0x401140` | `void *make_big(void *result, int n)` | `rdi` is written through (`mov [rdi],rsi`, `[rdi+8]`, `[rdi+0x10]`) and the function **begins** with `mov rax,rdi`: a **hidden result pointer**, the System V convention for a structure that does not fit in `rax:rdx`; so `esi` is the only *real* argument, and the 24 bytes written through `rdi` are the result | `struct big make_big(int n)` |
+| `0x401159` | `int logf_like(const char *fmt, ...)` | the prologue **spills `rsi`, `rdx`, `rcx`, `r8`, `r9`** to the stack without otherwise reading them, then `test al, al; je` guards the spill of `xmm0`..`xmm7`: the prologue of a **variadic** function; the one argument it *does* read is `rdi` (`mov r8, rdi`: the format, passed on to `__vsnprintf_chk` as its fifth argument) | `int logf_like(const char *fmt, ...)` |
+| `0x401216` | `float half(float x)` | `xmm0` read, `xmm0` written, `mulss`: single precision (`ss`, not `sd`) | `float half(float x)` |
+| `0x40121f` | `int clamp(int v, int lo, int hi)` | `edi`, `esi`, `edx` compared and selected with `cmovle`/`cmovge`; callers read `eax` | `int clamp(int, int, int)` |
+| `0x40122c` | `unsigned char checksum8(const unsigned char *p, size_t n)` | `rdi` a pointer (read through `[rdx]`), `rsi` a 64-bit count (`test rsi, rsi`, and `add rdi, rsi` computes the end of the array); the callers read **`al`** only | same |
+| `0x401255` | `void swap_pair(struct pair *p)` | `rdi` a pointer used to load and store two 32-bit fields; nothing in `rax` before `ret`, and the caller reads no result | same |
 
-struct chunk {             /* chunk_append, 0x4011a0: walks [c+0] until null, calloc(1, 0x28) */
-    struct chunk *next;    /* +0   8   the chain pointer; the walk is  c = [c]  until it is 0 */
-    uint32_t used;         /* +8   4   incremented by n after memcpy */
-    uint8_t  data[28];     /* +12  28  memcpy target at c+12+used; the limit tested is 0x1c = 28 */
-};                         /* sizeof == 40 = 0x28, the size given to calloc */
-
-struct cmd {               /* cmd_cost, 0x40122b: a switch on the byte at +0 against 'R' (0x52), 'W' (0x57), 'D' (0x44) */
-    uint8_t op;            /* +0   1   the tag */
-    union {                /* +4   (4-byte aligned: the arms start with a 4-byte field) */
-        struct { uint32_t addr; uint16_t len; } read;    /* 'R': len at +8, a word */
-        struct { uint32_t addr; uint32_t val; } write;   /* 'W': val at +8, a dword, tested against zero */
-        struct { uint16_t ms; } wait;                    /* 'D': ms at +4, a word */
-    } a;
-};                         /* sizeof == 12 (op, 3 bytes of padding, an 8-byte union) */
-```
-
-What they might be: a sensor reading with a validity flag, a chain of fixed-size buffer chunks (append fills the last one and links a fresh one when the data does not fit), and a tagged command (read, write, wait) with a cost for each. `check_ch11.py` compares the offsets above with `ptype /o` of the symbol build and checks the numbers it can find in the stripped code (the `calloc` size, the 28-byte limit, the tag characters).
+The two traps, in the guesser's own words (`python3 sigguess.py out/challenge 0x401140:25 0x401159:189`): for `make_big` it says *two arguments, returns void*: the argument count is **off by one** (the pointer is the result) and the return is **wrong** (the result is the memory, and `rax` returns the same pointer). For `logf_like` it says **fourteen arguments**: the six spilled registers and the eight vector ones all look like reads before writes. Neither is a bug in the heuristic; both are what the rules *mean* applied to a convention that bends them, and the fix is **to know the convention's exceptions**: a function whose first act is to store into the memory `rdi` points at, and return `rdi`, returns a structure; a function that dumps all argument registers at entry is variadic. `check_ch11.py` verifies every row against the real code and the source.

@@ -1,0 +1,7 @@
+# Chapter 23, documentation exercise
+
+**Microsoft x64** (the "x64 calling convention" page): arguments that are not 1, 2, 4 or 8 bytes (and every array) are passed **by reference**: the caller makes a copy and passes its address; a return value that does not fit in 64 bits is returned through a **hidden pointer** that the caller passes in `rcx` (the other arguments move up by one) and the function returns that pointer in `rax`. Verified on `make_pair` (hidden pointer: stores through `rcx`, then `mov rax, rcx`) and on `take_triple` (reads through `rcx`).
+
+**System V** (psABI, section 3.2.3, parameter passing): aggregates of at most 16 bytes are classified per eightbyte (INTEGER, SSE, ...) and passed in registers; larger ones (and some others) are class MEMORY and passed on the stack. A 16-byte struct is returned in `rax:rdx`. Verified: `make_pair` returns in `rax` and `rdx`; `take_triple` (24 bytes, class MEMORY) is read from the stack at `[rsp + 8]`.
+
+**A 16-byte struct passed on the stack:** the rules put a struct in MEMORY when it is larger than 16 bytes, or when it contains an unaligned field, and also when **there are not enough registers left** for all of its eightbytes. Example: `struct pair {int64_t a, b;}` passed as the *sixth* integer argument: only one register (`r9`) is left, the struct needs two, so the **whole struct goes to the stack** and `r9` is skipped. The checker compiles `f(int64_t a, int64_t b, int64_t c, int64_t d, int64_t e, struct pair p)` and finds the pair read from `[rsp + 8]` and `[rsp + 0x10]`, not from `r9`.

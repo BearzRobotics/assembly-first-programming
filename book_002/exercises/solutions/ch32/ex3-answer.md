@@ -1,9 +1,11 @@
-# Exercise 3: what the help does not say (spoilers)
+# Chapter 32, exercise 3: read a licence
 
-How to find them from the binary alone: `strings` and Ghidra's string list show `HISTO_CONF`, `HISTO_STRICT`, `histo.audit` and `--audit`-like text; `nm -D` shows `getenv`; the decompilation of `main` shows the `getopt_long` option table with three entries (`csv`, `help`, `audit`) of which the help text mentions two.
+File: `book_002/case-study/src/curl-8.23.0/COPYING` (curl 8.23.0). The checker prints the lines it relies on.
 
-- `--audit` (and any abbreviation: `--a`): writes `histo.audit` with `lines=… bad=… values=…` in the current directory [C19].
-- `HISTO_STRICT` in the environment, whatever its value: the first bad line ends the run with status 2 and no histogram [C18].
-- `HISTO_CONF`: the configuration file to use, after `-c` and before `./histo.conf` [C10].
+- **Permits:** "Permission to use, copy, modify, and distribute this software for any purpose with or without fee".
+- **Condition:** "provided that the above copyright notice and this permission notice appear in all copies".
+- **Disclaims:** the software is provided "AS IS", "WITHOUT WARRANTY OF ANY KIND", and the holders are not liable for "any claim, damages or other liability".
+- **Advertising:** "Except as contained in this notice, the name of a copyright holder shall not be used in advertising or otherwise to promote the sale, use or other dealings in this Software without prior written authorization of the copyright holder."
+- **Reverse engineering:** the word does not appear. The licence does not restrict studying the program; the source is public anyway.
 
-Each was shown by a run: `echo 5 | ./histo --a; cat histo.audit` prints `lines=1 bad=0 values=1`; `printf '1\nx\n' | HISTO_STRICT= ./histo` prints the strict-mode message and exits 2.
+What this teaches: reading a licence is reading for *grants*, *conditions*, *disclaimers* and *restrictions*, and noting what is absent. It does not tell you what the law says about a program whose licence is silent.

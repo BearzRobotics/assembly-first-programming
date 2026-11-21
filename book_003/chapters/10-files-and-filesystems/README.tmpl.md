@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Book 1, Chapter 21](../../../book_001/chapters/21-files/README.md) (files from assembly: `open`, `read`, `write`, `close`), [Book 1, Chapter 15](../../../book_001/chapters/15-data-structures/README.md) (arrays and records laid out in memory) and [Book 2, Chapter 14](../../../book_002/chapters/14-elf-internals/README.md) (a binary format read with a parser you wrote). From this book: nothing yet beyond the language basics of Chapters 3 and 4 (Zig 0.17.1, `zig build`); the system-call layer this chapter uses, `src/sys.zig`, is explained here.
+**Prerequisites:** [Book 1, Chapter 21](../../../book_001/chapters/21-files/README.md) (files from assembly: `open`, `read`, `write`, `close`), [Book 1, Chapter 15](../../../book_001/chapters/15-data-structures/README.md) (arrays and records laid out in memory) and [Book 2, Chapter 15](../../../book_002/chapters/15-elf-internals/README.md) (a binary format read with a parser you wrote). From this book: nothing yet beyond the language basics of Chapters 3 and 4 (Zig 0.17.1, `zig build`); the system-call layer this chapter uses, `src/sys.zig`, is explained here.
 
 **By the end of this chapter you can:**
 - Say what a file descriptor is, what an open file description is, and what an inode is, and show with a program that they are three different things.

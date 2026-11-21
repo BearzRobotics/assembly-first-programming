@@ -209,7 +209,7 @@ $ wc -c out/hello_pie out/hello_static
 ```
 
 <!-- expect: python3 -c "import os; print(os.path.getsize('out/hello_static') // os.path.getsize('out/hello_pie'))" => 51 -->
-The static one is more than fifty times larger (51 times, by integer division), because it contains the part of the C library it uses. That is the first thing you will notice when you meet one, and the reason a static binary is *harder to read*: most of its code is the library's, not the author's (Chapter 6 returns to this).
+The static one is more than fifty times larger (51 times, by integer division), because it contains the part of the C library it uses. That is the first thing you will notice when you meet one, and the reason a static binary is *harder to read*: most of its code is the library's, not the author's (Chapter 7 returns to this).
 
 **PIE versus shared library.** Both are type `DYN`. The *dynamic section* tells them apart: a PIE program has the flag `DF_1_PIE` (bit `0x08000000` of the tag `DT_FLAGS_1`, defined in `elf.h`); a plain shared library does not.
 
@@ -307,7 +307,7 @@ $ nm out/hello_stripped
 nm: out/hello_stripped: no symbols
 ```
 
-`out/hello_stripped` is the same program built with `gcc -s`. Its `.text` section (the machine code) is byte for byte the same as the other's (I compared them with `objcopy -O binary -j .text`), and the names are gone. **A stripped binary has no `main`**: finding it is a skill, and it is the subject of Chapter 4 and Chapter 6. What a stripped binary does keep is the **dynamic** symbols (`nm -D` lists them): a dynamically linked program must say which library functions it imports, so `puts` is still there.
+`out/hello_stripped` is the same program built with `gcc -s`. Its `.text` section (the machine code) is byte for byte the same as the other's (I compared them with `objcopy -O binary -j .text`), and the names are gone. **A stripped binary has no `main`**: finding it is a skill, and it is the subject of Chapter 4 and Chapter 7. What a stripped binary does keep is the **dynamic** symbols (`nm -D` lists them): a dynamically linked program must say which library functions it imports, so `puts` is still there.
 
 <!-- run: nm -D out/hello_stripped | grep ' U ' -->
 ```text
@@ -324,7 +324,7 @@ $ readelf -p .comment out/hello_stripped | tail -2
   [     0]  GCC: (Ubuntu 15.2.0-16ubuntu1) 15.2.0
 ```
 
-This is how you learn which compiler, and which version, built a program: useful because compilers have habits (Chapter 6). It can be wrong, since anybody can edit a section (`objcopy --update-section`), so treat it as a clue, not a proof. Second, **`.note.gnu.build-id`** is a hash of the file's contents that the linker adds: 20 bytes here. Two builds with the same build id are the same bytes; a debugger uses it to match a binary with its separate debug-information file. The value differs from machine to machine for the same source (paths and toolchains differ), so the book does not quote one. Record it in your notes (Chapter 2's habit).
+This is how you learn which compiler, and which version, built a program: useful because compilers have habits (Chapter 7). It can be wrong, since anybody can edit a section (`objcopy --update-section`), so treat it as a clue, not a proof. Second, **`.note.gnu.build-id`** is a hash of the file's contents that the linker adds: 20 bytes here. Two builds with the same build id are the same bytes; a debugger uses it to match a binary with its separate debug-information file. The value differs from machine to machine for the same source (paths and toolchains differ), so the book does not quote one. Record it in your notes (Chapter 2's habit).
 
 Our tool reads sections in its fourth stage:
 
@@ -466,7 +466,7 @@ out/hello.exe
   packed:    no
 ```
 
-`hello.exe` is the program of Book 1, §25.13, built here with the same assembly file and GNU `ld`'s PE mode. It imports one DLL, `kernel32.dll`, and has no C runtime: Chapter 15 is about reading PE files properly.
+`hello.exe` is the program of Book 1, §25.13, built here with the same assembly file and GNU `ld`'s PE mode. It imports one DLL, `kernel32.dll`, and has no C runtime: Chapter 16 is about reading PE files properly.
 
 > **Look it up.** Microsoft's PE format document is the authority: <https://learn.microsoft.com/en-us/windows/win32/debug/pe-format>. Find the table of **Windows subsystems** and the **optional header data directories** (index 1 is the import table, index 14 the "CLR Runtime Header"), and the **Characteristics** flags (`IMAGE_FILE_DLL`, `0x2000`). I read each of those three tables in the page and checked the values against the tool's output.
 
@@ -496,7 +496,7 @@ $ xxd -l 8 out/Hello.class
 
 A **.NET** program is a PE file in which data directory 14, the **CLR header**, is not empty. That is exactly the test in the tool's PE branch (`runtime: native (no CLR header)` for `hello.exe`). There is no .NET runtime on this machine, so I **could not build or run a managed PE file**; the test follows Microsoft's PE specification, and I checked it only on a native one.
 
-> **Native, managed, or something else?** For a `.pyc` or a Lua bytecode file the same question applies, and each has its own magic number. The question to ask of any file is the same one: *what interprets these bytes?* Chapter 17 treats managed and virtual-machine programs properly.
+> **Native, managed, or something else?** For a `.pyc` or a Lua bytecode file the same question applies, and each has its own magic number. The question to ask of any file is the same one: *what interprets these bytes?* Chapter 18 treats managed and virtual-machine programs properly.
 
 ## 3.8 Other architectures, other bitnesses
 
@@ -767,6 +767,6 @@ The solution is in `book_002/exercises/solutions/ch03/`; the check script re-der
 
 ## 3.15 What to carry forward
 
-Chapter 4 reads the machine code of a program that Chapter 3 has already identified. Chapter 5 imports the same files into Ghidra, which does most of this chapter's work by itself on import: now you know what it is reading when it says "x86:LE:64:default" and "ELF". Chapter 14 and Chapter 15 return to ELF and PE in detail.
+Chapter 4 reads the machine code of a program that Chapter 3 has already identified. Chapter 6 imports the same files into Ghidra, which does most of this chapter's work by itself on import: now you know what it is reading when it says "x86:LE:64:default" and "ELF". Chapter 15 and Chapter 16 return to ELF and PE in detail.
 
 *Checked:* every output in this chapter is pinned to the programs in this directory by `make prose`; the tool and the samples are tested by `make test` (`check_identify.py`, the solutions' `check_ch03.py`). The pinned outputs were produced on Ubuntu 26.04 with GCC 15.2.0, UPX 4.2.4, binutils 2.46, LLVM 21.1.8 and Python 3.14.4; other toolchains give different sizes and addresses, and different compiler comments. **Not tested:** a real Mach-O program, a .NET assembly, a Windows machine.

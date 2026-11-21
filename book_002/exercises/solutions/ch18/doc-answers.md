@@ -1,5 +1,9 @@
-# Chapter 18, documentation exercise
+# Chapter 18, documentation exercise: the Java class file format
 
-1. `0x8000` in `DllCharacteristics` is `IMAGE_DLLCHARACTERISTICS_TERMINAL_SERVER_AWARE` (the program is designed to run in a Terminal Services environment). The check: set in `symdemo.exe` (0x8160) and `mystery18.exe` (0x8000), not in `hello_mingw.exe` (0x0160). The other bits used in this chapter: 0x20 high-entropy VA, 0x40 dynamic base, 0x100 NX compatible, 0x4000 control-flow guard.
-2. The debug directory entry (28 bytes: characteristics, timestamp, version, type, size, address, raw pointer) points to the CodeView record: the signature `RSDS` (4 bytes), the GUID (16), the age (4, at +20), then the PDB path as a NUL-terminated string (at +24). Checked on `out/symdemo.exe`: signature at the entry's raw pointer, age 1, path `symdemo.pdb`. (`pe_info.py` prints the raw pointer in its JSON output.)
-3. A symbol path is `srv*<local cache>*<server>`; the file is stored under `NAME.pdb/<GUID><age>/NAME.pdb`, the GUID in uppercase hexadecimal without dashes and the age in hexadecimal. `pe_info.py --debug` computes this key. Written from the documentation, not run against a real server.
+1. JVMS §4.1 (`ClassFile`): the first four bytes are `u4 magic` = `0xCAFEBABE`; then `u2 minor_version`, `u2 major_version`, `u2 constant_pool_count`. In `Tally.class`:
+   `python3 classdump.py out/Tally.class` prints `magic cafebabe   version 69.0   constant pool: 75 entries` (the stored count is 76: it is one more than the number of entries).
+2. Major version 69 is Java SE 25 (45 is JDK 1.1 and each release adds one; `file` also says `Java SE 25`).
+3. JVMS §7.5, `ireturn`: opcode 172 (0xac). The bytes of `weight`'s code (`classdump.py out/Tally.class --code weight`) are `1a 9c 00 0a 05 1a 74 68 a7 00 04 1a ac`: the last byte is 0xac and `javap -c`
+   shows `ireturn` at offset 12; `1a` is `iload_0`, `9c` is `ifge`, `05` is `iconst_2`, `74` is `ineg`, `68` is `imul`, `a7` is `goto`.
+4. Python: `dis` documents that a `.pyc` header is 16 bytes in current versions and that the bytecode changes between versions: the header's magic `2b0e0d0a` is Python 3.14's and
+   `importlib.util.MAGIC_NUMBER` returns the same.

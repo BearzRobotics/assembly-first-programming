@@ -1,4 +1,5 @@
-# Chapter 25, exercise 6: the checksum
+# Chapter 25, exercise 6: UDP
 
-Flip bit 0 of byte 10 (the minor version, 2 becomes 3) and boot the file with the loader: it prints `ACME-RV boot loader` and then `bad header checksum`, and stops without printing `boot ok`. The sum of the first 28 bytes is now 1 more than the stored checksum at offset 28. Writing the new sum (`sum(img[:28])` as a little-endian 32-bit word at offset 28) repairs it: the loader then prints `image version 1.3` and the same table. Done in Python in `check_ch25.py` (copy, flip, boot, repair, boot).
-Why it matters: a **checksum** protects against accidents, not against an attacker: anyone who can edit the header can recompute it. A signature would be different (it needs a key you do not have).
+`kvc udp PORT` sends one datagram, `KVP?` (four ASCII bytes), and gets `KVP1 tcp=PORT\n` back: **text**, no frame, no checksum of ours (UDP has its own) and no connection (`socket(AF_INET, SOCK_DGRAM)`, then `sendto` and `recvfrom`, no `connect`;
+`./demos.sh udp_strace`). A datagram that is anything else, such as `hello?` (`python3 probe.py ./out/kvd udp-junk`), gets **no answer**: the client would wait for ever, so it needs a timeout, which
+TCP would have reported as a closed connection. The same server answers on the same *number* for TCP and UDP because they are different port spaces. (Evidence: `check_ch25.py`, exercise 6.)

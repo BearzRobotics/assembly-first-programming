@@ -2,7 +2,7 @@
 
 <!-- diagrams: 5 -->
 
-**Prerequisites:** [Chapter 8, Executable Loading](../08-executable-loading/README.md) (the loader this project restricts), [Chapter 6, Virtual Memory](../06-virtual-memory/README.md), [Chapter 5, Processes and Threads](../05-processes-and-threads/README.md), and [Book 2, Chapter 14 (ELF Internals)](../../../book_002/chapters/14-elf-internals/README.md). Chapter 26 (systems security) is being written alongside this one; this project uses two of its tools (resource limits and a system-call filter) and teaches them from the manual, so it does not depend on it.
+**Prerequisites:** [Chapter 8, Executable Loading](../08-executable-loading/README.md) (the loader this project restricts), [Chapter 6, Virtual Memory](../06-virtual-memory/README.md), [Chapter 5, Processes and Threads](../05-processes-and-threads/README.md), and [Book 2, Chapter 15 (ELF Internals)](../../../book_002/chapters/15-elf-internals/README.md). Chapter 26 (systems security) is being written alongside this one; this project uses two of its tools (resource limits and a system-call filter) and teaches them from the manual, so it does not depend on it.
 
 **By the end of this project you will have:**
 - A **loader** in Zig that reads an ELF file, **validates** it against a small, written subset of the format, **refuses** everything else with a *named reason*, maps the segments, applies one kind of relocation, builds the initial stack, and starts the program in a child process under **resource limits** and a **system-call filter**.
@@ -153,11 +153,11 @@ Run the acceptance test after each; it says which check fails.
 
 | | adds | taught in |
 |---|---|---|
-| M1 | read the file, check the header (`E_MAGIC` ... `E_MACHINE`), `--explain` | [Book 2, Chapter 14](../../../book_002/chapters/14-elf-internals/README.md) |
+| M1 | read the file, check the header (`E_MAGIC` ... `E_MACHINE`), `--explain` | [Book 2, Chapter 15](../../../book_002/chapters/15-elf-internals/README.md) |
 | M2 | the program headers: the rules of the table, one at a time, each with a unit test | [Chapter 8](../08-executable-loading/README.md) |
 | M3 | map the segments and **run an `ET_EXEC` program** (`hello`, `exit7`, `bss`) | Chapters 6, 8 |
 | M4 | the stack and `argv` (`args`) | Chapter 8 |
-| M5 | `ET_DYN`: the base, the dynamic section, the relocations (`pie_rel_pie`) | [Book 2, Chapter 16](../../../book_002/chapters/16-linking-and-runtime-resolution/README.md) |
+| M5 | `ET_DYN`: the base, the dynamic section, the relocations (`pie_rel_pie`) | [Book 2, Chapter 17](../../../book_002/chapters/17-linking-and-runtime-resolution/README.md) |
 | M6 | a **child process**, and the exit status or the signal | Chapter 5 |
 | M7 | the resource limits | the `setrlimit(2)` manual |
 | M8 | the system-call filter | the `seccomp(2)` manual; section 34.7 |

@@ -1,3 +1,9 @@
-# Chapter 19, exercise 3: unwind by hand
+# Chapter 19, exercise 3: one byte of difference
 
-`python3 -I unwind.py out/dbgdemo.exe total_weight`: prolog size 8; codes (stored last operation first): `ALLOC_SMALL 16` at offset 8, `SET_FPREG` at 4 (frame register `rbp`, offset 0), `PUSH_NONVOL rbp` at 1. So after the prologue: `rbp` addresses the frame, the saved `rbp` is at `[rbp]`, the return address at `[rbp+8]`, `rsp = rbp - 16`, and the caller's `rsp` after the return is `rbp + 16`. GDB at the breakpoint (`gdb/s8-unwind.gdb`): `(long)$rbp - (long)$rsp` = 16, `x/2gx $rbp` shows the saved `rbp` and `0x14000155c`, and `bt` names `main` at `0x14000155c`.
+Change `symdemo: checksum` to `symdemo: checksUm` in a copy of the source, build it with the Makefile's two commands (clang `-g -gcodeview -c`, then `lld-link /debug /brepro`), and compare:
+
+- the new executable has a **different GUID**, so a different symbol-server key (`symdemo.pdb/<GUID><age>/symdemo.pdb`);
+- `python3 -I guidmatch.py NEW.exe OLD.pdb` prints `MISMATCH` and exits with status 1; `guidmatch.py NEW.exe NEW.pdb` says `match`;
+- building the *unchanged* source twice gives the *same* record (that is what `/brepro` is for).
+
+So the GUID is a fingerprint of the link, and a debugger will not load a PDB of another build. `check_ch19.py` does the whole experiment in a temporary directory.

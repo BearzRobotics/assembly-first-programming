@@ -1,3 +1,3 @@
-# Chapter 20, exercise 2: same object, two handles
+# Chapter 20, exercise 2: who changes `counter`?
 
-The lines `handle: duplicate differs from original: yes; both reach the file: size 14` and `handle: after closing the duplicate, the original still works: size 14`: two different handle values, the same open file, and the file stays open until the last handle is closed. `ntdirect`: `NtClose(event)` returns NTSTATUS 0, closing the same handle again returns `0xC0000008` (`STATUS_INVALID_HANDLE`) which `RtlNtStatusToDosError` maps to Win32 error 6, and `CloseHandle` of it returns FALSE with `GetLastError()` 6: a closed handle is just an invalid table index.
+A hardware watchpoint (`watch counter`) stops with `Old value = 100`, `New value = 118` and the position `samples/dbgdemo.c:33`. The writing line is 32 (`counter += sum;`, 100 + 3 + 6 + 9); a hardware watchpoint reports after the instruction that wrote has completed, so the program counter is already at the next source line. (GDB also prints the final exit status 18 in octal: `022`.)

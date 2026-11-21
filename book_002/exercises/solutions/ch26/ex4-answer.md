@@ -1,3 +1,8 @@
-# Chapter 26, exercise 4: the stripped guard
+# Chapter 26, exercise 4: the baud rate
 
-`main` of `antidebug_s` (found with `findmain.py out/antidebug_s`) begins with three calls, in source order: `0x4012c8` (`check_tracerpid`), `0x4013a1` (`check_parent`) and `0x401296` (`check_traceme`); the same addresses as in the unstripped twin (`nm out/antidebug`). Put a breakpoint on each, with `commands` / `silent` / `return (int)0` / `continue`, and run: the program prints `clean: token=ZX-4711`. Without the breakpoints it prints `watched (111): refusing to continue`. (`return` needs the cast `(int)0` because gdb has no type information for the function.) `check_ch26.py` writes the script from the three addresses it finds in `main`.
+```
+avr-objdump -D -b binary -m avr:5 out/avr_fw.bin | sed -n '/ ca:/,/ e0:/p'
+```
+
+`main` (at byte `0xca`, the target of the `call` at the end of the C start-up code that the reset vector jumps to) first stores `0x00` to `0xc5` (`UBRR0H`), `0x67` = 103 to `0xc4` (`UBRR0L`), and `0x18` to `0xc1` (`UCSR0B`: bits 4 and 3 are `RXEN0` and `TXEN0`), then prints the banner. Register names from `/usr/lib/avr/include/avr/iom328p.h` or the datasheet.
+The formula `baud = f_osc / (16 (UBRR + 1))`: the binary contains only UBRR = 103, so the **pair** (clock, baud) is what is constrained: at 16 MHz it gives 9615 baud (0.16% above 9600), which is the standard rate. The clock is an assumption (the Uno's crystal), not something the binary says; the source comment says the same. A different clock would give a different rate for the same number.

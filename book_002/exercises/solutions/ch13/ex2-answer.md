@@ -1,14 +1,12 @@
-# Chapter 13, exercise 2: a census of `spawner`
+# Chapter 13, exercise 2 - the commands
 
-```console
-$ strace -f -o out/demo/ex2.trace ./out/spawner > /dev/null
-$ python3 census.py out/demo/ex2.trace
-```
+The table at `0x402160` (`gdb -batch -ex 'x/4a 0x402160'`) holds `0x401280`, `0x401284`, `0x401288`, `0x40128d`. The symbol build names them `op_add`, `op_mul`, `op_neg`, `op_sq`; their code:
 
-- **Programs run:** one, **`/bin/echo`**, with the argument `child says hi` (the `execve` of the child; the first `execve` in the trace
-  is the program itself, which `census.py` leaves out).
-- **Signals received:** **`SIGCHLD`** (the kernel tells the parent that its child exited) and then **`SIGUSR1`** (the program sends it to
-  itself with `kill(getpid(), SIGUSR1)`).
-- **Exit status:** **0**.
+| command | function | code | does |
+|---|---|---|---|
+| 0 | `0x401280` | `lea eax,[rdi+0xa]; ret` | x + 10 |
+| 1 | `0x401284` | `lea eax,[rdi+rdi*2]; ret` | x * 3 |
+| 2 | `0x401288` | `mov eax,edi; neg eax; ret` | -x |
+| 3 | `0x40128d` | `mov eax,edi; imul eax,edi; ret` | x * x |
 
-`check_ch13.py` re-derives all three from the trace.
+`run_op(0..3, 5)` gives 15, 15, -5, 25. The bounds check is `cmp edi, 3; ja default`: **`ja` is an unsigned comparison**, so a command of 4 or more goes to the default, which returns -999 (`0xfffffc19`); and so does -1, because as an unsigned number it is `0xffffffff`, which is above 3. (Called from gdb: `run_op(4294967295u, 5)` is -999.) A signed comparison (`jg`) would have let -1 through to read `table[-1]`: a bug of a different kind.

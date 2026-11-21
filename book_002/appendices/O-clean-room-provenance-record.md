@@ -1,6 +1,6 @@
 # Appendix O — Clean-Room Provenance Record
 
-A record of how an independent implementation was produced: the boundaries of the project, who may see what, a log of every source of information, the observations, the versions of the specification handed over, the implementer's declaration, and a review. It documents a *process*; it is not legal advice and no document makes a process lawful. Chapters 27 and 28 (clean-room principles and workflow) explain how to use it, and Chapter 31 covers the legal and ethical limits. Keep it from the first day: a record written afterwards from memory is worth much less.
+A record of how an independent implementation was produced: the boundaries of the project, who may see what, a log of every source of information, the observations, the versions of the specification handed over, the implementer's declaration, and a review. It documents a *process*; it is not legal advice and no document makes a process lawful. Chapters 28 and 29 (clean-room principles and workflow) explain how to use it, and Chapter 32 covers the legal and ethical limits. Keep it from the first day: a record written afterwards from memory is worth much less.
 
 The template below is also kept as a plain file, [templates/clean-room-provenance-record.md](../templates/clean-room-provenance-record.md), to copy into your own project; the two are identical (the test compares them). Fill the blanks (`____`) and delete rows you do not need; do not delete a section, write "none" instead, so that a reader can tell a section that was considered from one that was forgotten.
 
@@ -87,7 +87,7 @@ specification, not a private message):
   derived or independently chosen.
 - [ ] The tests come from the specification and from observed behavior, not from the original's
   own test suite.
-- [ ] Differences from the original are listed in section 8.
+- [ ] Differences from the original are listed in section 9.
 
 Reviewer: ____________   Date: ____________   Conclusion: ____________
 

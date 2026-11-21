@@ -1,11 +1,7 @@
-# Chapter 9, independent challenge - `mystery_pipe`
+# Chapter 9, independent challenge: `guard2`
 
-**The secret sentence is `the key is under the third stone`.**
+**The two checks.** *Static first:* `python3 -I ../08-static-analysis/imports.py out/guard2-stripped` lists `ptrace` (the self-tracing check, as in §9.13) and `fopen`, `fgets`, `fclose`, `strncmp`, `atoi`; `strings -a out/guard2-stripped` shows `/proc/self/status`, `TracerPid:` and the two messages `debugger detected (proc)` and `debugger detected (ptrace)`. A program that opens `/proc/self/status` and looks for `TracerPid:` is asking the kernel who is tracing it (the field is 0 when no one is).
 
-How it was found:
+**Check 1 (proc)** comes first: under GDB the program prints `debugger detected (proc)` and exits 98, because the kernel reports GDB's pid as the tracer. **Check 2 (ptrace)** is the one of §9.13 and would print `debugger detected (ptrace)` and exit 99.
 
-1. **Source.** `nm -D` of the stripped program shows `fgets`, `strcspn` (the length of the line, up to the newline), `__printf_chk` and `putc`: one line in, hexadecimal out. `main` has `sub rsp,0x100`: a 256-byte buffer, and the `fgets` size argument is `0x100`.
-2. **The table.** The function that `main` calls per byte has `xor dil,BYTE PTR [rsi+0x402010]` with `rsi = i & 7`: a table of **eight** bytes at `0x402010` in `.rodata`: `5a 11 c3 7e 08 f2 39 a4` (`objdump -s -j .rodata`).
-3. **The position dependence.** Before the xor, `rsi` is split two ways: `and esi,0x7` (the table index) and the multiply by `0xaaaaaaaaaaaaaaab` followed by `shr` and `add`/`sub` (a division by 3 turned into a multiplication: Chapter 6, §6.5), whose remainder plus one (`add eax,0x1`) is the **rotate count**, 1, 2 or 3. So the position `i` matters twice: `i % 8` picks the key byte and `i % 3 + 1` picks the rotation.
-4. **The rotate.** The last helper is a single instruction, `rol al,cl`: the compiler recognized `(v << n) | (v >> (8 - n))` on a byte as a rotate (Chapter 6).
-5. **The inverse.** Rotate right by the same count, then xor with the same key byte: `challenge-decode.py`. `check_ch09.py` decodes `samples/cipher.hex`, then **encodes the answer with the real program** and compares: the output equals `cipher.hex` byte for byte.
+**The bypass** is `challenge-guard2.gdb`, run from the chapter directory with `./gdbb.sh ../../exercises/solutions/ch09/challenge-guard2.gdb out/guard2-stripped`: it overwrites the path in the `openat` call with `lab/clean-status` (a file whose `TracerPid:` is 0), and sets the result of `ptrace` to 0. The program then prints `access code: 2718`.

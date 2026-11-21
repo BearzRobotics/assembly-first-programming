@@ -1,6 +1,6 @@
 # Appendix F — ELF Reference
 
-The Executable and Linkable Format as it appears in Linux programs and libraries: the header fields with their offsets, the program and section tables, the dynamic section, symbols, relocations, and the commands that print them. Official sources: the *Tool Interface Standard ELF Specification 1.2* ([elf-tis-1.2.pdf](../../reference/manuals/vendor/elf-tis-1.2.pdf)), the *System V ABI, AMD64 supplement* ([x86-64-psabi-1.0.pdf](../../reference/manuals/vendor/x86-64-psabi-1.0.pdf)), and `man 5 elf`. The numeric constants below are read from `/usr/include/elf.h` (Ubuntu's `libc6-dev`) by `samples/elfconst.sh`, and every output block was produced by `readelf` (binutils 2.46), `xxd` or `samples/elfdecode.py` on `samples/out/appdemo` (non-PIE, `gcc` 15.2.0) or `appdemo-pie` (the default Ubuntu build), and is re-checked by `make test`. Claims in prose that are not under a block come from the specification and are *not re-run*. The chapter that teaches this by experiment is [Chapter 14](../chapters/14-elf-internals/README.md); the runtime half (PLT, GOT, lazy binding) is [Chapter 16](../chapters/16-linking-and-runtime-resolution/README.md).
+The Executable and Linkable Format as it appears in Linux programs and libraries: the header fields with their offsets, the program and section tables, the dynamic section, symbols, relocations, and the commands that print them. Official sources: the *Tool Interface Standard ELF Specification 1.2* ([elf-tis-1.2.pdf](../../reference/manuals/vendor/elf-tis-1.2.pdf)), the *System V ABI, AMD64 supplement* ([x86-64-psabi-1.0.pdf](../../reference/manuals/vendor/x86-64-psabi-1.0.pdf)), and `man 5 elf`. The numeric constants below are read from `/usr/include/elf.h` (Ubuntu's `libc6-dev`) by `samples/elfconst.sh`, and every output block was produced by `readelf` (binutils 2.46), `xxd` or `samples/elfdecode.py` on `samples/out/appdemo` (non-PIE, `gcc` 15.2.0) or `appdemo-pie` (the default Ubuntu build), and is re-checked by `make test`. Claims in prose that are not under a block come from the specification and are *not re-run*. The chapter that teaches this by experiment is [Chapter 15](../chapters/15-elf-internals/README.md); the runtime half (PLT, GOT, lazy binding) is [Chapter 17](../chapters/17-linking-and-runtime-resolution/README.md).
 
 <!-- diagrams: 1 -->
 
@@ -26,7 +26,7 @@ The Executable and Linkable Format as it appears in Linux programs and libraries
  +----------------------+
 ```
 
-A running program needs only the **program headers**. The **section headers** are for linkers and tools: they can be deleted (or corrupted) and the program still runs, which is why a tool that trusts only sections can be fooled ([Chapter 14](../chapters/14-elf-internals/README.md), [Chapter 26](../chapters/26-difficult-samples/README.md)).
+A running program needs only the **program headers**. The **section headers** are for linkers and tools: they can be deleted (or corrupted) and the program still runs, which is why a tool that trusts only sections can be fooled ([Chapter 15](../chapters/15-elf-internals/README.md), [Chapter 27](../chapters/27-difficult-samples/README.md)).
 
 ## F.2 The identification bytes and the header
 

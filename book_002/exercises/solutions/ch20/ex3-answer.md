@@ -1,3 +1,3 @@
-# Chapter 20, exercise 3: the registry from outside
+# Chapter 20, exercise 3: unwind by hand
 
-`./regdemo.sh` (Wine's `reg.exe`): add, query and delete succeed (status 0); querying the deleted key prints `Unable to find the specified registry key` and returns status 1 (on Windows: `ERROR: The system was unable to find the specified registry key or value.`, also status 1: `transcripts/windows-reg.txt`). In Wine's trace `RegSetValueExA` reaches `NtSetValueKey`, and `RegDeleteKeyA` reaches `NtOpenKeyEx`, `NtDeleteKey`, `NtClose` (open the key, delete it, close the handle).
+`python3 -I unwind.py out/dbgdemo.exe total_weight`: prolog size 8; codes (stored last operation first): `ALLOC_SMALL 16` at offset 8, `SET_FPREG` at 4 (frame register `rbp`, offset 0), `PUSH_NONVOL rbp` at 1. So after the prologue: `rbp` addresses the frame, the saved `rbp` is at `[rbp]`, the return address at `[rbp+8]`, `rsp = rbp - 16`, and the caller's `rsp` after the return is `rbp + 16`. GDB at the breakpoint (`gdb/s8-unwind.gdb`): `(long)$rbp - (long)$rsp` = 16, `x/2gx $rbp` shows the saved `rbp` and `0x14000155c`, and `bt` names `main` at `0x14000155c`.

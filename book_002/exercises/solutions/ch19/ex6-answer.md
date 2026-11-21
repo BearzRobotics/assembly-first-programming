@@ -1,3 +1,5 @@
-# Chapter 19, exercise 6: swallowing
+# Chapter 19, exercise 6: a guest with no network
 
-With `handle SIGSEGV nopass`, GDB reports `Program received signal SIGSEGV` at `crash_write+20` (`0x1400015eb`), and after `continue` reports it again at the *same* instruction: the faulting instruction is re-executed and faults again, and the program's handler never runs. "Handled" for a debugger means the state was changed (or the exception was passed on); ignoring it re-runs the fault. Evidence: `gdb/s7-swallow.gdb`.
+`-nic none` gives the guest no network device; `-nic user,restrict=on` gives it a NIC attached to QEMU's user-mode network with the restriction that the guest cannot connect to the outside. `./netcheck.sh none` lists no devices; `./netcheck.sh restricted` lists `type=nic,model=e1000e` and `type=user,...restrict=on`. QEMU was started paused (`-S`) with no disk; no guest was booted.
+
+With no network the guest can do nothing over a network. With `restrict=on` QEMU's documentation says the guest is isolated: it cannot contact the host and nothing is routed to the outside, except explicitly set forwarding rules. That is the documented behaviour of the option, not something tested with a running guest.

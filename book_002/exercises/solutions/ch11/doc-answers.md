@@ -1,14 +1,9 @@
-# Chapter 11, documentation exercise - `ptype /o` and bit-fields
+# Chapter 11, documentation exercise
 
-The GDB manual (Examining the Symbol Table: `ptype`, the `/o` flag) says the option prints offsets and sizes of the fields and the holes between them. The experiment (`doc1-bitfield.c`: `struct flags { unsigned a:3; unsigned b:5; unsigned c:12; int x; }`) shows what it does for **bit-fields**: the offset column becomes `BYTE: BIT`, the position of the field's first bit,
+**In the System V AMD64 ABI** (section 3.2, *Function Calling Sequence*: the parts called *Passing of Arguments*, *Returning of Values* and the variable-argument-list material):
 
-```
-/*      0: 0   |       4 */    unsigned int a : 3;
-/*      0: 3   |       4 */    unsigned int b : 5;
-/*      1: 0   |       4 */    unsigned int c : 12;
-/* XXX  4-bit hole       */
-/* XXX  1-byte hole      */
-/*      4      |       4 */    int x;
-```
+- A function that returns a **structure larger than 16 bytes** (classified `MEMORY`) is called with **the address of storage for the result in `rdi`, as a hidden first argument**; every real argument moves one register along (`rsi` for the first real one), and on return **`rax` holds that same address**.
+- For a **call to a variadic function** `al` holds an **upper bound on the number of vector registers (`xmm0`..`xmm7`) used** by the call; the callee's prologue tests it to decide whether to spill them.
+(I cite the sections by topic, not number: the ABI document was not available when this was written.)
 
-`a` starts at byte 0, bit 0; `b` at bit 3 of byte 0; `c` at byte 1, bit 0 (bits 8 to 19); then there are 4 bits unused in byte 2 and the whole of byte 3 before `x` at byte 4. The size column shows the size of the declared type (4 for an `unsigned int`), not the width of the field. Total size 8.
+**By experiment** (`gcc -O1 -S -masm=intel doc-sret.c`): `make` begins with `mov rax, rdi`, then stores its three results through `rdi` (`mov QWORD PTR [rdi], rsi` and so on), and returns: the hidden pointer is `rdi`, the real argument arrives in `esi`, and `rax` returns the pointer. In `main`, just before `call printf`: `mov eax, 1`: one vector register (`xmm0`, the `double`) is used. `check_ch11.py` compiles the file and checks both instructions.

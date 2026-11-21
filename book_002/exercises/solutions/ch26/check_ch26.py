@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """check_ch26.py - re-derive the answers to the Chapter 26 exercises from the built samples (run from anywhere; builds the chapter first).
-Needs gcc, upx, gdb, binutils, unshare; the stripped-static checks use out/keycheck.functions (made by `make test`: Ghidra headless)."""
-import hashlib, itertools, os, random, re, subprocess, sys, tempfile
+Needs: avr-gcc, clang, ld.lld, mksquashfs/unsquashfs, qemu-system-avr, qemu-system-riscv64, binwalk, Ghidra (for two checks)."""
+import itertools, os, re, shutil, struct, subprocess, sys, tempfile, zlib, gzip
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CH = os.path.normpath(os.path.join(HERE, "..", "..", "..", "chapters", "26-difficult-samples"))
+CH = os.path.normpath(os.path.join(HERE, "..", "..", "..", "chapters", "26-firmware-and-embedded-reverse-engineering"))
 bad = 0
 
 
@@ -15,110 +15,102 @@ def check(ok, what):
 
 
 def run(cmd, **k):
-    return subprocess.run(cmd, capture_output=True, text=True, cwd=CH, timeout=600, **k)
+    return subprocess.run(cmd, capture_output=True, text=True, cwd=CH, **k)
 
 
-subprocess.run(["make", "-s", "-C", CH, "all", "out/keycheck.functions"], check=True, capture_output=True)
-sys.path.insert(0, HERE); sys.path.insert(0, CH)
-import ex6_keygen, challenge_vm2, vmsolve, vmtools
+subprocess.run(["make", "-s", "-C", CH], check=True, capture_output=True)
+O = lambda n: os.path.join(CH, "out", n)
+rd = lambda p: open(p, "rb").read()
+tmp = tempfile.mkdtemp()
 
-# ---- ex1: main, the string and the comparison in the stripped static program
-e = re.search(r"Entry point address:\s+(0x[0-9a-f]+)", run(["readelf", "-h", "out/keycheck"]).stdout).group(1)
-start = run(["objdump", "-d", "-M", "intel", "--no-show-raw-insn", f"--start-address={e}", f"--stop-address={int(e, 16) + 40:#x}", "out/keycheck"]).stdout
-main = int(re.search(r"mov\s+rdi,(0x[0-9a-f]+)", start).group(1), 16)
-sym = int(re.search(r"([0-9a-f]+) T main", run(["nm", "out/keycheck_sym"]).stdout).group(1), 16)
-check(main == sym == 0x4018a5, "ex1: main is at %#x (from _start's mov rdi; nm of the unstripped twin agrees)" % main)
-dis = run(["objdump", "-d", "-M", "intel", "--no-show-raw-insn", f"--start-address={main:#x}", f"--stop-address={main + 0x60:#x}", "out/keycheck"]).stdout
-lea = [int(m, 16) for m in re.findall(r"lea\s+rsi,\[rip\+0x[0-9a-f]+\]\s+# (?:0x)?([0-9a-f]+)", dis)][0]
-elf = open(os.path.join(CH, "out/keycheck"), "rb").read()
-ro = run(["readelf", "-SW", "out/keycheck"]).stdout
-va, off = (int(x, 16) for x in re.search(r"\]\s+\.rodata\s+PROGBITS\s+([0-9a-f]+)\s+([0-9a-f]+)", ro).groups())
-check(elf[off + lea - va:].split(b"\0")[0] == b"ember-37", "ex1: argv[1] is compared with the string at %#x: ember-37" % lea)
-plt = int(re.search(r"call\s+(?:0x)?([0-9a-f]+)\n", dis).group(1), 16)
-full = run(["objdump", "-d", "-M", "intel", "--no-show-raw-insn", "out/keycheck"]).stdout
-syms = run(["nm", "out/keycheck_sym"]).stdout
-stub = run(["objdump", "-d", "-M", "intel", "--no-show-raw-insn", "--start-address=0x401120", "--stop-address=0x40112a", "out/keycheck"]).stdout
-slot = re.search(r"jmp\s+QWORD PTR \[rip\+0x[0-9a-f]+\]\s+# (?:0x)?([0-9a-f]+)", stub).group(1)
-irel = re.search(r"([0-9a-f]+)\s+[0-9a-f]+ R_X86_64_IRELATIVE\s+4130d0", run(["readelf", "-rW", "out/keycheck"]).stdout).group(1)
-check(f"{plt:x}" == "401120" and slot == "4b0080" and irel.lstrip("0") == slot and re.search(r"4130d0 i strcmp", run(["nm", "out/keycheck_sym"]).stdout) is not None,
-      "ex1: the call goes to the stub 0x401120, which jumps through the slot 0x%s; the IRELATIVE relocation of that slot names the resolver 0x4130d0 (nm of the twin: 'i strcmp')" % slot)
+# ---- ex1: the architectures of the three nameless files
+u1, u2, u3 = (rd(O(f"unknown-{i}.bin")) for i in (1, 2, 3))
+sp, reset = struct.unpack("<II", u1[:8])
+check(0x20000000 <= sp < 0x20100000 and reset & 1 and 0x08000000 <= reset < 0x08100000,
+      "ex1: unknown-1 starts with a Cortex-M vector table (SP 0x%x, reset 0x%x with the Thumb bit)" % (sp, reset))
+check(all(u3[i:i + 2] == b"\x0c\x94" for i in range(0, 16, 4)), "ex1: unknown-3 starts with AVR jmp instructions (0c 94) every 4 bytes")
+check(all(u2[i] & 3 == 3 for i in range(0, 32, 4)) and u2[0] & 0x7f == 0x37,
+      "ex1: unknown-2 is 32-bit RISC-V words (low bits 11), the first one `lui`")
+dis = run([os.path.join(CH, "rawdis.sh"), "riscv64", O("unknown-2.bin"), "0x80000000", "+m"]).stdout
+check(re.search(r"lui\s+sp", dis) is not None and re.search(r"sd\s+ra", dis) is not None, "ex1: unknown-2 disassembled as RISC-V shows a stack setup and a prologue (sd ra)")
+check(rd(O("unknown-1.bin")) == rd(O("cm_fw.bin")) and u2 == rd(O("rv_boot.bin")) and u3 == rd(O("avr_fw.bin")), "ex1: the key (1 Cortex-M, 2 RISC-V, 3 AVR) matches the build")
 
-# ---- ex2: a better reference
-r1 = run([sys.executable, "sigmatch.py", "out/keycheck", "out/keycheck.functions", "out/ref_sym"]).stdout
-r2 = run([sys.executable, "sigmatch.py", "out/keycheck", "out/keycheck.functions", "out/keycheck_sym"]).stdout
-p1, p2 = (int(re.search(r"\((\d+)%\)", r).group(1)) for r in (r1, r2))
-check(p1 < 60 and p2 > 90, "ex2: ref_sym names %d%%, the program's own twin names %d%% (identical code at identical addresses: the data references match too)" % (p1, p2))
+# ---- ex2, ex3: the file system and the configuration
+img = rd(O("device.img"))
+magic, major, minor, total, toff, count, _, csum = struct.unpack_from("<8sHHIIIII", img, 0)
+secs = {}
+for i in range(count):
+    n, off, ln = struct.unpack_from("<8sII", img, toff + 16 * i)
+    secs[n.rstrip(b"\0").decode()] = img[off:off + ln]
+check(magic == b"ACMEFW1\0" and (major, minor) == (1, 2) and total == len(img) and sum(img[:28]) == csum, "ex6/§26.4: header fields and checksum parse")
+sq = os.path.join(tmp, "r.sqsh"); open(sq, "wb").write(secs["rootfs"])
+d = os.path.join(tmp, "root")
+subprocess.run(["unsquashfs", "-no-progress", "-d", d, sq], check=True, capture_output=True)
+hits = [os.path.relpath(os.path.join(r, f), d) for r, _, fs in os.walk(d) for f in fs if b"cleartext" in rd(os.path.join(r, f))]
+check(hits == ["etc/shadow-ish"], "ex2: the secret is in etc/shadow-ish: %s" % hits)
+check(rd(os.path.join(d, "etc/shadow-ish")).startswith(b"operator:"), "ex2: it belongs to the account operator")
+conf = zlib.decompress(secs["config"]).decode()
+check("debug_uart=disabled" in conf and "service_pin=4711" in conf, "ex3: debug_uart=disabled, service_pin=4711")
+check(b"service-code=4711" in rd(O("avr_fw.bin")), "ex3: the number 4711 is also in the AVR firmware's string service-code=4711")
 
-# ---- ex3: is keycheck_bent packed? four observations, unpack without upx, find the key
-readelf = run(["readelf", "-SW", "out/keycheck_bent"]).stderr + run(["readelf", "-SW", "out/keycheck_bent"]).stdout
-loads = re.findall(r"LOAD\s+0x[0-9a-f]+\s+0x([0-9a-f]+)\s+\S+\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)", run(["readelf", "-lW", "out/keycheck_bent"]).stdout)
-data = open(os.path.join(CH, "out/keycheck_bent"), "rb").read()
-import math
-ent = -sum(c / len(data) * math.log2(c / len(data)) for c in [data.count(bytes([x])) for x in range(256)] if c)
-check("no sections" in readelf.lower() or "There are no sections" in readelf, "ex3: obs 1: no section headers")
-check(len(loads) == 2 and int(loads[0][2], 16) > 100 * int(loads[0][1], 16), "ex3: obs 2: the first LOAD segment has FileSiz 0x%s and MemSiz 0x%s (room to unpack into)" % (loads[0][1], loads[0][2]))
-check(ent > 7.5 and b"ember" not in data, "ex3: obs 3: entropy %.2f and no ember/access strings" % ent)
-up = run(["upx", "-d", "-q", "-o", "out/keycheck_bent_unpacked", "out/keycheck_bent"])
-check("not packed by UPX" in up.stdout + up.stderr, "ex3: obs 4: `upx -d` refuses (NotPackedException) although the file runs")
-g = run(["gdb", "-q", "-batch", "-x", "unpack.gdb", "--args", "out/keycheck_bent", "ember-37"])
-cmp = run([sys.executable, "compare_dump.py"]).stdout
-check(cmp.count("identical") == 2, "ex3: the memory dump has the original's .text and .rodata byte for byte")
-check(b"ember-37" in open(os.path.join(CH, "out/dump_rodata.bin"), "rb").read(), "ex3: the key ember-37 is in the dump")
+# ---- ex4: the baud rate, from the binary only
+dis = run(["avr-objdump", "-D", "-b", "binary", "-m", "avr:5", O("avr_fw.bin")]).stdout
+lines = [l for l in dis.splitlines() if re.match(r"\s+[0-9a-f]+:\t", l)]
+before_banner = []
+for l in lines:
+    if int(l.split(":")[0], 16) < 0xca: continue          # main starts at 0xca (after the vector table and the C start-up code)
+    m = re.search(r"sts\t0x([0-9A-Fa-f]{4})", l)
+    if m: before_banner.append(int(m.group(1), 16))
+    if "call" in l or "rcall" in l: break
+check(before_banner == [0xc5, 0xc4, 0xc1], "ex4: main stores to 0xc5 (UBRR0H), 0xc4 (UBRR0L) and 0xc1 (UCSR0B) before the first call: %s" % [hex(x) for x in before_banner])
+check(any("ldi\tr24, 0x67" in l for l in lines), "ex4: UBRR0L is loaded with 0x67 = 103")
+check(round(16e6 / (16 * (103 + 1))) == 9615 and abs(9615 / 9600 - 1) < 0.002, "ex4: 16 MHz gives 9615 baud, within 0.2% of 9600")
 
-# ---- ex4: the stripped guard under gdb, found without symbols
-main = int(run([sys.executable, os.path.join(CH, "..", "04-reading-disassembly", "findmain.py"), "out/antidebug_s"]).stdout.split()[-1], 16)
-dis = run(["objdump", "-d", "-M", "intel", "--no-show-raw-insn", f"--start-address={main:#x}", f"--stop-address={main + 0x40:#x}", "out/antidebug_s"]).stdout
-calls = [int(c, 16) for c in re.findall(r"call\s+(?:0x)?([0-9a-f]+)", dis)][:3]
-symmain = run(["nm", "out/antidebug"]).stdout
-twin = {p[2]: int(p[0], 16) for p in (l.split() for l in symmain.splitlines()) if len(p) == 3}
-check(calls == [twin["check_tracerpid"], twin["check_parent"], twin["check_traceme"]], "ex4: the first three calls of main are tracerpid %#x, parent %#x, traceme %#x (the order of the source)" % tuple(calls))
-script = tempfile.mktemp(suffix=".gdb")
-open(script, "w").write("set pagination off\nset debuginfod enabled off\n" + "".join(f"break *{c:#x}\ncommands\n  silent\n  return (int)0\n  continue\nend\n" for c in calls) + "run\n")
-out = run(["gdb", "-q", "-batch", "-x", script, "--args", "out/antidebug_s"]).stdout
-plain = run(["gdb", "-q", "-batch", "-ex", "set debuginfod enabled off", "-ex", "run", "out/antidebug_s"]).stdout
-check("watched" in plain and "clean: token=ZX-4711" in out, "ex4: under gdb it refuses; with breakpoints at the three calls it prints its token")
+# ---- ex5: the key check of the Cortex-M code
+dis = run(["llvm-objdump", "-d", "--triple=thumbv7m", O("cm_fw.elf")]).stdout
+body = dis[dis.index("<key_ok>"):dis.index("<reset_handler>")]
+lo = int(re.search(r"movw\tr0, #(0x[0-9a-f]+)", body).group(1), 16); hi = int(re.search(r"movt\tr0, #(0x[0-9a-f]+)", body).group(1), 16)
+target = (-(hi << 16 | lo)) & 0xffffffff
+seed = int(re.search(r"movw\tr1, #(0x[0-9a-f]+)", body).group(1), 16)
+check(target == 0x507195e6 and seed == 0x1505 and "ror #27" in body, "ex5: key_ok adds 0xaf8e6a1a and tests for zero: h must be 0x%08x; seed 0x%x, rotate by 5 (ror #27)" % (target, seed))
+def h(k):
+    x = seed
+    for c in k: x = (((x << 5) | (x >> 27)) & 0xffffffff) + c & 0xffffffff
+    return x
+sol = [bytes(k).decode() for k in itertools.product(range(65, 91), repeat=4) if h(bytes(k)) == target]
+check(sol == ["ACME"], "ex5: the only four-capital-letter key is %s" % sol)
 
-# ---- ex5: the state graph
-g = run([sys.executable, "flatgraph.py"]).stdout
-expected = "0->1 1->2 1->8 2->3 2->4 3->6 4->5 4->8 5->6 6->7 7->1"
-check(f"edges: {expected}" in g and "states never seen: [9]" in g, "ex5: edges %s; state 9 (the opaque predicate's dead branch) is never reached" % expected)
-inputs = ["", "a", "1", "a1", "9z", "ab cd", "7" * 40, "x" * 120, "!", "Zz09"] + ["".join(random.Random(i).choice("ab09Z !") for _ in range(i % 9)) for i in range(40)]
-same = all(run(["./out/plain", t]).stdout == run(["./out/flat", t]).stdout for t in inputs)
-check(same, "ex5: plain and flat print the same on %d inputs" % len(inputs))
+# ---- ex6: flip a bit in the header, boot it, fix the checksum, boot it again
+def boot(image):
+    p = os.path.join(tmp, "i.img"); open(p, "wb").write(image)
+    r = subprocess.run(["timeout", "60", "qemu-system-riscv64", "-machine", "virt", "-nographic", "-serial", "stdio", "-monitor", "none", "-display", "none",
+                        "-bios", "none", "-kernel", O("rv_boot.elf"), "-device", f"loader,file={p},addr=0x80100000"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    return r.stdout
+good = boot(img)
+check("image version 1.2" in good and good.rstrip().endswith("boot ok"), "ex6: the unmodified image boots")
+flipped = bytearray(img); flipped[10] ^= 1
+out = boot(bytes(flipped))
+check("bad header checksum" in out and "boot ok" not in out, "ex6: one flipped bit in the header: the loader says 'bad header checksum'")
+flipped[28:32] = struct.pack("<I", sum(flipped[:28]))
+out = boot(bytes(flipped))
+check("image version 1.3" in out and out.rstrip().endswith("boot ok"), "ex6: with the checksum repaired, it boots and reports version 1.3")
 
-# ---- ex6: a key for selfmod
-keys = ex6_keygen.keys(2)
-ok = all(run(["./out/selfmod", k]).stdout.strip() == "selfmod: key accepted" for k in keys) and "lotus-12" not in keys
-check(ok, "ex6: keys %s are accepted by selfmod (not lotus-12)" % keys)
-check(run(["./out/selfmod", "lotus-12"]).stdout.strip() == "selfmod: key accepted", "ex6: the original key lotus-12 is accepted too")
+# ---- the independent challenge: the second vendor's image
+sys.path.insert(0, HERE)
+import challenge_solution
+f = challenge_solution.analyse(rd(O("device2.img")))
+check(f["magic"] == b"NOVA" and f["byteorder"] == "big" and f["version"] == (4, 2) and f["kinds"] == [1, 2, 3], "challenge: magic NOVA, big-endian, version 4.2, three sections of kinds 1 2 3")
+check(f["code_arch"] == "AVR" and f["password"] == "ember-37", "challenge: code is AVR (jmp table); the maintenance password is %r" % f["password"])
+check(f["key"] == 90, "challenge: the data section is XORed with 90 (thirty times the three table entries, as the release notes say)")
 
-# ---- ex7 and the challenge
-check(vmsolve.solve(os.path.join(CH, "out/vm1"), "0=loadin,1=xori,2=addi,3=eq,4=end") == "mosaic-5" and run(["./out/vm1", "mosaic-5"]).stdout.strip() == "vm: key accepted",
-      "ex7: vm1's key is mosaic-5 (eight equations ((c ^ a) + b) mod 256 == t)")
-opmap, key = challenge_vm2.run(os.path.join(CH, "out/vm2"))
-check(opmap == "0=eq,1=roli,2=end,3=addi,4=xori,5=loadin" and key == "quartz-9" and run(["./out/vm2", key]).stdout.strip() == "vm: key accepted",
-      "challenge: vm2 opcodes %s; the key is %s" % (opmap, key))
+# ---- the documentation exercise
+hdr = rd("/usr/lib/avr/include/avr/iom328p.h").decode()
+check(re.search(r"#define UDR0 _SFR_MEM8\(0xC6\)", hdr) is not None and "sts\t0x00C6" in run(["avr-objdump", "-D", "-b", "binary", "-m", "avr:5", O("avr_fw.bin")]).stdout, "doc 1: UDR0 is 0xC6 in the header and in the firmware's stores")
+sys.path.insert(0, os.path.join(CH, "..", "..", "..", "book_001", "chapters", "30-riscv"))
+dt = subprocess.run([sys.executable, "-I", os.path.join(CH, "..", "..", "..", "book_001", "chapters", "30-riscv", "dtb.py")], capture_output=True, text=True).stdout
+check(re.search(r"serial@10000000|uart@10000000", dt) is not None, "doc 3: the virt machine's serial port is at 0x10000000 (device tree)")
+check(re.search(r"lui\s+a0, 0x10000\n", run([os.path.join(CH, "rawdis.sh"), "riscv64", O("rv_boot.bin"), "0x80000000", "+m"]).stdout) is not None, "doc 3: the boot loader builds the address 0x10000000 with lui a0, 0x10000")
 
-# ---- documentation exercise
-src = """#include <stdio.h>
-#include <string.h>
-#include <sys/ptrace.h>
-int main(void) {
-    ptrace(PTRACE_TRACEME, 0, 0, 0);
-    FILE *f = fopen("/proc/self/status", "r");
-    char l[200];
-    while (fgets(l, sizeof l, f)) if (!strncmp(l, "TracerPid", 9)) fputs(l, stdout);
-    return 0;
-}
-"""
-d = tempfile.mkdtemp(); open(d + "/t.c", "w").write(src); subprocess.run(["gcc", "-o", d + "/t", d + "/t.c"], check=True)
-tp = int(re.search(r"TracerPid:\s+(\d+)", subprocess.run([d + "/t"], capture_output=True, text=True).stdout).group(1))
-check(tp == os.getpid(), "doc 1: after a successful PTRACE_TRACEME the parent (pid %d) is the TracerPid (%d)" % (os.getpid(), tp))
-l1, l2 = run(["upx", "-l", "out/keycheck_upx"]), run(["upx", "-l", "out/keycheck_bent"])
-t1, t2 = run(["upx", "-t", "out/keycheck_upx"]), run(["upx", "-t", "out/keycheck_bent"])
-check("735512 ->    265500" in l1.stdout and "Tested 1 file" in t1.stdout and "not packed by UPX" in l2.stdout + l2.stderr + t2.stdout + t2.stderr,
-      "doc 2: upx -l shows 735512 -> 265500 for the packed file; both -l and -t refuse the bent one (not packed by UPX)")
-safe = run(["./safe-run.sh", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1', 9), 1)"])
-check("Network is unreachable" in safe.stderr, "§26.1: safe-run.sh leaves the program without a network")
+shutil.rmtree(tmp)
 print("ALL PASS" if not bad else f"{bad} FAILED")
 sys.exit(1 if bad else 0)

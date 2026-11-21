@@ -92,7 +92,7 @@ Habits that follow from this, and that the rest of the book assumes:
 
 1. **Analyze only what you have the right to analyze.** Your own programs, software that is open source or that you have a licence to study, samples provided for the purpose. This book's samples are all written by its author, with the source in the repository.
 2. **Write down the purpose before you start**, in the first line of the investigation log (§1.7). A purpose written in advance keeps a project honest.
-3. **Keep what you learn separate from what you may copy.** Chapters 27 to 31 return to this as *clean-room* practice: one person describes behaviour, another writes the implementation.
+3. **Keep what you learn separate from what you may copy.** Chapters 28 to 32 return to this as *clean-room* practice: one person describes behaviour, another writes the implementation.
 4. **Do not run unknown code where it can hurt you.** Chapter 2 builds the environment. Until then, run only the samples that this book builds from its own source.
 5. **Report, do not exploit.** If you find a security problem in someone else's software, tell its maintainers. Many projects publish a security contact and a disclosure policy.
 
@@ -151,7 +151,7 @@ The last section is not decoration. A reverse engineer's most important sentence
 
 ## 1.8 A first investigation: `hello-secret`
 
-Build the two samples of this chapter. They are small C programs; you are given the **binaries**, and the source stays hidden until §1.9 (the build command shows where it is, but resist reading it first, or the exercise is wasted). The compiler flags are pinned and chosen to make the simplest binary gcc can produce: no position-independent code, no stack protector, no control-flow markers, no unwind tables. Chapter 6 puts those back, and shows what they look like.
+Build the two samples of this chapter. They are small C programs; you are given the **binaries**, and the source stays hidden until §1.9 (the build command shows where it is, but resist reading it first, or the exercise is wasted). The compiler flags are pinned and chosen to make the simplest binary gcc can produce: no position-independent code, no stack protector, no control-flow markers, no unwind tables. Chapter 7 puts those back, and shows what they look like.
 
 ```console
 $ make
@@ -247,7 +247,7 @@ ld.so.cache
 libc.so.6
 ```
 
-Only the loader's cache and the C library: the dynamic linker finding `libc` (Chapter 16 shows how). **Finding 2** (CONFIRMED): `hello-secret` reads no files of its own and opens no network connection (it makes no `socket` call: the full trace is one of the exercises).
+Only the loader's cache and the C library: the dynamic linker finding `libc` (Chapter 17 shows how). **Finding 2** (CONFIRMED): `hello-secret` reads no files of its own and opens no network connection (it makes no `socket` call: the full trace is one of the exercises).
 
 ### Step 6: `objdump`, reading what it is
 
@@ -321,7 +321,7 @@ $ gdb -q -batch -ex 'set debuginfod enabled off' -ex 'break *0x40116f' -ex 'run 
 
 (I post-processed the output to remove noise and to replace the stack address, which changes from run to run and machine to machine; the quotes and the address `0x402027` are as printed.) First argument: my guess, on the stack. Second: the string at `0x402027`, exactly the address that the disassembly loaded into `esi`.
 
-**A surprise worth keeping.** My first attempt was the obvious one, `break strcmp`. It stopped, but in the wrong place: the arguments were `"/lib64/ld-linux-x86-64.so.2"` and `"ld-linux-x86-64.so.2"`, not mine. The dynamic loader calls `strcmp` itself while it is starting your program (looking up library names), and a breakpoint *by name* catches the first call from anyone. Breaking on the **address of the call instruction inside `main`** catches only yours. That is the kind of detail that costs an hour if nobody told you, and it is why the log has an "I did not expect this" habit. Chapter 8 returns to breakpoints in depth.
+**A surprise worth keeping.** My first attempt was the obvious one, `break strcmp`. It stopped, but in the wrong place: the arguments were `"/lib64/ld-linux-x86-64.so.2"` and `"ld-linux-x86-64.so.2"`, not mine. The dynamic loader calls `strcmp` itself while it is starting your program (looking up library names), and a breakpoint *by name* catches the first call from anyone. Breaking on the **address of the call instruction inside `main`** catches only yours. That is the kind of detail that costs an hour if nobody told you, and it is why the log has an "I did not expect this" habit. Chapter 9 returns to breakpoints in depth.
 
 ### Step 8: what we know, and what we do not
 
@@ -373,7 +373,7 @@ Each exercise has a solution in [`book_002/exercises/solutions/ch01/`](../../exe
 2. **Signs, not values.** Run `ltrace ./hello-secret GUESS` for `GUESS` = `open-sesame`, `zzz` and `aaa`. What does `strcmp` return each time? Which part of the return value does the C standard promise, and which part did you just observe is only this library's choice?
 3. **Look at `eax`.** In `gdb`, break at the instruction after the call (`0x401174`, the `test`) and print `$eax` for the three guesses of exercise 2 (`p/d $eax`). Which value makes the program take the "opens" branch, and which instruction makes the decision?
 4. **System calls.** Use `strace` (without `-e`) on the program. How many `write` calls are there, to which file descriptor, and does the program make any `socket` or `connect` call?
-5. **Static only.** Find the passphrase **without running** the program, using only `objdump` or `strings -t x`. Which address in the file holds it, and why does `strings -t x` print a smaller number than the `0x402027` of the disassembly? (Chapter 14 answers the second part fully: for now, find the difference and name it.)
+5. **Static only.** Find the passphrase **without running** the program, using only `objdump` or `strings -t x`. Which address in the file holds it, and why does `strings -t x` print a smaller number than the `0x402027` of the disassembly? (Chapter 15 answers the second part fully: for now, find the difference and name it.)
 6. **A log.** Write the investigation log of §1.8 in the template of §1.7, with at least four entries, each with a prediction. Then run the commands in your log and check that every "Result" line is true.
 
 ## 1.11 Independent challenge

@@ -106,7 +106,7 @@ You can change any binding in Edit → Tool Options → Key Bindings.
 
 ## B.5 What "analysis" did and did not do
 
-The auto-analysis output is **hypotheses**, not facts. Function boundaries, data types and the decompiler's variable names (`param_1`, `iVar1`) are Ghidra's best guesses; the decompilation is a *view* of the machine code, and it can be wrong, especially for hand-written assembly, obfuscated code and unusual compiler output. The habit of this book: **check what the decompiler says against the disassembly, and against a run** (Chapter 7).
+The auto-analysis output is **hypotheses**, not facts. Function boundaries, data types and the decompiler's variable names (`param_1`, `iVar1`) are Ghidra's best guesses; the decompilation is a *view* of the machine code, and it can be wrong, especially for hand-written assembly, obfuscated code and unusual compiler output. The habit of this book: **check what the decompiler says against the disassembly, and against a run** (Chapter 8).
 
 ## B.6 Headless analysis
 

@@ -484,7 +484,7 @@ qsort with a Zig comparison function: 1 3 5 9
 ```
 
 Use the C types (`c_int`, `c_uint`, `usize`), `extern struct` and `[*]T` pointers at the boundary, never Zig slices or plain structs: a Zig slice is
-a pointer *and* a length, which C cannot see. Book 2, Chapter 16 reads the same boundary from the outside (symbols, relocations).
+a pointer *and* a length, which C cannot see. Book 2, Chapter 17 reads the same boundary from the outside (symbols, relocations).
 
 ## 3.6 Cross-compilation and the target
 

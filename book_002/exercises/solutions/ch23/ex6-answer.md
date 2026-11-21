@@ -1,10 +1,9 @@
-# Chapter 23, exercise 6: a constant in the binary
+# Chapter 23, exercise 6 — prove the line endings
 
-`objdump -d -M intel out/zpkw | grep edb88320` finds **one** instruction with the immediate `0xedb88320` (an `and eax, 0xedb88320`
-in a pair of nested loops: the inner one runs 8 times (`mov ecx, 8` ... `sub ecx, 1`, `jne`) doing `neg`/`and 0xedb88320`/`shr`/`xor` (one bit of a CRC at a time), the outer one stores the result
-as a 32-bit value and counts to `0x100` (`cmp rsi, 0x100`): a **256-entry lookup table**, the way the table-driven CRC-32 is built: the reflected polynomial of CRC-32.
+`ex6_lineendings.py` runs `wcount-clang` (Linux) and `wcount-clang.exe` (under Wine) on `samples/sample.txt` with and without `-b`, and checks that:
 
+- the Linux output contains no `\r` (and ends in `\n`);
+- the Windows output without `-b` has `\r\n` at the end of the line (the C runtime's text mode);
+- the Windows output with `-b` has no `\r`, and the Linux output and the `-b` Windows output are **byte-identical apart from the platform name** (`linux` against `windows`).
 
-`strings -n 5` does not show `ZPK` because the magic is only three characters; `strings -n 3 out/zpkw | grep -x ZPK` finds it. Lesson:
-searching a binary for a short magic needs a short minimum length (and then gives many false hits, so anchor the pattern).
-(Evidence: `check_ch23.py`, exercise 6: one occurrence of the constant, and `ZPK` found.)
+On the real Windows 11 machine (`windows/lineend.txt`, build 10.0.22631.6199) the report is 61 bytes without `-b`, ending `0d 0a`, and 60 bytes with `-b`, ending `0a`: Windows does what Wine does.

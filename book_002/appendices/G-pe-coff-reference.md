@@ -1,6 +1,6 @@
 # Appendix G — PE/COFF Reference
 
-The Portable Executable format of 64-bit Windows programs (`.exe`, `.dll`, `.sys`): the headers with offsets, the sections, the data directories, and the commands that print them. Official source: Microsoft Learn, *PE Format*, cached as [pe-format.md](../../reference/manuals/microsoft/pe-format.md) (CC BY 4.0). Constants come from `winnt.h` as shipped with mingw-w64 (it follows the Windows SDK) via `samples/peconst.sh`. The output blocks were produced from `samples/out/appdemo.exe`, built by **mingw-w64 gcc** (not by Microsoft's linker), by `samples/pedecode.py` (a decoder written for this appendix with `struct`), `llvm-readobj` and `x86_64-w64-mingw32-objdump`, and are re-checked by `make test`. Anything about what the *Windows loader* does, and anything about Microsoft-linked files, is from the documentation or from [Chapter 15](../chapters/15-pe-coff-internals/README.md)'s runs on a real Windows 11 machine; it is marked so. The Linux counterpart is [Appendix F](F-elf-reference.md).
+The Portable Executable format of 64-bit Windows programs (`.exe`, `.dll`, `.sys`): the headers with offsets, the sections, the data directories, and the commands that print them. Official source: Microsoft Learn, *PE Format*, cached as [pe-format.md](../../reference/manuals/microsoft/pe-format.md) (CC BY 4.0). Constants come from `winnt.h` as shipped with mingw-w64 (it follows the Windows SDK) via `samples/peconst.sh`. The output blocks were produced from `samples/out/appdemo.exe`, built by **mingw-w64 gcc** (not by Microsoft's linker), by `samples/pedecode.py` (a decoder written for this appendix with `struct`), `llvm-readobj` and `x86_64-w64-mingw32-objdump`, and are re-checked by `make test`. Anything about what the *Windows loader* does, and anything about Microsoft-linked files, is from the documentation or from [Chapter 16](../chapters/16-pe-coff-internals/README.md)'s runs on a real Windows 11 machine; it is marked so. The Linux counterpart is [Appendix F](F-elf-reference.md).
 
 <!-- diagrams: 1 -->
 
@@ -177,7 +177,7 @@ data directories (RVA, size) start at +112; present ones:
 | 11 | Bound import | pre-resolved addresses (rare today) |
 | 12 | IAT | the import address table itself |
 | 13 | Delay import | imports resolved on first use |
-| 14 | CLR | a .NET header: present means a managed program (see [Chapter 17](../chapters/17-managed-and-vm-programs/README.md)) |
+| 14 | CLR | a .NET header: present means a managed program (see [Chapter 18](../chapters/18-managed-and-vm-programs/README.md)) |
 
 ## G.5 From an RVA to the bytes
 
@@ -202,7 +202,7 @@ The entry point is an RVA. The sample's `.text` has `VirtualAddress` `0x1000` (`
 | Debug directory, PDB name | `llvm-readobj --coff-debug-directory F` |
 | Unwind data | `llvm-readobj --unwind F` |
 | Disassemble | `x86_64-w64-mingw32-objdump -d -M intel F` or `llvm-objdump -d F` |
-| Authenticode signature | PowerShell `Get-AuthenticodeSignature F` (*Windows only: run in [Chapter 15](../chapters/15-pe-coff-internals/README.md)*) |
+| Authenticode signature | PowerShell `Get-AuthenticodeSignature F` (*Windows only: run in [Chapter 16](../chapters/16-pe-coff-internals/README.md)*) |
 | Quick type | `file F` |
 
 The libraries of the sample, as `llvm-readobj` lists them:
@@ -213,4 +213,4 @@ The libraries of the sample, as `llvm-readobj` lists them:
   Name: msvcrt.dll
 ```
 
-[Chapter 15](../chapters/15-pe-coff-internals/README.md) covers the details this appendix leaves out (forwarders, the Rich header, resources, TLS callbacks) and what the Windows loader does with all of it; [Chapter 21](../chapters/21-investigating-windows-applications/README.md) uses these structures to take a program apart.
+[Chapter 16](../chapters/16-pe-coff-internals/README.md) covers the details this appendix leaves out (forwarders, the Rich header, resources, TLS callbacks) and what the Windows loader does with all of it; [Chapter 22](../chapters/22-investigating-windows-applications/README.md) uses these structures to take a program apart.

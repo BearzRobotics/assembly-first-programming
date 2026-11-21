@@ -2,7 +2,7 @@
 
 <!-- diagrams: 5 -->
 
-**Prerequisites:** [Chapter 16](../16-understanding-the-boot-process/README.md) (what the firmware does before your code runs, and what a boot disk looks like), Book 1 [Chapter 27](../../../book_001/chapters/27-bios/README.md) (a BIOS boot sector in real mode) and [Chapter 28](../../../book_001/chapters/28-uefi/README.md) (a UEFI application), Book 2 [Chapter 14](../../../book_002/chapters/14-elf-internals/README.md) (the ELF format, because the loader reads one). Chapters 3 and 4 of this book (Zig for systems programming, the workshop) set up the Zig 0.17.1 tools used here.
+**Prerequisites:** [Chapter 16](../16-understanding-the-boot-process/README.md) (what the firmware does before your code runs, and what a boot disk looks like), Book 1 [Chapter 27](../../../book_001/chapters/27-bios/README.md) (a BIOS boot sector in real mode) and [Chapter 28](../../../book_001/chapters/28-uefi/README.md) (a UEFI application), Book 2 [Chapter 15](../../../book_002/chapters/15-elf-internals/README.md) (the ELF format, because the loader reads one). Chapters 3 and 4 of this book (Zig for systems programming, the workshop) set up the Zig 0.17.1 tools used here.
 
 **By the end of this chapter you can:**
 - Say what a bootloader is responsible for, and which of those jobs can be written in Zig and which only in assembly.
@@ -302,7 +302,7 @@ fn loadKernel(out: *bootinfo.BootInfo) usize {
 }
 ```
 
-It reads the ELF header with the types of `std.elf` (`std.elf.Elf64.Ehdr` and `Phdr` in 0.17.1: an older spelling, `Elf64_Ehdr`, still exists but the `Phdr` struct is only in the nested form), checks three things about the file (magic, 64-bit class, x86-64 machine), then does what every ELF loader does: for each `PT_LOAD` segment, copy `filesz` bytes to `paddr` and zero the rest up to `memsz`. That is the **`.bss` rule**: the file holds no bytes for zero-initialized data, and the loader must create them (Book 2, Chapter 14 shows the same two numbers in `readelf -l`).
+It reads the ELF header with the types of `std.elf` (`std.elf.Elf64.Ehdr` and `Phdr` in 0.17.1: an older spelling, `Elf64_Ehdr`, still exists but the `Phdr` struct is only in the nested form), checks three things about the file (magic, 64-bit class, x86-64 machine), then does what every ELF loader does: for each `PT_LOAD` segment, copy `filesz` bytes to `paddr` and zero the rest up to `memsz`. That is the **`.bss` rule**: the file holds no bytes for zero-initialized data, and the loader must create them (Book 2, Chapter 15 shows the same two numbers in `readelf -l`).
 
 > **Look it up.** The ELF program header and its fields (`p_offset`, `p_paddr`, `p_filesz`, `p_memsz`): the [ELF specification](../../../reference/manuals/vendor/elf-tis-1.2.pdf), Book III ("Program Header" in the "Program Loading" part), and `man 5 elf`.
 

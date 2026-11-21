@@ -1,13 +1,13 @@
-# Chapter 9, exercise 3 - the first byte of the line
+# Chapter 9, exercise 3: decode a connection by hand
 
-```console
-$ python3 watchlog.py out/recfilter out/recfilter_key 0x4012cd samples/records.txt 5
- #  access          pc  in
- 1  read      0x4012f9  handle_line      skipping leading spaces: cmp al,0x20
- 2  read      0x401324  handle_line      finding the end of the word: test al,0xdf (space or zero)
- 3  read      0x401247  copy_name        the copy reads word[0][0], which IS line[0]
- 4  write            -  libc             the next fgets overwrites the line with the next record
- 5  read      0x4012f9  handle_line      the tokenizer starts on the new record
+`./labserver.sh ./gdbb.sh ../../exercises/solutions/ch09/ex3-bytes.gdb out/curl-stripped -s http://127.0.0.1:18087/hello.txt` prints the eight bytes
+
+```text
+0x7ffffffe....:	0x02	0x00	0x46	0xa7	0x7f	0x00	0x00	0x01
 ```
 
-The picture of "the line is a buffer that is split in place" gets two corrections. The first byte is read **by `copy_name` itself**, not only by the tokenizer, because `word[0]` is a pointer *into* the line: the "copy" reads the original. And the buffer is **reused**: after `handle_line` returns, `main`'s next `fgets` (inside libc) writes into the same bytes. Anything that wanted to keep the name past the next record had to copy it, and the program does (into `rec.name`, which is on `handle_line`'s own frame). The `pc` of the libc write is not printed: it depends on the C library. `check_ch09.py` re-derives the table.
+(the stack address on the left varies with the environment). A `struct sockaddr_in` is: the family as a little-endian 16-bit number, the port as a **big-endian** 16-bit number, the address as four bytes in network order.
+
+- `02 00` = 0x0002 = `AF_INET`.
+- `46 a7` = 0x46a7 = **18087**: the port of the URL.
+- `7f 00 00 01` = **127.0.0.1**.

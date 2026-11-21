@@ -1,18 +1,5 @@
-# Chapter 30, exercise 2: classify the differences between the original and version 1
+# Chapter 30, exercise 2: break the spec
 
-Reduced with `ddmin.py` where that makes sense (`printf ... | python3 ddmin.py [--argv=-r]`).
-
-| difference | smallest input | kind | rule of version 2 | note |
-|---|---|---|---|---|
-| a carriage return | `\r` (one byte) | specification gap | R8 | the original removes one trailing `\r`; version 1 keeps it and prints it |
-| a NUL byte | `\x00` (one byte) | specification gap, and a quirk | R9 | the original ends the line at the NUL; replicate (deviations D2) |
-| a 4096-byte line | a line of exactly 4096 bytes | specification error | R7 | version 1's "longer than 4096" should be "4096 or more"; the limit is checked before the CR is removed (D4) |
-| `é` in a table | (the minimiser slides to the byte `\xa9`: a different failure) | specification error, and an implementation bug | R12 | the original counts bytes, version 1 counts characters (D3); version 1 also dies on invalid UTF-8 |
-| an empty cell with `-r` | `1`, an empty cell, `22` (3 lines) | specification error | R16 | "all cells are whole numbers" is false: empty and missing cells are ignored |
-| a directory as FILE | `dir` | specification gap | R5 | the original reads it as empty input; version 1 reports "Is a directory" (status 1) |
-| `-rH` | the argument `-rH` | specification gap | R1 | the original follows `getopt`: bundled options; version 1 reads each word separately |
-| a second file argument | two file names | specification gap | R2 | the original says "too many arguments" (status 2); version 1 uses the last one |
-
-The kinds: *gap* (the specification is silent, so the implementer chose something reasonable), *error* (the specification says something false and the
-implementation followed it), *bug* (the implementation misbehaves on input the specification covers or must cover: crashes), *quirk* (an oddity
-of the original: replicate or deviate, and log it).
+`ex2-break.py` replaces the model's R14 so that a suffix of size plus one is an error (status 36) instead of the whole file. **Under `speccheck.py --model` exactly one case fails: C43** (`-r -21` on the 20-byte file). The hand-picked cases cover the
+boundary only once, so only one case sees the change; and `speccheck.py --random` finds a disagreement with the real tool on its 265th generated line (seed 1): `file size=1 args=['--range', '100-', '-r', '-2']`, where the file has one byte, the suffix is 2 (size plus one),
+and the broken model says "error" while the real tool writes the file. Moral: boundary cases need **one case per side of each boundary** (here 20, 21, 22), and a random test with numbers drawn *around the size of the file* finds in a few hundred lines what a human might not think of.

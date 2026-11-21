@@ -1,15 +1,12 @@
-# Chapter 22, exercise 5 — compiler or platform?
+# Chapter 22, exercise 5 — window class and creation
 
-`python3 compare.py count_text` (instruction counts): clang Linux 37, gcc Linux 45, clang Windows 42, gcc Windows 46.
+From `book_002/tools/ghidra.sh out/clicker.exe decompile WinMain`:
 
-**Same platform, different compiler (compiler's choices):**
-- clang compiles the `switch`-like character test to a **jump table** (`jmp rbx` on Linux, `jmp r14` on Windows: an indirect jump); gcc uses a **bit test** (`bt rbx, r8` against the mask `0x800013`) and no table, on both platforms.
-- gcc's Linux build begins with `endbr64` (Ubuntu's gcc enables `-fcf-protection` by default); no other build does: that is the compiler's/distribution's default flag, not the platform (the MinGW gcc does not add it).
-- gcc zeroes the counters with two separate stores, clang with one (`movups` on Linux).
-
-**Same compiler, different platform (platform's choices):**
-- argument registers (`rdi`, `rsi`, `rdx` against `rcx`, `rdx`, `r8`);
-- the 32-bit `long` (`inc dword ptr [r8]` against `inc qword ptr [rdx]`), which changes the layout of `struct stats` (the offsets of `words`, `bytes` and `sum`);
-- extra callee-saved pushes of `rsi` and `rdi` in the Windows function.
-
-How I know: the FNV constants and the algorithm are the same in all four builds (`imul` by `0x1000193`, start value `0x811c9dc5`), so the differences are in the code *around* them, and comparing the same compiler on the two platforms isolates the platform. The check script verifies each statement above on the four binaries.
+| Fact | Evidence | Documentation |
+|---|---|---|
+| window class `ClickerWindow` | `CreateWindowExA(0,"ClickerWindow",...)` | `CreateWindowEx`: `lpClassName` |
+| title string ID 201 | `LoadStringA(hInstance,0xc9,local_68,0x40)` (0xc9 = 201; text `Clicker` in the string table) | `LoadString` |
+| window size 260 x 140 | arguments 7 and 8: `0x104`, `0x8c` | `CreateWindowEx`: `nWidth`, `nHeight` |
+| style `0xcf0000` | = `WS_OVERLAPPEDWINDOW` (`WS_OVERLAPPED` 0, `WS_CAPTION` 0xc00000, `WS_SYSMENU` 0x80000, `WS_THICKFRAME` 0x40000, `WS_MINIMIZEBOX` 0x20000, `WS_MAXIMIZEBOX` 0x10000) | `Window Styles`, `winuser.h` |
+| window procedure `0x14000157b` | the constant stored at offset 8 of the `WNDCLASSEXA` (the decompiler shows `ZEXT812(0x14000157b) << 0x20`); the function at that address is `wnd_proc` | `WNDCLASSEXA` |
+| `BUTTON` control style `0x50000000` | in `wnd_proc`, `CreateWindowExA(0,"BUTTON",...,0x50000000,10,10,100,0x1c,...)`: `WS_CHILD` 0x40000000 | `WS_VISIBLE` 0x10000000 |

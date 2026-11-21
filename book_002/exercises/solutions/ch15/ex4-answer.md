@@ -1,8 +1,8 @@
-# Chapter 15, exercise 4: check the relocations
+# Chapter 15, exercise 4: a parser check
 
-`python3 ex4-reloc-check.py ../../../chapters/15-pe-coff-internals/out/widget.dll`:
+`python3 ex4-compare-phdrs.py ../../../chapters/15-elf-internals/out/curl ../../../chapters/15-elf-internals/out/libgreet.so` prints:
 
-    31 DIR64 relocations, 31 of them hold an address inside [0x180000000, 0x18001f000)
-    the entry at RVA 0x4020 holds 0x180004000; loaded at 0x7ffa00000000 it would hold 0x7ffa00004000
+    curl: 14 program headers, 4 LOAD, flags ['R', 'R E', 'R', 'RW'], same as readelf: True
+    libgreet.so: 11 program headers, 4 LOAD, flags ['R', 'R E', 'R', 'RW'], same as readelf: True
 
-`0x180004000 - 0x180000000 = 0x4000`, the RVA of the string `"anvil"`; at the new base the value is `0x7ffa00000000 + 0x4000 = 0x7ffa00004000`, i.e. the loader adds the delta `0x7ffa00000000 - 0x180000000 = 0x7ff880000000` to every one of them. The 32nd entry of the table has type 0 (`ABSOLUTE`): it pads the last block to a multiple of 4 bytes and is skipped.
+Both have the four-`LOAD` layout (headers and dynamic tables; code; read-only data; data and `.bss`), which is what a current GNU linker produces with `-z separate-code` (the default): code and constants are in separate pages, so the code page is never readable data and the constants are never executable. (An older linker produced two `LOAD` segments, `R E` and `RW`.) The only difference between the two files is the number of non-`LOAD` headers (curl is a PIE and has `INTERP`, `PHDR` and more notes).

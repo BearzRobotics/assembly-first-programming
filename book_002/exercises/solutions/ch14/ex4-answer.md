@@ -1,8 +1,16 @@
-# Chapter 14, exercise 4: a parser check
+# Chapter 14, exercise 4: the network calls of a static program
 
-`python3 ex4-compare-phdrs.py ../../../chapters/14-elf-internals/out/curl ../../../chapters/14-elf-internals/out/libgreet.so` prints:
+```console
+$ ./syscalls.sh out/rawsys_static_libc > out/demo/static.sites       # about a minute
+$ ./callers.sh out/rawsys_static_libc __syscall_cancel > out/demo/static.callers
+```
 
-    curl: 14 program headers, 4 LOAD, flags ['R', 'R E', 'R', 'RW'], same as readelf: True
-    libgreet.so: 11 program headers, 4 LOAD, flags ['R', 'R E', 'R', 'RW'], same as readelf: True
+- **`syscalls.sh`** (a constant in `eax` next to the `syscall`) finds **`socket`** (number 41), in the function `socket`. It finds
+  no other network call: 137 sites, 133 resolved, and none of the resolved ones is `connect`, `sendto` or `recvfrom`.
+- **`callers.sh`** (the number is the last argument of the call to `__syscall_cancel`, pushed on the stack) finds the others:
+  `connect` = **42**, `send` calls `sendto` = **44**, `recv` calls `recvfrom` = **45**. (It also finds `read` 0, `write` 1,
+  `close` 3, and that `open` calls `openat` = 257.)
 
-Both have the four-`LOAD` layout (headers and dynamic tables; code; read-only data; data and `.bss`), which is what a current GNU linker produces with `-z separate-code` (the default): code and constants are in separate pages, so the code page is never readable data and the constants are never executable. (An older linker produced two `LOAD` segments, `R E` and `RW`.) The only difference between the two files is the number of non-`LOAD` headers (curl is a PIE and has `INTERP`, `PHDR` and more notes).
+The cancellable calls go through one wrapper that makes the `syscall` itself, so the constant is never next to the instruction; it
+is next to the *call*. This is glibc 2.43; another version may arrange the wrappers differently, and the technique (find the function
+that executes `syscall`, then its callers, then the constants) is what carries over. `check_ch14.py` checks both sets.

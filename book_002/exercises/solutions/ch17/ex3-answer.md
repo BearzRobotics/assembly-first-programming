@@ -1,8 +1,17 @@
-# Chapter 17, exercise 3: `calc.wasm`
+# Chapter 17, exercise 3: what does `greeter` read from the environment?
 
-`wasm-objdump -x out/calc.wasm`: one import, `env.report` taking an `i32`; three exported functions `gcd (i32, i32) -> i32`, `steps (i32) -> i32` and `calls () -> i32`; one page of
-memory exported as `memory`; one mutable `i32` global; a data segment of 8 bytes at offset 16 (`wasm-objdump -s` shows them: `calc v1` and a zero byte).
+`LD_PRELOAD=./out/libshim_getenv.so ./out/greeter` prints, on standard error, `getenv("GREET_MODE")` then `getenv("GREET_NAME")`, so the program
+asks for two variables, in that order. `strings out/greeter` gives the names again, plus `loud` and `quiet`, the values it compares with.
 
-`gcd 48 18` prints 6 (Euclid's algorithm: the loop does `a % b` and swaps). `steps 6` prints 8 and, through the import, reports the values 6, 3, 10, 5, 16, 8, 4, 2 before the
-result (the Collatz sequence of 6 without its final 1): the host (`run_wasm.js`) provides `report` and prints each call. `calls` returns the global, which `gcd` increments:
-it is 0 in a fresh instance (each `node run_wasm.js` makes a new one) and counts the calls of `gcd`.
+Behavior (each run is `GREET_NAME` unset unless said):
+
+| environment                      | output            |
+|----------------------------------|-------------------|
+| nothing                          | `hello world`     |
+| `GREET_MODE=loud`                | `HELLO, world!`   |
+| `GREET_MODE=quiet`               | `hello, world`    |
+| `GREET_MODE=other`               | `hello world`     |
+| `GREET_MODE=loud GREET_NAME=Ada` | `HELLO, Ada!`     |
+
+The shim works because `greeter` is dynamically linked: the loader puts the shim ahead of libc, so the program's PLT slot for `getenv` binds to the shim,
+which calls the real one through `dlsym(RTLD_NEXT, ...)`. A static program would not be affected (exercise 4).

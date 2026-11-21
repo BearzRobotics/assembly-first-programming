@@ -1,5 +1,6 @@
-# Chapter 36, exercise 4 — the handoff (milestone M4)
+# Chapter 36, exercise 4 — probe the server (milestone M4)
 
-The package is exactly `spec.md` and `vectors.tsv`. `kit/handoff-checklist.md` ticked for the reference run: nothing else crosses (no logs of the analyst's reasoning, no decompiler output: none was made); each rule cites experiments; the vectors come from the experiments; no text was copied from material the analyst saw
-(none existed: the analyst used the binary as a black box; `copycheck` has nothing to compare it with except the original's source, which the analyst's text is not derived from); the implementer does not run the original (their log has no such row); the handoff is entered in the logs by sequence number (I01).
-The wall has one door: questions from the implementer go to the analyst in writing and the answer becomes a spec rule (E-number and all). There were no questions in the reference run (see `review-record.md` for why that should make you suspicious).
+With `probe_solution.py` (or your `probe.py` after exercise 3) against `out/qtpd 18511 out/lab/qtp.secret`, each hypothesis one probe; the results are rules R3-R15 of `spec.md` (each tested by `check_ch36.py`):
+bad digest closes (R3); commands before AUTH are refused and the connection stays open (R4); 256-byte payloads fit and 257 are refused before the payload is read, with a close (R10); a queue holds 16 messages, there are at most 8 queues (R10);
+names are 1-8 characters of `a-z0-9` and the payload is consumed even for a bad name (R6); a line of 160 characters without LF is refused and closes, 159 is accepted (R11); non-numeric lengths count as 0 (R12); wrong arity, lower case, empty lines are `ERR 1 unknown command` (R13);
+payloads may contain LF and NUL (R14); a second AUTH changes the user (R15). One trap: after a reply that makes the server close, anything the client sends can turn the close into a TCP reset that destroys the reply; probe such cases with nothing sent afterwards.

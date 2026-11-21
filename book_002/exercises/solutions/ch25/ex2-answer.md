@@ -1,10 +1,6 @@
-# Chapter 25, exercise 2: the file system
+# Chapter 25, exercise 2: a checksum by hand
 
-```
-python3 sections.py out/device.img out/sec          # writes out/sec/rootfs.bin
-unsquashfs -no-progress -d out/rootfs out/sec/rootfs.bin
-grep -rl cleartext out/rootfs                       # out/rootfs/etc/shadow-ish
-cat out/rootfs/etc/shadow-ish                       # operator:wdY3k9:cleartext-in-a-demo
-```
-
-The file is `etc/shadow-ish` and the account is **operator** (`/etc/passwd` also lists `root`). Offset and length of the section come from the image's table (`rootfs`, `0xa00`, 4096 bytes); `binwalk` found the same offset by signature.
+For a GET of the key `ab` with sequence number 9: type `03`, seq `09`, length `00 02`, payload `61 62`.
+Sum: 3 + 9 + 0 + 2 + 0x61 + 0x62 = 3 + 9 + 2 + 97 + 98 = 209 = **0xd1**. The frame is `03 09 00 02 61 62 d1`.
+`trailer.py` showed the sum hypothesis matching every frame (and the xor matching only a few, by chance: a one-byte check matches a wrong hypothesis about 1 time in 256 per frame,
+and a few more where the two functions agree, e.g. frames whose bytes happen to cancel). The checker builds the frame with `kvp.encode` and compares: `03 09 00 02 61 62 d1`.

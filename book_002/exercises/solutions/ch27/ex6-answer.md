@@ -1,0 +1,3 @@
+# Chapter 27, exercise 6: a key for `selfmod`
+
+The payload (read from `out/page.bin` after `page.gdb`, or from `decode_blob.py`) is `h = 0; for each byte c: h = h * 31 + c; return h`. The program wants `h == 0x8f6a7aff` for an 8-character key, so `sum(key[i] * 31^(7-i)) mod 2^32 == 0x8f6a7aff`. Meet in the middle (`ex6_keygen.py`): table the 26^4 = 456,976 values of the first four letters' contribution, then for each of the 456,976 second halves look up what the first half must contribute. The first keys found are **`igahadby`**, `vybbauya`, `oxidbnxg`, and `selfmod` prints `key accepted` for each (the original, `lotus-12`, is accepted too). A 32-bit hash of 8 letters has billions of preimages: the check proves nothing about *which* key the author meant.

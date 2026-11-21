@@ -1,5 +1,9 @@
-# Chapter 15, exercise 2: walk an import by hand (`WriteFile` in `out/pedemo.exe`)
+# Chapter 15, exercise 2: what does the loader need? (`out/elfdemo`)
 
-- `KERNEL32.dll`'s descriptor: ILT at RVA `0xe068`, IAT at RVA `0xe228`. `WriteFile` is the **17th** (index 16, the last) of its 17 imports, so its slots are at `0xe068 + 16 * 8 =` **`0xe0e8`** (ILT) and `0xe228 + 16 * 8 =` **`0xe2a8`** (IAT).
-- The IAT slot: RVA `0xe2a8`; file offset: `.idata` is at RVA `0xe000` and file offset `0x9c00`, so `0xe2a8 - 0xe000 + 0x9c00 =` **`0x9ea8`**; virtual address `0x140000000 + 0xe2a8 =` **`0x14000e2a8`**. The disassembly of `main` shows `mov rsi, QWORD PTR [rip+0xcdde]  # 14000e2a8 <__imp_WriteFile>` and later `call rsi` (the compiler loaded the slot once and called through the register, because `main` calls `WriteFile` twice).
-- The hint/name entry: the 8 bytes at the IAT slot **in the file** are the RVA of the hint/name entry (`xxd -s 0x9ea8 -l 8`), which holds the hint `1608` (`0x648`) and the string `WriteFile`. **At run time** they are replaced by the address of `WriteFile` inside `kernel32.dll` (an address that differs from run to run when ASLR is on): the file holds *where to find the name*, the process holds *where the function is*.
+From the dynamic section (`python3 elfparse.py out/elfdemo dynamic`): `NEEDED libgreet.so`, `NEEDED libc.so.6`, `RUNPATH $ORIGIN`. The loader looks first in the directory of the executable (`$ORIGIN`), then in the system's library paths (`ld.so.cache`, `/lib`, `/usr/lib`). Undefined symbols (`nm -D out/elfdemo`, the ones marked `U` or weak `w`): `greet` (from `libgreet.so`), `__printf_chk` and `__libc_start_main` (libc), and the weak `__cxa_finalize`, `__gmon_start__`, `_ITM_registerTMCloneTable`, `_ITM_deregisterTMCloneTable`.
+
+The experiment (the checker does it in a temporary directory, with a copy of the program and no library, so nothing in `out/` is moved):
+
+    error while loading shared libraries: libgreet.so: cannot open shared object file: No such file or directory
+
+The name printed, `libgreet.so`, is the string of the `NEEDED` entry: it lives in `.dynstr` and the `NEEDED` record gives its offset. The message comes from the loader, before any of the program's code runs.

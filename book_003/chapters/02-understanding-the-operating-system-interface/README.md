@@ -8,7 +8,7 @@ written `sys.zig`, a thin layer over the Linux system calls that the rest of thi
 
 **Prerequisites.** [Chapter 1](../01-what-is-systems-programming/README.md) (the stack, `trace.sh`). From Book 1:
 [system calls](../../../book_001/chapters/02-first-executable/README.md) and [the memory model](../../../book_001/chapters/04-registers-memory-instructions/README.md).
-From Book 2: [Chapter 13](../../../book_002/chapters/13-system-and-library-interfaces/README.md) read the same boundary from outside.
+From Book 2: [Chapter 14](../../../book_002/chapters/14-system-and-library-interfaces/README.md) read the same boundary from outside.
 
 **By the end of this chapter you can** explain what the kernel does for a process and what the hardware enforces; call Linux
 system calls from Zig and turn their `-errno` results into errors; show how a process's address space, descriptor table, permissions
@@ -300,7 +300,7 @@ on the *directories* along a path too.
 ## 2.8 Environment variables
 
 The environment is the one input that no `main` signature shows. The kernel copies the strings `NAME=value` onto the new
-process's stack, after the arguments and before the auxiliary vector (Book 2, Chapter 14 shows the layout from the other side):
+process's stack, after the arguments and before the auxiliary vector (Book 2, Chapter 15 shows the layout from the other side):
 
 ```text
    high addresses
@@ -361,7 +361,7 @@ NOPE (unset)
 
 (The number of variables in your normal shell is machine-specific, so it is not pinned.) Three habits follow. The
 environment is **inherited**: a child process gets a copy of its parent's, which is why a secret in an environment variable
-reaches every program you start. It is **untrusted input**: a name like `LD_PRELOAD` changes what code is loaded (Book 2, Chapter 16),
+reaches every program you start. It is **untrusted input**: a name like `LD_PRELOAD` changes what code is loaded (Book 2, Chapter 17),
 and `PATH` changes what runs. And a lookup must compare the *whole name*: `A` must not match `AB=3` (exercise 5).
 
 ## 2.9 Linux system interfaces

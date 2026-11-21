@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Chapter 6](../06-virtual-memory/README.md) (pages and permissions), [Chapter 8](../08-executable-loading/README.md) (ELF segments), [Chapter 14](../14-interprocess-communication/README.md) and [Chapter 15](../15-services-and-process-supervision/README.md) (processes and services), [Chapter 25](../25-compilers-and-toolchains/README.md) (what compilers and linkers do with flags). [Book 2, Chapter 26](../../../book_002/chapters/26-difficult-samples/README.md) showed protections from the analyst's side; this chapter builds them. Zig 0.17.1, Linux x86-64, no root.
+**Prerequisites:** [Chapter 6](../06-virtual-memory/README.md) (pages and permissions), [Chapter 8](../08-executable-loading/README.md) (ELF segments), [Chapter 14](../14-interprocess-communication/README.md) and [Chapter 15](../15-services-and-process-supervision/README.md) (processes and services), [Chapter 25](../25-compilers-and-toolchains/README.md) (what compilers and linkers do with flags). [Book 2, Chapter 27](../../../book_002/chapters/27-difficult-samples/README.md) showed protections from the analyst's side; this chapter builds them. Zig 0.17.1, Linux x86-64, no root.
 
 **By the end of this chapter you can:**
 - Say what a trust boundary is and list the inputs of a program that cross one.
@@ -12,7 +12,7 @@
 - Write an interface in which the safe way is the short way (a path opened beneath a directory, a comparison that does not leak).
 - Find a parser bug with random inputs, and show that the fix removes it.
 
-**Scope.** Everything here is defensive. The programs with deliberate mistakes are small samples written for this chapter, and none of them takes you from "this is wrong" to "here is how to take over a machine": the damage they do is to their own variables. [Book 2, Chapter 31](../../../book_002/chapters/31-legal-and-ethical-boundaries/README.md) is the place for what you may and may not do to software that is not yours.
+**Scope.** Everything here is defensive. The programs with deliberate mistakes are small samples written for this chapter, and none of them takes you from "this is wrong" to "here is how to take over a machine": the damage they do is to their own variables. [Book 2, Chapter 32](../../../book_002/chapters/32-legal-and-ethical-boundaries/README.md) is the place for what you may and may not do to software that is not yours.
 
 ## 26.1 Security is about boundaries
 
@@ -123,7 +123,7 @@ In the checked builds the allocator says `Double free detected` and `leaks: leak
 
 ## 26.3 Protections the toolchain adds
 
-The mistakes above are in the program. The platform adds layers that make a mistake harder to exploit, without fixing it. Five of them are visible in the ELF file ([Chapter 8](../08-executable-loading/README.md), [Book 2, Chapter 14](../../../book_002/chapters/14-elf-internals/README.md)):
+The mistakes above are in the program. The platform adds layers that make a mistake harder to exploit, without fixing it. Five of them are visible in the ELF file ([Chapter 8](../08-executable-loading/README.md), [Book 2, Chapter 15](../../../book_002/chapters/15-elf-internals/README.md)):
 
 | Protection | What it does | Where it shows |
 |---|---|---|
@@ -502,7 +502,7 @@ Three practices make fuzzing pay. Fuzz the **parsers**, the code that touches in
 | 8 | The process is not root unless it must be; `no_new_privs` is set | `/proc/PID/status` |
 | 9 | Dangerous work is in a child with a seccomp allowlist | §26.4 and the challenge |
 | 10 | Dependencies are pinned and their hashes recorded (`build.zig.zon`) | `zig build` refuses a mismatch |
-| 11 | A way to receive reports of problems and to ship updates exists before they are needed | [Book 2, Chapter 31](../../../book_002/chapters/31-legal-and-ethical-boundaries/README.md) (disclosure) |
+| 11 | A way to receive reports of problems and to ship updates exists before they are needed | [Book 2, Chapter 32](../../../book_002/chapters/32-legal-and-ethical-boundaries/README.md) (disclosure) |
 
 None of the rows is optional because another is present: they fail differently. A canary does not stop a path traversal; a seccomp filter does not stop a logic error; fuzzing does not stop a misconfiguration.
 

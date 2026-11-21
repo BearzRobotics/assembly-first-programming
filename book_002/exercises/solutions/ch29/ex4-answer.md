@@ -1,8 +1,8 @@
-# Chapter 29, exercise 4: another writer
+# Chapter 29, exercise 4: evade the checker, then catch it
 
-Three new scenarios (in `check_ch29.py`, appended to the ones of `zpkcases.py`): `Z9` a file given as `sub/dir/a.txt` (the archive stores the last component, `a.txt`), `Z10` two empty files with `-2`, `Z11` `ZPK_MTIME=0`. The real writer, `zpkw_clean.c` and `cand-c.py` **agree on all three**, which is
-what the specification (Chapter 23's table) says they must.
+`ex4-evasion/range_impl.py` carries the signature `f3 0f 1e fa 41 56 53 48 83 ec 38 64` as `base64.b64decode("8w8e+kFWU0iD7Dhk")`. `implcheck.py` prints `clean`: it looks for hex written out
+as hex, not for bytes that are *decoded* at run time. The decoded bytes do occur in the subject (`check_ch29.py` verifies it), so the evasion is real.
 
-The fourth scenario of the checker, `Z12`, is `ZPK_MTIME=12abc`: the real writer and the C candidate write the time stamp 12 (they read leading digits and stop at the first non-digit, like C's `strtoul`), and the Python candidate writes the default time stamp 1700000000. The
-disagreement tells you something about the **specification**, not about the candidates: it says nothing about a value that is not a plain decimal number. It should either define it ("parsed as a C `strtoul` would, truncated to 32 bits") and carry cases for it, or mark it **UNSPECIFIED**
-and keep every test away from it. Either is correct; silence is not.
+What catches it: (1) `ex4-detect.py`, a net for base64 and hex string literals that decode to bytes found in the subject; it catches this one and is itself evaded by xor or by splitting the value. (2) The review
+question that beats every net: **what is a function's byte signature doing in a program that implements a specification?** Nothing in the specification calls for it. (3) The log: an implementer
+has no business with a disassembly of the function, so the question is where the bytes came from.

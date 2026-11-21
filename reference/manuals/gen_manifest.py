@@ -27,9 +27,9 @@ def add(id, title, mode, dest, url, licence, evidence, cited, local=None):
 # ---------------------------------------------------------------- committed: GNU manuals
 for name, url, cited in [
     ("as", "https://sourceware.org/binutils/docs/as.pdf", "Book 1 (assembler directives, Chapters 2-8)"),
-    ("ld", "https://sourceware.org/binutils/docs/ld.pdf", "Book 1 Chapters 24-26, Book 2 Chapter 16"),
+    ("ld", "https://sourceware.org/binutils/docs/ld.pdf", "Book 1 Chapters 24-26, Book 2 Chapter 17"),
     ("binutils", "https://sourceware.org/binutils/docs/binutils.pdf", "Books 1-2 (objdump, readelf, nm, strip)"),
-    ("gdb", "https://sourceware.org/gdb/current/onlinedocs/gdb.pdf", "Book 1 Chapter 22, Book 2 Chapters 8-12"),
+    ("gdb", "https://sourceware.org/gdb/current/onlinedocs/gdb.pdf", "Book 1 Chapter 22, Book 2 Chapters 9-13"),
     ("gcc", "https://gcc.gnu.org/onlinedocs/gcc.pdf", "Books 1-2 (code-generation options)"),
     ("make", "https://www.gnu.org/software/make/manual/make.pdf", "all books (Makefiles)")]:
     add("gnu-" + name, "GNU " + name + " manual (PDF, current release)", "commit", f"gnu/{name}.pdf", url,
@@ -52,7 +52,7 @@ for n, why in [(768, "UDP"), (1950, "zlib"), (1951, "deflate"), (1952, "gzip"), 
         "https://trustee.ietf.org/documents/trust-legal-provisions/tlp-5/ : the Trust grants a worldwide right "
         "'to copy, publish, display and distribute IETF Contributions and IETF Documents in full and without "
         "modification'. Stored unmodified.",
-        "Book 1 Chapter 8/10 (UTF-8), Book 2 Chapters 23-24")
+        "Book 1 Chapter 8/10 (UTF-8), Book 2 Chapters 24-25")
 
 # ---------------------------------------------------------------- committed: RISC-V (CC-BY-4.0)
 RV = "The repository's LICENSE file is Creative Commons Attribution 4.0 International (GitHub reports CC-BY-4.0)."
@@ -92,9 +92,9 @@ def ms(id, repo, branch, path, dest, cited):
         GH + f"MicrosoftDocs/{repo}/{branch}/{path}", "CC-BY-4.0",
         MS + f" https://github.com/MicrosoftDocs/{repo}/blob/{branch}/LICENSE. Markdown source, not the rendered page.",
         cited)
-ms("ms-pe", "win32", "docs", "desktop-src/Debug/pe-format.md", "pe-format.md", "Book 2 Chapters 15, 18-22")
-ms("ms-x64cc", "cpp-docs", "main", "docs/build/x64-calling-convention.md", "x64-calling-convention.md", "Book 1 Chapter 24/25, Book 2 Chapter 6")
-ms("ms-x64sw", "cpp-docs", "main", "docs/build/x64-software-conventions.md", "x64-software-conventions.md", "Book 2 Chapter 6")
+ms("ms-pe", "win32", "docs", "desktop-src/Debug/pe-format.md", "pe-format.md", "Book 2 Chapters 16, 19-23")
+ms("ms-x64cc", "cpp-docs", "main", "docs/build/x64-calling-convention.md", "x64-calling-convention.md", "Book 1 Chapter 24/25, Book 2 Chapter 7")
+ms("ms-x64sw", "cpp-docs", "main", "docs/build/x64-software-conventions.md", "x64-software-conventions.md", "Book 2 Chapter 7")
 ms("ms-entry", "cpp-docs", "main", "docs/build/reference/entry-entry-point-symbol.md", "entry-entry-point-symbol.md", "Book 1 Chapter 24")
 ms("ms-subsystem", "cpp-docs", "main", "docs/build/reference/subsystem-specify-subsystem.md", "subsystem-specify-subsystem.md", "Book 1 Chapter 24")
 ms("ms-readfile", "sdk-api", "docs", "sdk-api-src/content/fileapi/nf-fileapi-readfile.md", "nf-fileapi-readfile.md", "Book 1 Chapter 24")
@@ -117,7 +117,7 @@ for id, path, cited in [
     ("llvm-objdump", "llvm/docs/CommandGuide/llvm-objdump.md", "Books 1-2 (disassembly)"),
     ("llvm-riscv", "llvm/docs/RISCVUsage.md", "Book 1 Chapter 30"),
     ("clang-asan", "clang/docs/AddressSanitizer.md", "Book 1 Chapter 22"),
-    ("lld-windows", "lld/docs/windows_support.md", "Book 1 Chapter 24, Book 2 Chapter 15"),
+    ("lld-windows", "lld/docs/windows_support.md", "Book 1 Chapter 24, Book 2 Chapter 16"),
     ("lldb-map", "lldb/docs/use/map.md", "Book 1 Chapter 22 (gdb to lldb)"),
     ("lldb-tutorial", "lldb/docs/use/tutorial.md", "Book 1 Chapter 22")]:
     add(id, f"LLVM documentation source: {path}", "commit", "llvm/" + path.split("/docs/")[-1].replace("/", "_"),
@@ -129,10 +129,10 @@ add("llvm-license", "LLVM LICENSE.TXT", "commit", "llvm/LICENSE.TXT", GH + "llvm
 add("ghidra-start", "Ghidra 12.2 GettingStarted.md (from the PUBLIC release)", "commit", "ghidra/GettingStarted.md",
     "https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip",
     "Apache-2.0", "The release's LICENSE file is the Apache License 2.0 (copied below). Copied from the unpacked release.",
-    "Book 2 Chapters 5, 7, Appendix B", local=GHIDRA + "/GettingStarted.md")
+    "Book 2 Chapters 6, 8, Appendix B", local=GHIDRA + "/GettingStarted.md")
 add("ghidra-cheat", "Ghidra 12.2 CheatSheet.html (from the PUBLIC release)", "commit", "ghidra/CheatSheet.html",
     "https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip",
-    "Apache-2.0", "As above.", "Book 2 Chapter 5 (GUI statements)", local=GHIDRA + "/docs/CheatSheet.html")
+    "Apache-2.0", "As above.", "Book 2 Chapter 6 (GUI statements)", local=GHIDRA + "/docs/CheatSheet.html")
 add("ghidra-license", "Ghidra LICENSE (Apache-2.0)", "commit", "ghidra/LICENSE.txt", "(release zip)", "Apache-2.0",
     "The licence text itself.", "-", local=GHIDRA + "/LICENSE")
 RUST = ("https://github.com/rust-lang/reference : the repository carries LICENSE-MIT and LICENSE-APACHE "
@@ -218,51 +218,51 @@ vendor("zig-std-sources", "Zig 0.17.1 standard library sources used by the std d
        "https://ziglang.org/documentation/0.17.1/std/sources.tar", "Zig Software Foundation (the Zig project is MIT-licensed)", "Book 3 (Zig chapters)",
        "The archive the official std docs page loads to render its pages.")
 
-# ---------------------------------------------------------------- legal texts (Book 2 Chapter 31)
+# ---------------------------------------------------------------- legal texts (Book 2 Chapter 32)
 # Fetched 2026-11-17. Texts are stored verbatim as served (HTML/XML). The chapter says: not legal advice.
 PD = ("govinfo's policies page (https://www.govinfo.gov/about/policies) says: 'The intent of the section is to place in the "
       "public domain all work of the United States Government' (17 U.S.C. 105).")
 for id, title, dest, url, loc, cited in [
     ("us-17usc1201", "17 U.S.C. 1201, circumvention of copyright protection systems (US Code 2023 edition, govinfo)", "legal/us-17usc1201.htm",
-     "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap12-sec1201.htm", "us-17usc1201.htm", "Book 2 Chapter 31"),
+     "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap12-sec1201.htm", "us-17usc1201.htm", "Book 2 Chapter 32"),
     ("us-17usc117", "17 U.S.C. 117, limitations on exclusive rights: computer programs (US Code 2023 edition, govinfo)", "legal/us-17usc117.htm",
-     "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec117.htm", "us-17usc117.htm", "Book 2 Chapter 31"),
+     "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec117.htm", "us-17usc117.htm", "Book 2 Chapter 32"),
     ("us-18usc1030", "18 U.S.C. 1030, fraud and related activity in connection with computers (US Code 2023 edition, govinfo)", "legal/us-18usc1030.htm",
-     "https://www.govinfo.gov/content/pkg/USCODE-2023-title18/html/USCODE-2023-title18-partI-chap47-sec1030.htm", "us-18usc1030.htm", "Book 2 Chapter 31"),
+     "https://www.govinfo.gov/content/pkg/USCODE-2023-title18/html/USCODE-2023-title18-partI-chap47-sec1030.htm", "us-18usc1030.htm", "Book 2 Chapter 32"),
     ("us-37cfr201-40", "37 CFR 201.40, exemptions to prohibition against circumvention (CFR 2023 edition, govinfo XML)", "legal/us-37cfr201.40.xml",
-     "https://www.govinfo.gov/content/pkg/CFR-2023-title37-vol1/xml/CFR-2023-title37-vol1-sec201-40.xml", "us-37cfr201.40.xml", "Book 2 Chapter 31"),
+     "https://www.govinfo.gov/content/pkg/CFR-2023-title37-vol1/xml/CFR-2023-title37-vol1-sec201-40.xml", "us-37cfr201.40.xml", "Book 2 Chapter 32"),
     ("doj-cfaa-2022", "US Department of Justice press release, new policy for charging cases under the CFAA, 19 May 2022", "legal/doj-cfaa-policy-2022.html",
-     "https://www.justice.gov/archives/opa/pr/department-justice-announces-new-policy-charging-cases-under-computer-fraud-and-abuse-act", "doj-cfaa-policy-2022.html", "Book 2 Chapter 31")]:
+     "https://www.justice.gov/archives/opa/pr/department-justice-announces-new-policy-charging-cases-under-computer-fraud-and-abuse-act", "doj-cfaa-policy-2022.html", "Book 2 Chapter 32")]:
     add(id, title, "commit", dest, url, "US Government work (public domain, 17 U.S.C. 105)", PD, cited, local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/" + loc)
 add("uk-cdpa-50b", "Copyright, Designs and Patents Act 1988, section 50B (decompilation), legislation.gov.uk", "commit", "legal/uk-cdpa-1988-s50B.html",
     "https://www.legislation.gov.uk/ukpga/1988/48/section/50B", "Open Government Licence v3.0",
     "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/ : 'You are free to: copy, publish, distribute and transmit the Information'; "
     "the legislation.gov.uk page says its text is available under the Open Government Licence v3.0. The page warns that revised legislation 'may not be fully up to date'.",
-    "Book 2 Chapter 31", local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/uk50b.html")
+    "Book 2 Chapter 32", local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/uk50b.html")
 add("eu-2009-24", "Directive 2009/24/EC on the legal protection of computer programs (Official Journal L 111, 5.5.2009), XHTML from the Publications Office", "owner",
     "legal/eu-directive-2009-24.xhtml", "https://publications.europa.eu/resource/celex/32009L0024",
     "EU legal text; reuse terms not verified for this exact file",
     "Fetched with the header 'Accept: application/xhtml+xml' from the Publications Office's CELLAR resolver (EUR-Lex itself answers scripts with a bot challenge, HTTP 202). "
     "The European Commission's legal notice (https://commission.europa.eu/legal-notice_en) says reuse of Commission documents is allowed with credit; that notice covers Commission documents, "
     "and the EUR-Lex legal notice page that would cover the Official Journal could not be fetched, so the licence of this file is not verified.",
-    "Book 2 Chapter 31", local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/eu_3e59c9")
+    "Book 2 Chapter 32", local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/eu_3e59c9")
 
 add("us-17usc107", "17 U.S.C. 107, fair use (US Code 2023 edition, govinfo)", "commit", "legal/us-17usc107.htm",
     "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec107.htm",
-    "US Government work (public domain, 17 U.S.C. 105)", PD, "Book 2 Chapter 31", local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/us-17usc107.htm")
+    "US Government work (public domain, 17 U.S.C. 105)", PD, "Book 2 Chapter 32", local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/us-17usc107.htm")
 add("van-buren", "Van Buren v. United States, 593 U.S. ___ (2021), No. 19-783, slip opinion (supremecourt.gov)", "owner",
     "legal/van-buren-v-united-states-2021.pdf", "https://www.supremecourt.gov/opinions/20pdf/19-783_k53l.pdf",
     "US court opinion; no licence statement on the file",
     "The PDF states no licence. The opinion is a work of the US Supreme Court; the syllabus is the Reporter of Decisions' headnote and, as the PDF says, 'constitutes no part of the opinion of the Court'. "
-    "Stored as a preservation copy on the repository owner's decision.", "Book 2 Chapter 31", local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/van-buren-v-united-states-2021.pdf")
+    "Stored as a preservation copy on the repository owner's decision.", "Book 2 Chapter 32", local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/van-buren-v-united-states-2021.pdf")
 add("sega-accolade", "Sega Enterprises Ltd. v. Accolade, Inc., 977 F.2d 1510 (9th Cir. 1992), as published by Public.Resource.Org", "owner",
     "legal/sega-v-accolade-1992.html", "https://law.resource.org/pub/us/case/reporter/F2/977/977.F2d.1510.92-15655.html",
     "US court opinion; no licence statement on the file",
     "The page carries no licence statement; it is Public.Resource.Org's copy of the reporter text ('Transformed by Public.Resource.Org'). Stored as a preservation copy on the repository owner's decision.",
-    "Book 2 Chapter 31", local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/sega-v-accolade-1992.html")
+    "Book 2 Chapter 32", local="/stuff/tmp/claude/claude-1000/-stuff-git-assembly-first-programming/9213a270-bfc3-42e5-9db9-41b727bc0f79/scratchpad/legal/sega-v-accolade-1992.html")
 
 NOT_CACHED = [
-    ("Project Zero vulnerability disclosure policy; CERT Guide to Coordinated Vulnerability Disclosure; ISO/IEC 29147", "Fetched or cited by Book 2 Chapter 31 (the first two were fetched on 2026-11-17 from googleprojectzero.blogspot.com and certcc.github.io/CERT-Guide-to-CVD; ISO/IEC 29147 is a paid standard and was not read). Their licences were not checked, so nothing is stored."),
+    ("Project Zero vulnerability disclosure policy; CERT Guide to Coordinated Vulnerability Disclosure; ISO/IEC 29147", "Fetched or cited by Book 2 Chapter 32 (the first two were fetched on 2026-11-17 from googleprojectzero.blogspot.com and certcc.github.io/CERT-Guide-to-CVD; ISO/IEC 29147 is a paid standard and was not read). Their licences were not checked, so nothing is stored."),
     ("man pages (man7.org, 45 links)", "Shipped with Ubuntu: `man 2 write` etc. The text cites man7.org for a stable URL."),
     ("sourceware.org / gcc.gnu.org HTML pages", "Covered by the cached GNU PDFs above (same text)."),
     ("Arm Architecture Reference Manual (developer.arm.com ddi0487)", "Arm's terms do not allow redistribution; the page is a moving 'latest' HTML target, so there is nothing stable to hash."),

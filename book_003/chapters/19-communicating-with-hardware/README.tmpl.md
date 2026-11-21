@@ -2,7 +2,7 @@
 
 <!-- diagrams: 7 -->
 
-**Prerequisites:** [Book 1, Chapter 27 (BIOS)](../../../book_001/chapters/27-bios/README.md) and [Chapter 29 (Arduino)](../../../book_001/chapters/29-arduino/README.md) (a program that touches registers with no operating system), [Book 2, Chapter 14 (ELF)](../../../book_002/chapters/14-elf-internals/README.md) (what the linker script below arranges), and in this book Chapters 2 (the operating-system interface), 3 (Zig) and 6 (virtual memory: why a *physical* address matters in section 19.8). Chapters 16 to 18 (boot, a bootloader, interrupts) are the other half of this story; this chapter takes only as much of them as it needs to run code in ring 0 and leaves interrupts to Chapter 18.
+**Prerequisites:** [Book 1, Chapter 27 (BIOS)](../../../book_001/chapters/27-bios/README.md) and [Chapter 29 (Arduino)](../../../book_001/chapters/29-arduino/README.md) (a program that touches registers with no operating system), [Book 2, Chapter 15 (ELF)](../../../book_002/chapters/15-elf-internals/README.md) (what the linker script below arranges), and in this book Chapters 2 (the operating-system interface), 3 (Zig) and 6 (virtual memory: why a *physical* address matters in section 19.8). Chapters 16 to 18 (boot, a bootloader, interrupts) are the other half of this story; this chapter takes only as much of them as it needs to run code in ring 0 and leaves interrupts to Chapter 18.
 
 **By the end of this chapter you can:**
 - Say which of the three ways a processor reaches a device (**port I/O**, **memory-mapped I/O**, **PCI configuration space**) a given device uses, and write the Zig that does it.

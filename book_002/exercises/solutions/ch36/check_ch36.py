@@ -1,157 +1,247 @@
 #!/usr/bin/env python3
-"""check_ch36.py - re-derive the Chapter 36 reference package: the analyst's experiments (provenance.tsv, vectors.tsv are reproducible), the clone built from the
-specification, the provenance review, the copy check, and a differential test of 240,000 random lines against the stripped target. Run `make` in the chapter directory first."""
-import json, os, random, re, subprocess, sys, tempfile
+"""check_ch36.py - test every rule of spec.md (R1, R2, ...) against the real server out/qtpd (stripped), test qtp.py against it
+and the real client against qtp.py (interoperability matrix), compare both servers byte for byte on a list of probes, and check the
+recording and the exercise answers. Run `make` in the chapter directory first. Ports 18511 (qtpd), 18512 (qtp.py server), 18513 (recording proxy)."""
+import os, re, socket, subprocess, sys, time, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CH = os.path.join(HERE, "..", "..", "..", "chapters", "36-project-clean-room-reimplementation")
+CH = os.path.join(HERE, "..", "..", "..", "chapters", "36-project-undocumented-protocol")
 sys.path.insert(0, HERE)
-import evidence
+import qtp
 
 failed = 0
-TARGET = os.path.join(CH, "out", "fmtnum")
-tmp = tempfile.mkdtemp(prefix="ch36")
-CLONE = os.path.join(tmp, "clone")
+seen = set()
+SECRET = open(os.path.join(CH, "lab", "qtp.secret")).readline().strip()
+SECRETFILE = os.path.join(CH, "out", "lab", "qtp.secret")
+P_C, P_PY, P_PROXY = 18511, 18512, 18513
+LAST_CLOSED = False
 
 
-def check(ok, what, detail=""):
+def claim(rid, ok, what, detail=""):
     global failed
-    print(("pass  " if ok else "FAIL  ") + what)
+    seen.add(rid)
+    print(("pass  " if ok else "FAIL  ") + f"{rid}: {what}")
     if not ok:
         failed += 1
-        print("      " + str(detail)[:600])
+        print("      " + repr(detail)[:700])
 
 
-def sh(*cmd, **kw):
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=kw.pop("timeout", 300), **kw)
+def start(argv):
+    p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd=CH, text=True)
+    assert p.stdout.readline().strip() == "ready"
+    return p
 
 
-subprocess.run(["make", "-s", "-C", CH], check=True, capture_output=True)
-b = sh("gcc", "-O1", "-Wall", "-Werror", "-o", CLONE, os.path.join(HERE, "implementer", "fmtnum_clone.c"))
-check(b.returncode == 0, "the clone (written from spec.md) compiles without warnings", b.stderr)
-
-# ---- the analyst's log is reproducible
-sh("python3", os.path.join(HERE, "evidence.py"), "--write", os.path.join(tmp, "prov.tsv"))
-sh("python3", os.path.join(HERE, "evidence.py"), "--vectors", os.path.join(tmp, "vec.tsv"))
-check(open(os.path.join(tmp, "prov.tsv")).read() == open(os.path.join(HERE, "provenance.tsv")).read(), "provenance.tsv is what the 45 experiments give today (E01-E45)")
-check(open(os.path.join(tmp, "vec.tsv")).read() == open(os.path.join(HERE, "vectors.tsv")).read(), "vectors.tsv is the same experiments, in full")
+def stop(p):
+    p.kill()
+    p.wait()
 
 
-def run(binary, args, data):
-    p = subprocess.run([binary] + args, input=data, capture_output=True, timeout=120)
-    return p.stdout, p.returncode, p.stderr
+def talk(port, steps, user="guest", auth=True, digest=None, linger=0.3):
+    """connect, read the greeting, (AUTH), then send each step (bytes) and collect everything the server sends until it closes
+    or stays quiet for `linger` seconds after the last step: returns (greeting, received bytes)"""
+    s = socket.create_connection(("127.0.0.1", port))
+    s.settimeout(3)
+    buf = b""
+    while b"\n" not in buf:
+        buf += s.recv(100)
+    greeting = buf.split(b"\n")[0].decode()
+    nonce = greeting.split()[1]
+    got = buf[len(greeting) + 1:]
+    send = []
+    if auth:
+        send.append(f"AUTH {user} {digest or qtp.digest(nonce, SECRET)}\n".encode())
+    send += steps
+    global LAST_CLOSED
+    LAST_CLOSED = False
+    try:
+        for st in send:
+            s.sendall(st)
+        s.settimeout(linger)
+        while True:
+            c = s.recv(4096)
+            if not c:
+                LAST_CLOSED = True
+                break
+            got += c
+    except (socket.timeout, ConnectionError):
+        pass
+    s.close()
+    return greeting, got
 
 
-# ---- the vectors against the clone
-unesc = lambda s: s.replace("\\r", "\r").replace("\\n", "\n").replace("\\t", "\t").replace("\\\\", "\\")
-nvec = bad = 0
-for line in open(os.path.join(HERE, "vectors.tsv")).read().split("\n")[1:]:
-    if not line:
-        continue
-    eid, args, stdin, stdout, rc = line.split("\t")
-    nvec += 1
-    o, r, e = run(CLONE, json.loads(args), unesc(stdin).encode("latin1"))
-    if (o.decode("latin1"), r) != (unesc(stdout), int(rc)):
-        bad += 1
-        print("      vector", eid, "differs:", o[:60], r)
-check(nvec == 45 and bad == 0, f"the clone passes the {nvec} vectors (0 differences)")
+qtpd = start([os.path.join(CH, "out", "qtpd"), str(P_C), SECRETFILE])
+# ---- R1, R2: greeting, counter nonce, one connection at a time
+g = [talk(P_C, [b"QUIT\n"], auth=False)[0] for _ in range(3)]
+claim("R2", g == ["QTP/1 c0de0000", "QTP/1 c0de0101", "QTP/1 c0de0202"], "nonce = 0xC0DE0000 + 0x101 x connection number (a fresh server counts from 0)", g)
+a = socket.create_connection(("127.0.0.1", P_C)); a.settimeout(3); ga = a.recv(100)
+b = socket.create_connection(("127.0.0.1", P_C)); b.settimeout(0.5)
+try:
+    quiet = b.recv(100) == b""      # b is queued: nothing arrives while a is open
+    nodata = False
+except socket.timeout:
+    nodata = True
+a.sendall(b"QUIT\n"); a.recv(100); a.close(); b.settimeout(3)
+gb = b.recv(100); b.close()
+claim("R1", nodata and ga.startswith(b"QTP/1 ") and gb.startswith(b"QTP/1 "), "the server speaks first, and serves one connection at a time (the second gets its greeting only when the first has closed)", (ga, gb, nodata))
+stop(qtpd); qtpd = start([os.path.join(CH, "out", "qtpd"), str(P_C), SECRETFILE])    # a fresh server: nonce counter at 0
+claim("R2", talk(P_C, [b"QUIT\n"], auth=False)[0] == "QTP/1 c0de0000", "the first connection of a fresh server gets c0de0000")
 
-# ---- the provenance review (mechanical part), and that it can fail
-R = os.path.join(CH, "kit", "review_provenance.py")
-good = sh("python3", R, os.path.join(HERE, "spec.md"), os.path.join(HERE, "provenance.tsv"), os.path.join(HERE, "implementer-log.tsv"))
-check(good.returncode == 0, "review_provenance.py: the reference logs pass", good.stdout)
-il = open(os.path.join(HERE, "implementer-log.tsv")).read().replace("\tspec.md\tF2-F4", "\tdisassembly\tF2-F4", 1)
-open(os.path.join(tmp, "il.tsv"), "w").write(il)
-badr = sh("python3", R, os.path.join(HERE, "spec.md"), os.path.join(HERE, "provenance.tsv"), os.path.join(tmp, "il.tsv"))
-check(badr.returncode == 1 and "FAIL  " in badr.stdout and "not permitted: ['I02']" in badr.stdout, "review_provenance.py fails an implementer row whose source is 'disassembly' (the control)", badr.stdout)
-sp = open(os.path.join(HERE, "spec.md")).read().replace("(E22-E31, E43)", "")
-open(os.path.join(tmp, "spec2.md"), "w").write(sp)
-badr = sh("python3", R, os.path.join(tmp, "spec2.md"), os.path.join(HERE, "provenance.tsv"), os.path.join(HERE, "implementer-log.tsv"))
-check(badr.returncode == 1 and "unused" in badr.stdout, "review_provenance.py fails when experiments are no longer used by any rule (the control)", badr.stdout)
+# ---- R3, R4, R15, R16
+gr, r = talk(P_C, [b"QUIT\n"])
+claim("R3", r == b"OK welcome guest\nBYE\n", "correct digest (CRC-32 of 'nonce:secret') -> OK welcome", r)
+gr, r = talk(P_C, [b"PUT a 1\nx"], digest="00000000")
+claim("R3", r == b"ERR 2 bad digest\n", "wrong digest -> ERR 2 bad digest and the connection closes (the PUT was never answered)", r)
+nonce_next = "%08x" % (0xC0DE0000 + 0x101 * 3)
+gr, r = talk(P_C, [], auth=False, linger=0.3)
+s = socket.create_connection(("127.0.0.1", P_C)); s.settimeout(2); n = s.recv(100).split()[1].decode()
+s.sendall(f"AUTH x {qtp.digest(n, SECRET).upper()}\n".encode()); r1 = s.recv(100); s.close()
+s = socket.create_connection(("127.0.0.1", P_C)); s.settimeout(2); n = s.recv(100).split()[1].decode()
+s.sendall(f"AUTH x {zlib.crc32((n + ':' + SECRET).encode()):08x}\nQUIT\n".encode()); time.sleep(0.2); r2 = s.recv(100); s.close()
+claim("R3", r1 == b"ERR 2 bad digest\n" and r2 == b"OK welcome x\nBYE\n", "upper-case hex is refused; the digest is exactly zlib.crc32 of 'nonce:secret' in lowercase hex; any user name works", (r1, r2))
+for bad in (b"AUTH onlyuser\n", b"AUTH\n"):
+    gr, r = talk(P_C, [bad], auth=False)
+    claim("R3", r == b"ERR 2 bad digest\n", f"{bad!r} -> bad digest, close", r)
+gr, r = talk(P_C, [b"GET jobs\n", b"LEN jobs\n", b"PUT a 1\n", b"QUIT\n"], auth=False)
+claim("R4", r == b"ERR 2 auth required\nERR 2 auth required\nERR 2 auth required\nBYE\n", "before AUTH: auth required (connection stays open), QUIT works", r)
+gr, r = talk(P_C, [b"PUT jobs 1\nx", b"PURGE jobs\n", b"AUTH admin " + b"%s\n" % qtp.digest(f"{0xC0DE0000 + 0x101 * 0:08x}", SECRET).encode()])
+claim("R15", r.startswith(b"OK welcome guest\nOK 1001\nERR 5 forbidden\nERR 2 bad digest\n") or r.startswith(b"OK welcome guest\nOK 1000\nERR 5 forbidden\nERR 2 bad digest\n"),
+      "a failed second AUTH closes the connection (the digest of another connection's nonce is wrong)", r)
+# the second AUTH with the right digest must be built from this connection's nonce: do it by hand
+s = socket.create_connection(("127.0.0.1", P_C)); s.settimeout(2)
+n = s.recv(100).split()[1].decode()
+s.sendall(f"AUTH guest {qtp.digest(n, SECRET)}\nPUT jobs 1\nxPURGE jobs\nAUTH admin {qtp.digest(n, SECRET)}\nPURGE jobs\nQUIT\n".encode())
+time.sleep(0.4); r = s.recv(4096); s.close()
+claim("R15", r == b"OK welcome guest\nOK 1000\nERR 5 forbidden\nOK welcome admin\nOK 1\nBYE\n", "a second successful AUTH changes the user: guest is refused PURGE, admin is not", r)
+claim("R16", re.match(rb"OK welcome guest\nOK 1000\nERR 5", r) is not None, "the user name 'admin' is taken on trust (same digest as 'guest')")
+# replay of a recorded AUTH line on the next connection
+s = socket.create_connection(("127.0.0.1", P_C)); s.settimeout(2); n1 = s.recv(100).split()[1].decode(); line1 = f"AUTH guest {qtp.digest(n1, SECRET)}\n".encode(); s.close()
+s = socket.create_connection(("127.0.0.1", P_C)); s.settimeout(2); s.recv(100); s.sendall(line1); r = s.recv(100); s.close()
+claim("R16", r == b"ERR 2 bad digest\n", "a recorded AUTH line cannot be replayed on the next connection (nonce differs); the nonce itself is predictable (R2)", r)
 
-# ---- the copy check
-C = os.path.join(CH, "kit", "copycheck.py")
-key = os.path.join(CH, "samples", "fmtnum.c")
-fin = sh("python3", C, key, os.path.join(HERE, "implementer", "fmtnum_clone.c"))
-r1 = sh("python3", C, key, os.path.join(HERE, "implementer", "fmtnum_clone_round1.c"))
-src = open(key).read()
-for a, b2 in (("neg", "negative"), ("ip", "intpart"), ("fp", "fracpart"), ("places", "decimals"), ("width", "wid"), ("sep", "sepchar"), ("roundit", "rnd")):
-    src = re.sub(r"\b%s\b" % a, b2, src)
-open(os.path.join(tmp, "renamed.c"), "w").write(src)
-ren = sh("python3", C, key, os.path.join(tmp, "renamed.c"))
-check(fin.returncode == 0 and "14.9 %" in fin.stdout and "longest shared run 28 tokens" in fin.stdout, "copycheck: the final clone: 14.9 %, longest shared run 28 tokens: no sign of copying", fin.stdout)
-check(r1.returncode == 1 and "31.2 %" in r1.stdout and "longest shared run 90 tokens" in r1.stdout, "copycheck: the first version was flagged: 31.2 %, 90 tokens (the control that shows the check can fail)", r1.stdout)
-check(ren.returncode == 1 and "100.0 %" in ren.stdout, "copycheck: the original's source with its variables renamed is 100 % (renaming does not hide a copy)", ren.stdout)
+# ---- R5-R9, R14
+gr, r = talk(P_C, [b"PUT jobs 5\nhello", b"PUT mail 2\nhi", b"PUT jobs 3\nabc", b"LEN jobs\n", b"LEN mail\n", b"LEN nothing\n", b"GET jobs\n", b"GET jobs\n", b"GET jobs\n", b"GET mail\n", b"GET mail\n", b"QUIT\n"])
+claim("R5", r == (b"OK welcome guest\nOK 1000\nOK 1001\nOK 1002\nLEN 2\nLEN 1\nLEN 0\nMSG 1000 5\nhello\nMSG 1002 3\nabc\nEMPTY\nMSG 1001 2\nhi\nEMPTY\nBYE\n"),
+      "PUT -> OK id (1000, 1001, ... across queues); LEN; GET returns the oldest first as MSG id n LF bytes LF; then EMPTY", r)
+claim("R7", b"EMPTY\n" in r, "an empty queue answers EMPTY")
+gr, r = talk(P_C, [b"GET nosuchq\n", b"GET BAD!\n", b"LEN BAD!\n", b"PUT BAD! 2\nxy", b"PUT ninechars 1\nx", b"PUT jobs 1\nz", b"QUIT\n"])
+claim("R6", r == b"OK welcome guest\nEMPTY\nEMPTY\nLEN 0\nERR 1 bad name\nERR 1 bad name\nOK 1000\nBYE\n", "bad names: 'BAD!' and nine characters -> ERR 1 bad name with the payload consumed (the stream stays in step); GET/LEN on a bad name are EMPTY / LEN 0", r)
+gr, r = talk(P_C, [b"PUT bin 5\na\nb\x00c", b"GET bin\n", b"QUIT\n"])
+claim("R14", r == b"OK welcome guest\nOK 1000\nMSG 1000 5\na\nb\x00c\nBYE\n", "payload with LF and NUL comes back unchanged", r)
+gr, r = talk("%d" % P_C if False else P_C, [b"PUT a 1\nx", b"PURGE a\n", b"QUIT\n"], user="admin")
+claim("R9", r == b"OK welcome admin\nOK 1000\nOK 1\nBYE\n", "admin may PURGE: OK <number removed>", r)
+gr, r = talk(P_C, [b"PUT a 1\nx", b"PURGE a\n", b"PURGE zz\n", b"QUIT\n"], user="guest")
+claim("R9", r == b"OK welcome guest\nOK 1000\nERR 5 forbidden\nERR 5 forbidden\nBYE\n", "every other user: ERR 5 forbidden", r)
+gr, r = talk(P_C, [b"PURGE zz\n", b"PURGE BAD!\n", b"QUIT\n"], user="admin")
+claim("R9", r == b"OK welcome admin\nOK 0\nOK 0\nBYE\n", "PURGE of an unknown or badly named queue: OK 0", r)
 
-# ---- the differential test: random lines under 12 option sets
-rnd = random.Random(36)
+gr, r = talk(P_C, [b"LEN jobs\n", b"PUT jobs 1\na", b"PUT jobs 1\nb", b"LEN jobs\n", b"GET jobs\n", b"LEN jobs\n", b"GET jobs\n", b"LEN jobs\n", b"QUIT\n"])
+claim("R8", r == b"OK welcome guest\nLEN 0\nOK 1000\nOK 1001\nLEN 2\nMSG 1000 1\na\nLEN 1\nMSG 1001 1\nb\nLEN 0\nBYE\n", "LEN counts the stored messages (0 for an unknown queue and for an emptied one)", r)
 
+# ---- R10, R11, R12, R13
+gr, r = talk(P_C, [b"PUT a 256\n" + b"x" * 256, b"LEN a\n", b"QUIT\n"])
+claim("R10", r == b"OK welcome guest\nOK 1000\nLEN 1\nBYE\n", "256 bytes fit", r)
+gr, r = talk(P_C, [b"PUT a 257\n"])
+claim("R10", r == b"OK welcome guest\nERR 3 too big\n" and LAST_CLOSED, "257 -> ERR 3 too big, answered from the header alone (no payload was sent), then the server closes", (r, LAST_CLOSED))
+gr, r = talk(P_C, [b"PUT a -1\n"])
+claim("R10", r == b"OK welcome guest\nERR 3 too big\n" and LAST_CLOSED, "a negative length is too big (and closes)", (r, LAST_CLOSED))
+puts = b"".join(f"PUT q 1\n{i % 10}".encode() for i in range(17))
+gr, r = talk(P_C, [puts, b"LEN q\n"])
+claim("R10", r.endswith(b"OK 1015\nERR 6 queue full\nLEN 16\n") and r.count(b"OK 10") == 16, "a queue holds 16 messages: the 17th PUT -> ERR 6 queue full (connection stays open)", r[-60:])
+puts = b"".join(f"PUT q{i} 1\nx".encode() for i in range(9))
+gr, r = talk(P_C, [puts, b"PUT q0 1\ny", b"QUIT\n"])
+claim("R10", r.endswith(b"OK 1007\nERR 6 queue full\nOK 1008\nBYE\n"), "at most 8 queues: the 9th new name -> ERR 6 queue full; an existing queue still accepts", r[-60:])
+ok159 = b"FROB " + b"x" * 154          # 159 characters
+gr, r = talk(P_C, [ok159 + b"\n", b"QUIT\n"])
+claim("R11", r == b"OK welcome guest\nERR 1 unknown command\nBYE\n", "159 characters per line are accepted (judged as a command)", r)
+gr, r = talk(P_C, [b"x" * 160])
+claim("R11", r == b"OK welcome guest\nERR 1 line too long\n" and LAST_CLOSED, "160 characters without LF -> ERR 1 line too long and close", (r, LAST_CLOSED))
+gr, r = talk(P_C, [b"PUT jobs abc\n", b"GET jobs\n", b"PUT jobs 3x\nabc", b"GET jobs\n", b"PUT jobs 3x\nabcde", b"GET jobs\n", b"QUIT\n"])
+claim("R12", r == b"OK welcome guest\nOK 1000\nMSG 1000 0\n\nOK 1001\nMSG 1001 3\nabc\nOK 1002\nERR 1 unknown command\nBYE\n",
+      "a non-numeric length counts as 0 (empty message); '3x' counts as 3 (with 2 bytes more, they are read as the start of the next command line)", r)
+gr, r = talk(P_C, [b"GET\n", b"GET a b\n", b"PUT a\n", b"\n", b"get a\n", b"FROB\n", b"PUT jobs 1 extra\nx", b"QUIT\n"])
+claim("R13", r == b"OK welcome guest\n" + b"ERR 1 unknown command\n" * 6 + b"OK 1000\nBYE\n"
+      or r == b"OK welcome guest\n" + b"ERR 1 unknown command\n" * 5 + b"ERR 1 unknown command\nOK 1000\nBYE\n", "unknown word, wrong arity, empty line and lower case: ERR 1 unknown command; extra words after the third are ignored", r)
+stop(qtpd)
 
-def digits(n):
-    return "".join(rnd.choice("0123456789") for _ in range(n))
+# ---- the differential test: the same probes against the real server and qtp.py, byte for byte
+PROBES = [
+    [b"QUIT\n"],
+    [b"PUT jobs 5\nhello", b"PUT mail 2\nhi", b"LEN jobs\n", b"GET jobs\n", b"GET jobs\n", b"QUIT\n"],
+    [b"PUT a 257\n"],
+    [b"PUT a -3\n"],
+    [b"PUT bin 5\na\nb\x00c", b"GET bin\n", b"GET bin\n"],
+    [b"x" * 160], [b"FROB " + b"x" * 154 + b"\n", b"QUIT\n"],
+    [b"PUT jobs abc\n", b"GET jobs\n", b"PUT jobs 3x\nabcde", b"GET jobs\n", b"QUIT\n"],
+    [b"GET\n", b"GET a b\n", b"PUT a\n", b"\n", b"get a\n", b"PUT jobs 1 extra\nx", b"LEN jobs\n"],
+    [b"PUT BAD! 2\nxy", b"PUT ninechars 1\nx", b"GET BAD!\n", b"LEN BAD!\n", b"PURGE BAD!\n"],
+    [b"".join(f"PUT q 1\n{i % 10}".encode() for i in range(18)), b"LEN q\n", b"PURGE q\n", b"QUIT\n"],
+    [b"".join(f"PUT q{i} 1\nx".encode() for i in range(10)), b"PUT q0 1\ny", b"PURGE q3\n"],
+]
+def run_all(port):
+    out = []
+    for user in ("guest", "admin"):
+        for pr in PROBES:
+            out.append(talk(port, pr, user=user))
+    out.append(talk(port, [b"GET a\n", b"QUIT\n"], auth=False))
+    out.append(talk(port, [b"PUT a 1\nx"], digest="deadbeef"))
+    out.append(talk(port, [b"AUTH nobody\n"], auth=False))
+    return out
+qtpd = start([os.path.join(CH, "out", "qtpd"), str(P_C), SECRETFILE]); real = run_all(P_C); stop(qtpd)
+py = start([sys.executable, "-I", os.path.join(HERE, "qtp.py"), "server", str(P_PY), SECRETFILE]); mine = run_all(P_PY); stop(py)
+diff = [(i, a, b) for i, (a, b) in enumerate(zip(real, mine)) if a != b]
+claim("R17", real == mine and len(real) == 27, f"qtp.py's server answers {len(real)} probe sessions (two users) byte for byte like qtpd, greetings included", diff[:2])
 
+# ---- the interoperability matrix: 2 clients x 2 servers, two scripts, two users
+import io, contextlib
+def run_client(kind, port, user, script):
+    if kind == "c":
+        return subprocess.run([os.path.join(CH, "out", "qtpc"), str(port), user, SECRETFILE, script], capture_output=True, text=True, timeout=30).stdout
+    buf = []
+    qtp.client(port, user, SECRET, open(script).readlines(), out=buf.append)
+    return "\n".join(buf) + "\n"
+res = {}
+for sname, sargv, port in (("C", [os.path.join(CH, "out", "qtpd"), str(P_C), SECRETFILE], P_C), ("py", [sys.executable, "-I", os.path.join(HERE, "qtp.py"), "server", str(P_PY), SECRETFILE], P_PY)):
+    srv = start(sargv)
+    for cname in ("c", "py"):
+        res[(cname, sname)] = [run_client(cname, port, u, os.path.join(CH, "out", "lab", f)) for f in ("session1.txt", "session2.txt") for u in ("guest", "admin")]
+    stop(srv)
+vals = list(res.values())
+claim("R18", all(v == vals[0] for v in vals) and "purge jobs: OK 1" in vals[0][3] and "purge jobs: ERR 5 forbidden" in vals[0][2],
+      "interoperability matrix: C client / qtp.py client x C server / qtp.py server give the same four transcripts", {k: v[0][:40] for k, v in res.items()})
 
-def gen_line():
-    k = rnd.random()
-    if k < 0.55:                                                   # a plausible number
-        s = rnd.choice(["", "", "", "-", "+"])
-        s += digits(rnd.choice([0, 1, 1, 2, 3, 4, 5, 6, 7, 9, 12, 20, 30, 31]))
-        if rnd.random() < 0.7:
-            s += "." + digits(rnd.choice([0, 1, 2, 3, 4, 5, 6, 8, 10, 30, 31]))
-        if rnd.random() < 0.1:
-            s = s.replace("0", "_0", 1)
-        return s
-    if k < 0.75:                                                   # ties and carries: a short number ending in 5, 50, 9s
-        s = rnd.choice(["", "-"]) + rnd.choice(["0", "1", "2", "9", "99", "999", digits(2), digits(3)]) + "." + digits(rnd.randint(0, 3)) + rnd.choice(["5", "50", "500", "4999", "5001", "99", "995", "9995"])
-        return s
-    if k < 0.85:                                                   # blanks and carriage returns
-        return rnd.choice(["", " ", "\t", "  "]) + rnd.choice(["12", "-3.50", "0", "1_000", "x", ""]) + rnd.choice(["", " ", "\t", "\r"])
-    if k < 0.95:                                                   # junk
-        return rnd.choice(["abc", "1e5", "1,000", "--1", "+-1", "1.2.3", ".", "+", "-", "0x10", "1 2", "_1", "1__0", "1_", "1_.5", "1._5", ".5.", "5..", "NaN", "inf", "١٢"]) + rnd.choice(["", "", "x"])
-    j = rnd.random()                                               # the edges of the limits: 190 digits, 199 characters, 255-character pieces
-    if j < 0.5:
-        return rnd.choice(["", "-"]) + "0" * rnd.choice([150, 188, 189, 190, 191, 197, 198, 199]) + rnd.choice(["7", "12", "123456"])
-    return rnd.choice(["5", "9", " "]) * rnd.choice([253, 254, 255, 256, 300]) + rnd.choice(["", "12", ".5"])
+# ---- the recording of the real client (what the chapter pins)
+sys.path.insert(0, CH)
+srv = start([os.path.join(CH, "out", "qtpd"), str(P_C), SECRETFILE])
+px = subprocess.Popen([sys.executable, "-I", os.path.join(CH, "recproxy.py"), str(P_PROXY), str(P_C), "/tmp/ch35-rec.log"], stdout=subprocess.PIPE, text=True)
+assert px.stdout.readline().strip() == "ready"
+subprocess.run([os.path.join(CH, "out", "qtpc"), str(P_PROXY), "guest", SECRETFILE, os.path.join(CH, "out", "lab", "session1.txt")], capture_output=True, timeout=30)
+px.wait(timeout=10); stop(srv)
+rec = open("/tmp/ch35-rec.log").read().splitlines()
+claim("R19", rec[0].startswith("S>C 15 b'QTP/1 c0de0000\\n'") and rec[1].startswith("C>S ") and " b'AUTH guest " in rec[1], "the recording starts with the greeting and an AUTH line", rec[:2])
+os.unlink("/tmp/ch35-rec.log")
 
+# ---- exercise answers: the digest identification (exercise 3) and the documentation exercise
+claim("R3", qtp.digest("c0de0000", SECRET) == "%08x" % zlib.crc32(b"c0de0000:" + SECRET.encode()), "digest function = zlib.crc32 of nonce:secret")
+poly = subprocess.run("objdump -d --no-show-raw-insn -M intel out/qtpc | grep -c 'edb88320'", shell=True, cwd=CH, capture_output=True, text=True).stdout.strip()
+claim("R20", poly != "0", "the client's disassembly contains the immediate 0xedb88320 (CRC-32 polynomial): the way to recognise the digest", poly)
+rfc = os.path.join(HERE, "..", "..", "..", "..", "reference", "manuals", "rfc")
+claim("R21", any("1952" in f for f in os.listdir(rfc)) and "EDB88320" in open(os.path.join(rfc, [f for f in os.listdir(rfc) if "1952" in f][0]), errors="ignore").read().upper(), "RFC 1952 (cached in reference/manuals) defines CRC-32 with the polynomial EDB88320")
 
-OPTION_SETS = [[], ["-p", "2"], ["-p", "0"], ["-p", "1", "-n"], ["-p", "3", "-z"], ["-w", "12"], ["-w", "40", "-n", "-p", "2"], ["-s", " ", "-d", ","], ["-s", ".", "-d", ",", "-p", "4"],
-               ["-n", "-z", "-p", "2", "-w", "9"], ["-p", "9"], ["-s", "'", "-w", "20"]]
-total = lines_n = 0
-diffs = []
-for opts in OPTION_SETS:
-    lines = [gen_line() for _ in range(20000)]
-    data = ("\r\n".join(lines) + "\n").encode("latin1", "replace") if rnd.random() < 0.0 else "\n".join(lines).encode("utf-8") + b"\n"
-    a, c = run(TARGET, opts, data), run(CLONE, opts, data)
-    lines_n += len(lines)
-    if a != c:
-        ao, co = a[0].split(b"\n"), c[0].split(b"\n")
-        k = next((i for i, (x, y) in enumerate(zip(ao, co)) if x != y), None)
-        diffs.append((opts, k, ao[k] if k is not None else None, co[k] if k is not None else None, a[1], c[1]))
-check(lines_n == 240000 and not diffs, f"differential test: {lines_n} random lines under {len(OPTION_SETS)} option sets: 0 differences in output and status", diffs[:2])
+# ---- capture.sh and the starter probe (exercises 1 and 4)
+cap = subprocess.run(["./capture.sh"], cwd=CH, capture_output=True, text=True, timeout=60).stdout
+claim("R19", "wire:\nS>C 15 b'QTP/1 c0de0000\\n'\nC>S 20 b'AUTH guest edc04de1\\n'\n" in cap and "C>S 26 b'PUT jobs 14\\nbuild the docs'" in cap, "capture.sh records the session: AUTH guest edc04de1 after nonce c0de0000; the PUT header and its payload arrive as one burst of 26 bytes", cap[:300])
+srv = start([os.path.join(CH, "out", "qtpd"), str(P_C), SECRETFILE])
+pr = subprocess.run([sys.executable, "-I", os.path.join(HERE, "probe_solution.py"), str(P_C), "guest", "PUT jobs 5\\nhello", "GET jobs\\n"], capture_output=True, text=True, timeout=30).stdout
+stop(srv)
+claim("R3", "greeting: b'QTP/1 c0de0000'" in pr and "received: b'OK welcome guest\\nOK 1000\\nMSG 1000 5\\nhello\\n'" in pr, "probe_solution.py (probe.py with digest() written) talks to the server", pr)
+starter = subprocess.run([sys.executable, "-I", os.path.join(CH, "probe.py")], capture_output=True, text=True, timeout=30)
+claim("R3", "probe.py PORT USER STEP" in (starter.stdout + starter.stderr), "the starter probe.py prints its usage when called without arguments", starter.stderr[:200])
 
-# ---- options and error messages: complete standard error compared
-arg_pool = ["-n", "-z", "-p", "-w", "-s", "-d", "2", "0", "9", "10", "-1", "x", "40", "41", ",", ".", "ab", "--", "-h", "-q", "--x", ""]
-mism = []
-for _ in range(400):
-    args = [rnd.choice(arg_pool) for _ in range(rnd.randint(0, 5))]
-    a, c = run(TARGET, args, b"1234.5\n-7\n"), run(CLONE, args, b"1234.5\n-7\n")
-    if a != c:
-        mism.append((args, a, c))
-check(not mism, "400 random argument lists (with errors): standard output, standard error and status are identical to the target's", mism[:2])
-
-# ---- the documentation exercise
-import decimal
-c_style = "%.2f" % 2.675
-dec = str(decimal.Decimal("2.675").quantize(decimal.Decimal("0.01"), rounding=decimal.ROUND_HALF_EVEN))
-tg = run(TARGET, ["-p", "2"], b"2.675\n")[0].decode().strip()
-check((c_style, dec, tg) == ("2.67", "2.68", "2.68"), "documentation exercise: C-style '%.2f' of 2.675 is 2.67 (binary value below the tie), decimal half-even and the target give 2.68", (c_style, dec, tg))
-
-# ---- the reports state what was measured
-cr = open(os.path.join(HERE, "compat-report.md")).read()
-check("240000 random lines" in cr and "45 vectors" in cr and "400 random argument lists" in cr and "0 differences" in cr, "compat-report.md quotes the counts measured here")
-rr = open(os.path.join(HERE, "review-record.md")).read()
-check("31.2 %" in rr and "14.9 %" in rr and "90 tokens" in rr and "28 tokens" in rr, "review-record.md quotes the copycheck figures")
-import shutil
-shutil.rmtree(tmp, ignore_errors=True)
+# ---- spec.md and this checker agree
+text = open(os.path.join(HERE, "spec.md")).read()
+cited = set(re.findall(r"\bR\d+\b", text))
+want = {f"R{i}" for i in range(1, 17)}
+claim("R0", cited == want and want <= seen, "spec.md numbers R1-R16 and the checker tests each of them", (sorted(cited - want), sorted(want - seen)))
 print("all checks pass" if not failed else f"{failed} FAILED")
 sys.exit(1 if failed else 0)

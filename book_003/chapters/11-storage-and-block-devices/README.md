@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Chapter 10](../10-files-and-filesystems/README.md) (the system-call layer `sys.zig`, `statx`, and TFS1), [Book 1, Chapter 21](../../../book_001/chapters/21-files/README.md) (files from assembly), [Book 2, Chapter 23](../../../book_002/chapters/23-reverse-engineering-binary-file-formats/README.md) (reading a binary format field by field: this chapter's formats are standards, not inventions) and [Book 1, Chapter 28](../../../book_001/chapters/28-uefi/README.md) (UEFI, whose firmware reads the structures of section 11.5 to find the system partition). Tools: `sfdisk`, `sgdisk`, `fdisk` and `mkfs.fat`/`fsck.fat` from the Ubuntu packages `fdisk`, `gdisk` and `dosfstools`; QEMU is not needed.
+**Prerequisites:** [Chapter 10](../10-files-and-filesystems/README.md) (the system-call layer `sys.zig`, `statx`, and TFS1), [Book 1, Chapter 21](../../../book_001/chapters/21-files/README.md) (files from assembly), [Book 2, Chapter 24](../../../book_002/chapters/24-reverse-engineering-binary-file-formats/README.md) (reading a binary format field by field: this chapter's formats are standards, not inventions) and [Book 1, Chapter 28](../../../book_001/chapters/28-uefi/README.md) (UEFI, whose firmware reads the structures of section 11.5 to find the system partition). Tools: `sfdisk`, `sgdisk`, `fdisk` and `mkfs.fat`/`fsck.fat` from the Ubuntu packages `fdisk`, `gdisk` and `dosfstools`; QEMU is not needed.
 
 **By the end of this chapter you can:**
 - Say what a sector, a block and a request are, and what a block device offers a program that a file does not (and the reverse).

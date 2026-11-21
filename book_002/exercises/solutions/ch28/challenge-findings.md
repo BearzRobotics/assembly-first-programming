@@ -1,18 +1,25 @@
-# Chapter 28, independent challenge: an audit of out/challenge/
+# Chapter 28, independent challenge: four candidates
 
-`python3 -I review.py out/challenge out/challenge/impl` says FAIL on four of the five checks. The four problems (the review's lines in brackets):
+Numbers from `python3 -I similarity.py out/ref/zpkw.decomp.c challenge/cand-*` (8-token windows) and `--functions`. All four pass `compat.py` 12 of 12.
 
-1. **The signed specification was edited after the signature** (`provenance: CHANGED 6, 7, 8 spec/range-spec-v0.md`, and `spec files: range-spec-v0.md: promoted=False, reviewed=False`). Someone appended rule R6 ("`-r` may be given
-   twice; the later one is used") to `spec/` directly. *How a person causes it:* editing the file in the airlock's output instead of in the draft. *Recovery:* restore the signed file from `analysis/drafts/`, and put R6 in a **new**
-   version (`range-spec-v0.1.md`) through lint, promote, sign, export; the implementer re-reads and the log shows it. (R6 may be true: the problem is the *path* it took.)
-2. **A file in `spec/` that never went through the airlock** (`spec files: extra-hints.md: promoted=False, reviewed=False`). It says the tool "handles ranges for file:// URLs in a separate routine": a hint about the structure of the program.
-   *Cause:* someone dropped a note in `spec/` "to be helpful". *Recovery:* remove it from the implementer's package (it was never exportable), and if the fact is observable, make it an observation (Chapter 29) and a rule.
-3. **The implementer read the analyst's notes, logged as a "spec"** (`audit: VIOLATION record 11: the implementer read a spec that was never promoted (analysis/notes/range-notes.md)`). The kind label is false: the path is the analyst's
-   notes, which hold names and addresses. *Cause:* a colleague "helped". *Recovery:* this implementer is contaminated by the notes; a new implementer starts from the package, and the log records why.
-4. **The implementer's code has a message only the binary knows** (`impl: subject string: range_impl.py:23: "bad range specification" occurs in curl and in no allowed document`). *Cause:* a message the implementer could only have got from the binary
-   or the notes (the notes mention it). *Recovery:* remove the branch (or make it an observed behaviour first: run the tool until it prints it, log the transcript, put it in the specification), and see problem 3.
+**cand-a.c, independent (false alarm). Confidence: likely.** Overlap 6.7%, no artefacts, shared literal `1700000000`. The overlap is all in `main` (11%): the
+sequence `fopen`, `fseek(SEEK_END)`, `ftell`, `fseek(SEEK_SET)`, `malloc`, `fread` and the `if (!fp) { perror; return 1; }` shapes that C makes you write; its helper
+functions (the table CRC, the run-length encoder, the writers) are at 0%. The table-driven CRC is the textbook one (RFC 1952), and `1700000000` is the observed default.
+Why it is not evidence: every explained overlap has a source outside the program. What I would still ask the author: where they got the `usage:` line (it is observed behaviour).
 
-**Not caught if the files had not been compared with the log:** problem 1, and the "CHANGED 10 impl/range_impl.py" line (the code was edited after it was logged): both are visible only because `provlog.py verify` re-hashes. Problem 3 is
-visible in the log alone (an implementer record naming `analysis/`); `ex5-pathaudit.py` finds it by path. Problem 2 is only visible by listing `spec/` against the log.
+**cand-b.c, contaminated: a renamed port of the decompilation. Confidence: certain.** Overlap 33.7%, the *same* as the plainly pasted port, because the tokens
+ignore names; **zero** decompiler artefacts (every name was changed). `--functions`: `crc_of` 91%, `init_table` 72%, `encode` 72%, the rest 0-10%. The surviving
+evidence is structure: `goto`-style labels (`flush_last`, `finish`), the `(long)dst + wpos` casts, `0xff` bounds, the `bits = bits + -1` / `while (bits != 0)` loop in the table set-up: nothing a person writes
+from a table of fields. Ask the author where the run-length function came from; the project must discard these three functions and have them rewritten by an
+implementer from the specification, and redo the review and the log.
 
-**What I could not check:** whether the implementer saw anything else; whether the specification's rules R1-R5 are right (that is Chapter 29's test); whether the two reviewers were independent of the analyst. A report would say exactly that.
+**cand-c.py, independent. Confidence: certain.** Overlap 0.2%, no artefacts. Different language, library CRC (`zlib.crc32`). It differs from the original on unobserved
+`ZPK_MTIME` values (exercise 4), which is itself what independence looks like.
+
+**cand-d.c, partly contaminated by leftovers. Confidence: likely.** Overlap only 7.0%, but 12 artefacts in `pack`: the parameters `param_1` and `param_2`, the variable `local_55`,
+and a pasted `/* WARNING: Removing unreachable block (ram,0x001012c3) */` comment, which is Ghidra's text for *this very binary*. The algorithm inside `pack` is independent
+(0% overlap), so the likeliest story is a person who looked at the decompiler output while writing, typed their own code and kept some names. That is enough to fail the audit
+("the implementer read a decompilation") even though the code is not copied: the question is about what was **seen**, not about what was copied. Unexplained: how much more
+they remember. Remedy: a new implementer for that part, and the log updated.
+
+The two kinds of evidence: **structure** (b) survives renaming and is found by overlap; **leftovers** (d) are found by artefacts even when overlap is low. Neither alone is enough.

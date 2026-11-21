@@ -1,14 +1,3 @@
-# Chapter 27, exercise 4: an edge nobody specified
+# Chapter 27, exercise 4: the stripped guard
 
-`python3 -I compat.py --edge candidates/clean/zpkw_clean.c` passes 18 of 18. `python3 -I compat.py --edge challenge/cand-c.py` passes 13 of 18 and fails on
-`ZPK_MTIME=''`, `'abc'`, `'12abc'`, `'-1'` and `' 7'` (it passes `'4294967296'`, where both write zero).
-
-What the real writer does: it parses the variable like C's `strtoul(value, NULL, 10)` and keeps the low 32 bits. `''` and `'abc'` give 0 (nothing parsed),
-`'12abc'` gives 12 (the leading digits), `' 7'` gives 7 (leading white space is skipped), `'-1'` gives 4294967295 (a negative number wraps), and
-`'4294967296'` gives 0 (parsed as 2^32, then truncated to 32 bits). The Python candidate accepts only a string made of digits, otherwise uses the default.
-
-So the specification would have to say how the variable is parsed (as `strtoul` base 10 truncated to 32 bits), or say explicitly that anything other than a
-plain decimal number is **unspecified** (and then no test may depend on it). Whether to reproduce the quirk is a *decision* with a reason, recorded in the
-specification and, if the implementation chooses not to, in the list of deviations (Chapter 30). Note what the exercise shows about independence: two
-independent implementations *disagree* on exactly the inputs nobody observed, and the one that agrees on all of them (`zpkw_clean.c`) did so by choosing the
-same library function. "Agrees with the original on every input" is not an achievable goal without the specification having decided the odd inputs.
+`main` of `antidebug_s` (found with `findmain.py out/antidebug_s`) begins with three calls, in source order: `0x4012c8` (`check_tracerpid`), `0x4013a1` (`check_parent`) and `0x401296` (`check_traceme`); the same addresses as in the unstripped twin (`nm out/antidebug`). Put a breakpoint on each, with `commands` / `silent` / `return (int)0` / `continue`, and run: the program prints `clean: token=ZX-4711`. Without the breakpoints it prints `watched (111): refusing to continue`. (`return` needs the cast `(int)0` because gdb has no type information for the function.) `check_ch27.py` writes the script from the three addresses it finds in `main`.

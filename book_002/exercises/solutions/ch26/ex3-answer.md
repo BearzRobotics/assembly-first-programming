@@ -1,10 +1,9 @@
-# Chapter 26, exercise 3: is `keycheck_bent` packed?
+# Chapter 26, exercise 3: the configuration
 
-Four observations (all in `check_ch26.py`):
-1. `readelf -SW`: "There are no sections in this file."
-2. `readelf -lW`: two `LOAD` segments; the first has `FileSiz 0x1000` and `MemSiz 0xb7268`: room for 750 KiB the file does not contain.
-3. Entropy of the whole file 8.00 bits per byte, and `strings | grep ember` finds nothing.
-4. `upx -d -q -o out/x out/keycheck_bent` says `NotPackedException: not packed by UPX`, although the file runs (`./safe-run.sh out/keycheck_bent ember-37` prints `access granted`): a stub that works without the markers the tool looks for.
-(The entry point is in the last segment, not at the start of any code.)
+```
+python3 sections.py out/device.img out/sec >/dev/null
+python3 -c "import zlib; print(zlib.decompress(open('out/sec/config.bin','rb').read()).decode())"
+strings -n 6 out/sec/avr.bin
+```
 
-Unpacking: `gdb -q -batch -x unpack.gdb --args out/keycheck_bent ember-37` stops at the first `write` of the original program and dumps `0x401000-0x486000` and `0x486000-0x4b0000`; `compare_dump.py` shows both are identical to the `.text` and `.rodata` of the program before packing, and `strings out/dump_rodata.bin | grep ember` gives the key **`ember-37`**.
+`debug_uart=disabled` controls the debug interface (we do not know yet what reads it: no code was shown to use it). The service number `4711` is `service_pin=4711` in the configuration and also appears in the AVR firmware as the string `service-code=4711`, which the AVR prints when it receives `?` (shown in QEMU with `avr_session.py`). The two places agree on the number; that the firmware's string comes from the configuration is **not** shown.

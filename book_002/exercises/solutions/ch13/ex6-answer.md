@@ -1,14 +1,3 @@
-# Chapter 13, exercise 6: the cost of `malloc`
+# Chapter 13, exercise 6 - a refused connection
 
-```console
-$ strace -e trace=brk,mmap,munmap ./out/memuser 2>&1 >/dev/null
-$ ltrace -e malloc+free+mmap+munmap ./out/memuser
-```
-
-- `malloc(100)` is the first allocation, so the library **creates the heap**: `brk(NULL)` (where does the data segment end?) and a second
-  `brk` that moves the end up by **135168 bytes** (132 KiB). The 100 bytes come out of that area; the kernel is not asked again for
-  small requests.
-- `malloc(1048576)` is above the library's mapping threshold, so it is its own **`mmap` of 1052672 bytes**: the request plus **4096**
-  (one page, for the allocator's bookkeeping), and `free` of it is an immediate `munmap`.
-
-`check_ch13.py` reads the two `brk` results and the `mmap` size from a real run.
+`URL=closed ./trace-writes.sh '*0x55555558eab0'` writes `2, 3, 4, 14, 15, 14` (the last write is the handle being removed, as in the successful transfer): `SETUP`, `CONNECT`, `CONNECTING`, then **`COMPLETED`** (14) directly, then `MSGSENT`. The edges `INIT -> SETUP`, `SETUP -> CONNECT` and `CONNECT -> CONNECTING` are in the source's handler list. **`CONNECTING -> COMPLETED` is not** in the list of what the `CONNECTING` *handler* sets: it is made by the helper `is_finished` (the source answer key prints `is_finished sets COMPLETED (line 2398)` among the writes outside the handlers) when the connect failed. `COMPLETED -> MSGSENT` is `handle_completed`. The transfer skips `PROTOCONNECT`, `DO`, `DID`, `PERFORMING` and `DONE`: after an error there is nothing to do and nothing to finish.

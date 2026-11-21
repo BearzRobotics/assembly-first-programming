@@ -1,12 +1,3 @@
-# Chapter 5, exercise 5 - the graph of `apply_fee`
+# Chapter 5, exercise 5: names from the other direction
 
-`ReBlocks FUN_004011cd` prints 8 blocks. The graph (`4011cd` is the entry; `4011f9` the single exit):
-
-```text
-4011cd --fall--> 4011d7 --fall--> 4011f4 --fall--> 4011f9 (exit)           the fee is paid: the return value is the fee
-   |                |
-   |                +--jl---> 40120f --fall--> 401219 --jmp--> 4011f9      cannot pay: puts("Insufficient funds"), eax = -1
-   +--jne---> 4011fe --fall--> 401208 --jmp--> 4011f9                      frozen: puts("Account frozen"), eax = -2
-```
-
-**Three paths reach the exit block** (the edges into `4011f9`: one fall-through and two jumps), which is the three return values: `fee`, `-1` and `-2`. `check_ch05.py` checks that there are 8 blocks, one block without a successor (the exit) and exactly three edges into it.
+`int Circle::scale(double)` (not `const`) is `_ZN6Circle5scaleEd`: `_Z` starts a mangled name, `N...E` is a nested name, `6Circle` and `5scale` are length-prefixed identifiers, `d` is the parameter type `double`. (The return type is not part of the name of an ordinary function.) `c++filt _ZN6Circle5scaleEd` prints `Circle::scale(double)`. The `const` version has a `K` after the `N`: `_ZNK6Circle5scaleEd`.

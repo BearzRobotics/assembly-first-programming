@@ -79,7 +79,7 @@ specification, not a private message):
   derived or independently chosen.
 - [ ] The tests come from the specification and from observed behavior, not from the original's
   own test suite.
-- [ ] Differences from the original are listed in section 8.
+- [ ] Differences from the original are listed in section 9.
 
 Reviewer: ____________   Date: ____________   Conclusion: ____________
 

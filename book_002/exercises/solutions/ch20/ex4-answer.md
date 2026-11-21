@@ -1,3 +1,3 @@
-# Chapter 20, exercise 4: search order
+# Chapter 20, exercise 4: which instruction divides?
 
-`out/solo/apisurvey.exe` has no DLL beside it. Run from `out/decoy` it loads the decoy `plug2.dll` from the *current directory* (loader trace: `plug2.dll  native  ../decoy`) and `plug2_twice(21)` returns 63. Run from `out/solo` it fails (`LoadLibrary("plug2.dll") failed`). The only difference is the current directory. The original program in `out/` finds `plug2.dll` in its own directory first and returns 42. The Windows guest gives the same (`transcripts/windows-search.txt`).
+`./winerun.sh out/faults.exe div0` prints `exception C0000094 flags 0 rip=image+0x1616` and exits with status 2 (Wine; the same on the Windows guest, `transcripts/windows-run.txt`). `llvm-objdump -d --start-address=0x140001616 ... out/faults.exe` shows `idivl %ecx` there. `python3 -I unwind.py out/faults.exe` lists `crash_divide` as the function whose `.pdata` range contains offset 0x1616 (the file has a COFF symbol table, so names are available).

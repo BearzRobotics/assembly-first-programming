@@ -1,5 +1,13 @@
-# Chapter 35, exercise 7 — an independent server (milestone M7)
+# Chapter 35, exercise 7 — exit codes and error behaviour (milestone M7)
 
-`qtp.py server PORT SECRETFILE` is a Python server written from `spec.md` (it reproduces the counter nonce, the limits, the quirks). Two tests: (1) the original client `qtpc` talks to it and prints the same transcripts as against `qtpd` (claim R18, the cells C client x Python server);
-(2) **differential testing**: 27 probe sessions (12 probe lists as guest and as admin, plus the three unauthenticated and bad-digest ones) are sent to both servers, each freshly started, and every reply, greetings included, must be byte for byte equal (claim R17).
-The first attempt failed on probes that continued sending after a closing error (the real server's reply was lost to a TCP reset): the probes were changed, not the servers, because the reset is the kernel's behaviour (see exercise 4's trap).
+| Situation | Message | Exit |
+|---|---|---|
+| success (`list`, `value`, `report`, `version`; `low` with nothing low; `audit`) | - | 0 |
+| no argument | `usage: stockroom list|low|value|report|version` | 2 |
+| unknown word (also `audit` when disabled) | `unknown command: WORD` | 2 |
+| data file unreadable | `cannot read NAME` | 3 |
+| plug-in cannot be loaded | `cannot load plugin NAME` | 4 |
+| plug-in without `Render` | `plugin has no Render` | 4 |
+| `low` printed at least one row | rows `LOW sku qty` | 5 |
+
+Bad data lines are not errors: they go to standard error as `skipped N bad line(s)` and the run goes on. Claims C6, C8, C9, C10, C12. The table was produced by running each situation under Wine (`check_ch35.py`); `version` is handled before the ini file is read.

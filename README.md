@@ -8,7 +8,7 @@ A beginner-oriented introduction to programming through x86-64 Linux assembly (L
 
 ## The series
 
-This repository holds three books. **Book 1, *Assembly-First Programming*,** (31 chapters) lives in `book_001/`. **Book 2, *Reverse Engineering*,** (36 chapters, with Windows chapters run on a real Windows 11 machine) teaches how to investigate programs that already exist: Ghidra, Linux first, then a native Windows part; it lives in `book_002/`. **Book 3, *Systems Programming*,** (36 chapters) builds the software beneath the software, with Zig 0.17.1 as the main language and assembly only where the hardware requires it; it lives in `book_003/`. All three are written; each is a draft that the tests keep honest. The outlines are in [outlines/](outlines/). The Linux and WSL setup of Book 1's Appendix A applies to all three books and is included in each.
+This repository holds three books. **Book 1, *Assembly-First Programming*,** (31 chapters) lives in `book_001/`. **Book 2, *Reverse Engineering*,** (37 chapters, with Windows chapters run on a real Windows 11 machine) teaches how to investigate programs that already exist: Ghidra, Linux first, then a native Windows part; it lives in `book_002/`. **Book 3, *Systems Programming*,** (36 chapters) builds the software beneath the software, with Zig 0.17.1 as the main language and assembly only where the hardware requires it; it lives in `book_003/`. All three are written; each is a draft that the tests keep honest. The outlines are in [outlines/](outlines/). The Linux and WSL setup of Book 1's Appendix A applies to all three books and is included in each.
 
 Build one book or all of them (each produces a PDF, a plain-text file, one Markdown file and one HTML page in `build/`):
 

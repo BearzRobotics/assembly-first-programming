@@ -1,9 +1,7 @@
-# Chapter 36, exercise 1 — define the boundary (milestone M1)
+# Chapter 36, exercise 1 — capture a session and find the message boundaries (milestone M1)
 
-Scope statement for the reference project:
-- **Reproduced:** the observable behaviour of `fmtnum` as a filter: standard input lines in, standard output lines out, the exit status, the messages and the stream they go to, for the options `-s -d -p -w -n -z -h --`.
-- **Not reproduced:** speed, memory use, the exact internal structure, behaviour under other locales or after a read error, anything that needs the original's internals. Not claimed: that the clone is identical in cases nobody tried.
-- **Success means:** the 45 vectors, the differential test and the argument-list test show no differences, the provenance review passes, and the report says what was not compared.
-- **Allowed sources by role:** analyst: the binary as a black box (running it, nothing else); implementer: `spec.md` and `vectors.tsv`; tester: both programs; reviewer: the logs.
-- **Excluded for everyone but the author of the original:** its source code. Here the analyst is its author, which `review-record.md` discloses.
-A boundary that cannot be tested ("it should behave like the original") is not a boundary; this one names the interface and the evidence.
+`./capture.sh` (chapter directory) records session 1: `S>C` 15 bytes `QTP/1 c0de0000\n`, `C>S` 20 bytes `AUTH guest edc04de1\n`, and so on. What the recording shows:
+- TCP carries a byte stream; the proxy joins consecutive chunks in one direction, so a recorded "message" is a *burst*, not necessarily one protocol message. The 26-byte burst `PUT jobs 14\nbuild the docs` is **two** things: a header line (`PUT jobs 14\n`, 12 bytes) and 14 payload bytes (12 + 14 = 26).
+- Boundaries: a command or reply is a text line ending in LF (0x0A); `PUT` and `MSG` are followed by a payload whose length is the number in the header (14 and 14); after a `MSG` payload there is one more LF.
+- The server speaks first; the client's first line is an `AUTH`; the two sides alternate strictly (every client line gets one reply line), except `PUT` and `GET` which carry a payload.
+This is the reading of the log; the rules are numbered R1-R7 in `spec.md` and tested by `check_ch36.py`. Not done: a pcap read by tshark (it cannot capture on loopback here; `mkpcap.py` rebuilds a capture from the log).

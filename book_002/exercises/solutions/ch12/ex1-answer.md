@@ -1,27 +1,23 @@
-# Chapter 12, exercise 1 - a graph by hand
+# Chapter 12, exercise 1 - the fields nobody reads
 
-`./cfg.py out/flow 0x4012f0 0x40131b` (`first_negative`):
+`main` (`0x40144b`) builds the first record on its stack, at `rsp+0xe0`, before it calls anything:
 
 ```
-4012f0..4012f2   jle  -> 401315, 4012f4      guard: n <= 0 skips the loop
-4012f4..4012f7   mov  -> 401300              i = 0 (falls into the loop head)
-401300..401304   js   -> 40131a, 401306      LOOP HEAD: v[i] < 0 ? leave with i
-401306..40130d   jne  -> 401300, 40130f      i++; i != n ? BACK EDGE to 401300 : leave
-40130f..401314   ret  -> (returns)           "not found": return -1
-401315..401315   mov  -> 40131a              (also reached from the guard)
-40131a..40131a   ret  -> (returns)
-blocks 7, edges 8, decisions 3, cyclomatic complexity 4
+401481:  mov DWORD PTR [rsp+0xe0],0x1            offset 0    4 bytes   value 1                       id
+40148c:  mov BYTE  PTR [rsp+0xe4],0x7            offset 4    1 byte    value 7                       kind
+401494:  mov WORD  PTR [rsp+0xe6],0x3            offset 6    2 bytes   value 3 (= the +6 the loop read) qty
+40149e:  mov QWORD PTR [rsp+0xe8],0x746c6f62     offset 8    8 bytes   "bolt" (62 6f 6c 74, little-endian)   the start of name[12]
 ```
 
-```text
-   entry --> [4012f0: n <= 0 ?] --yes--> [401315: eax = -1] --> [40131a: ret]
-                  | no                                              ^
-                  v                                                 | (found: eax = i)
-             [4012f4: i = 0] --> [401300: v[i] < 0 ?] ------yes----+
-                                     ^        | no
-                                     |        v
-                                     +--yes--[401306: i++, i != n ?] --no--> [40130f: eax = -1; ret]
-                                                (back edge to 401300)
-```
+(The `rep stos` before them zeroes the record's other bytes: the rest of `name` and the padding.) So:
 
-Loop head `401300`, back edge `401306 -> 401300`. Decisions: the guard, the sign test, the loop condition = 3, so complexity 3 + 1 = 4. (The textbook E - B + 2 gives 3 here because the graph has two `ret` blocks; with several exits, count decisions.)
+| field | offset | width | value in record 0 | evidence |
+|---|---|---|---|---|
+| `id` | 0 | 4 | 1 | `mov DWORD PTR [rsp+0xe0], 1` |
+| `kind` | 4 | 1 | 7 | `mov BYTE PTR [rsp+0xe4], 7` |
+| (hole) | 5 | 1 | - | nothing is written there: padding, because the next field is a 2-byte one and must be even-aligned |
+| `qty` | 6 | 2 | 3 | `mov WORD PTR [rsp+0xe6], 3`, and `total_value` reads `[rax+6]` as a word |
+| `name` | 8 | >= 8 | `bolt` | a quad word of ASCII; the length (12) is not visible here: `price` starts at 0x18, which leaves 16 bytes with the 4-byte hole at the end |
+| `price` | 0x18 | 8 | 0.25 | `total_value` reads `[rax+0x18]` as a double |
+
+The checker `check_ch12.py` re-reads the stores from the disassembly and compares the offsets with the answer key (`ptype /o struct item`).

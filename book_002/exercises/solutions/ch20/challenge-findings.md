@@ -1,12 +1,3 @@
-# Chapter 20, independent challenge: `unknown20.exe`
+# Chapter 20, independent challenge: `crashme.exe`
 
-| Interface | Finding | Evidence |
-|---|---|---|
-| Environment | `UNKNOWN20_LEVEL` (an integer, default 1); `UNKNOWN20_HOLD` (milliseconds to sleep while holding the event) | `apitrace.py --strings` (`GetEnvironmentVariableA`) |
-| Named object | an event `Local\book2-unknown20`; if it already exists (another copy running in the same session) the program prints `another copy is running` and exits 3 | `CreateEventW` string; two copies started together |
-| Registry | reads `HKCU\Software\BookTwo\Unknown`, value `Mode` (REG_SZ; default `quiet`); `verbose` makes it print `unknown20: level N` | `RegOpenKeyExA` string, runs with the value present and absent |
-| File | creates (truncates) `C:\ch20-unknown.txt` with `level=N mode=M` | `CreateFileW` string |
-| DLL | loads `plug2.dll` (by bare name) only when level >= 2 | `loadtrace.py` with `UNKNOWN20_LEVEL=2` |
-| Exit status | the level (1 by default), or 3 when another copy holds the event | runs |
-
-`Local\` names are per logon session: two copies in different sessions would not see each other (the two copies in the checker run under one virtual display, in one Wine session). `check_ch20.py` exercises every row.
+Arguments 0 to 9 (Wine; `winerun.sh`): **3** fails with `C0000005` (access violation) at image offset `0x151E`; **7** fails with `C0000094` (integer divide by zero) at `0x1534`; **9** fails with `E0000009` (the program's `RaiseException`), and the offset it prints is not in the image (`0x6FFE...` in Wine: it is the address inside the system library that raises the exception; `RaiseException` reports where the exception was *raised*). 0, 1, 2, 4, 5, 6, 8 run normally and print `result N`. `python3 -I unwind.py out/crashme.exe` lists the functions by `.pdata`: the range `0x14f5..0x1566` (113 bytes) contains both offsets: it is `stage_c` (confirmed by `out/crashme-sym.exe`, the twin with names: `stage_c` 0x1400014f5, `stage_b` 0x140001566, `stage_a` 0x140001584, `main` 0x1400015a1). The chain: `main` → `stage_a` → `stage_b` → `stage_c`, from the return addresses at each entry (`challenge-chain.gdb`: 0x1400015fa in `main`, 0x140001599 in `stage_a`, 0x14000157b in `stage_b`).

@@ -1,36 +1,12 @@
-# Chapter 5, independent challenge - the vault (investigation report)
+# Chapter 5, independent challenge: `out/mystery`
 
-**TARGET** `vault`, stripped x86-64 ELF built from `samples/vault.c` (answer key). **QUESTION** What makes a key valid? **ENVIRONMENT** Ghidra 12.2 headless, `gh.sh`, gdb.
+`main` (reachable from the entry point: the first argument of `__libc_start_main`; Chapter 4) makes three calls, each followed by a `printf`. The functions are at `0x401140`, `0x401180` and `0x4011bf` in the stripped program. The decompiler's output, and the C it corresponds to:
 
-**FINDINGS**
+1. **`0x401140`** `ulong f(byte *p, long n)`: returns `0x1505` if `n == 0`; otherwise `h = 0x1505; do { h = h * 0x21 ^ *p++; } while (p != end);`. `0x1505` is 5381 and `0x21` is 33: the **djb2 hash with xor** over a byte string.
+   ```c
+   unsigned long hash(const uint8_t *p, unsigned long n) { unsigned long h = 5381; for (unsigned long i = 0; i < n; i++) h = (h * 33) ^ p[i]; return h; }
+   ```
+2. **`0x401180`** `long f(int *param_1)`: the first two `int`s are multiplied (`*param_1 * param_1[1]`: a width times a height), the 8-byte value at offset 8 is a **pointer to bytes** (`*(byte **)(param_1 + 2)`: `param_1 + 2` on an `int *` is 8 bytes), the bytes are summed and divided by the count: the **mean of a w by h image**. The structure is `{ int32_t w; int32_t h; const uint8_t *px; }`.
+3. **`0x4011bf`** `ulong f(int a, int b)`: add as 64-bit, `255` if above 255, `0` if negative, else the sum: **a saturating add** into 0..255 (the decompiler says `ulong` for the result because `eax` was written and `rax` may be read).
 
-| address | finding | evidence |
-|---|---|---|
-| 0x4011a5 | `main`: takes `argc` and `argv`; with `argc == 2` it passes `argv[1]` to the checker and prints `Access granted` (exit 0) or `Access denied` (exit 1); otherwise it prints `usage: vault KEY` (exit 2) | the three `puts` strings and the three constants returned; found from the strings with cross-references (§5.8) |
-| 0x401140 | `check_key(key)`: returns 1 only when all four rules below hold, else 0 | the decompilation of this function (below) |
-| rule 1 | `strlen(key) == 8` | `sVar2 == 8` after a call to `strlen` |
-| rule 2 | `key[0] == 'K'` | `*param_1 == 0x4b` (0x4b is `K`: **convert the hexadecimal constants**) |
-| rule 3 | the sum of the 8 bytes is `3` modulo `7` | the `do ... while (pbVar4 != param_1 + 8)` loop adds the bytes; then `uVar1 % 7` is compared with 3 |
-| rule 4 | `key[1] ^ key[6] == 0x1f` | `(param_1[1] ^ param_1[6]) == 0x1f` |
-
-```text
-  uint FUN_00401140(byte *param_1)
-  {
-    sVar2 = strlen((char *)param_1);
-    uVar1 = 0;
-    if ((sVar2 == 8) && (*param_1 == 0x4b)) {
-      pbVar4 = param_1;
-      do { uVar1 = uVar1 + *pbVar4; pbVar4 = pbVar4 + 1; } while (pbVar4 != param_1 + 8);
-      uVar3 = uVar1 % 7;
-      uVar1 = 0;
-      if (uVar3 == 3) { uVar1 = (uint)((param_1[1] ^ param_1[6]) == 0x1f); }
-    }
-    return uVar1;
-  }
-```
-
-**A valid key.** Start with `K`; pick `key[1] = 'I'` (0x49), so `key[6] = 0x49 ^ 0x1f = 0x56 = 'V'`; choose the other four characters and adjust one of them until the byte sum is 3 modulo 7: **`KIgKpaVn`**. `./vault KIgKpaVn` prints `Access granted`; changing the last byte (`KIgKpaVx`) prints `Access denied`. (Other valid keys: `KkWZeitN`, `Ku9mI4jO`.)
-
-**OPEN** The checker only looks at eight bytes; nothing in the binary says where the key rules come from. **REPRODUCE** `make -C book_002/chapters/05-working-in-ghidra && ./gh.sh run vault ReDecompile 0x401140`.
-
-`check_ch05.py` runs the vault with the key (granted), with one byte changed (denied), and checks that the decompilation of the biggest function contains `0x4b`.
+`check_ch05.py` runs the program and compares its three lines with these models (`229395565455909` for `"reverse"`, `25`, and `255 0 120`).

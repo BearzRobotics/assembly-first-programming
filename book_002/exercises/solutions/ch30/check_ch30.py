@@ -1,20 +1,22 @@
-#!/usr/bin/env python3 -I
-"""check_ch30.py - re-derives the solutions of Chapter 30 from the programs (about two minutes).  Needs `make` in the chapter first."""
-import hashlib
+#!/usr/bin/env python3
+"""check_ch30.py - re-derive the Chapter 30 exercise answers (run `make` in the chapter directory first; it is run by `make test`)."""
+import base64
+import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CH = os.path.normpath(os.path.join(HERE, "..", "..", "..", "chapters", "30-building-an-independent-implementation"))
+CH = os.path.join(HERE, "..", "..", "..", "chapters", "30-writing-behavioral-specifications")
+os.chdir(CH)
 sys.path.insert(0, CH)
-import common
-import ddmin
-
 failed = 0
+
+
+def sh(cmd, cwd=None):
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=cwd or CH, timeout=900)
 
 
 def check(ok, what, detail=""):
@@ -22,112 +24,119 @@ def check(ok, what, detail=""):
     print(("pass  " if ok else "FAIL  ") + what)
     if not ok:
         failed += 1
-        print("      " + str(detail)[:400])
+        print("      " + str(detail)[:600])
 
 
-def py(*args, stdin=None):
-    p = subprocess.run([sys.executable, "-I"] + list(args), cwd=CH, input=stdin, capture_output=True, timeout=900)
-    return p.returncode, p.stdout.decode("latin-1") + p.stderr.decode("latin-1")
+subprocess.run(["make", "-s", "all"], cwd=CH, check=True, capture_output=True)
+import speccheck  # noqa: E402
+import zpkcases  # noqa: E402
 
+# the specification, the cases, the model
+spec = open("spec/curl-range-spec.md", encoding="utf-8").read()
+rows = re.findall(r"^\| (R\d+) \| (\w+) \| .*? \| ([C0-9 ]*)\|$", spec, re.M)
+cases = speccheck.load("cases/curl-range.jsonl")
+tags = {}
+for c in cases:
+    for r in c["rules"]:
+        tags.setdefault(r, set()).add(c["id"])
+check(all(set(ids.split()) == tags.get(rid, set()) for rid, _, ids in rows), "spec: the cases column of every rule is exactly the set of cases that cite it",
+      [(rid, ids, sorted(tags.get(rid, []))) for rid, _, ids in rows if set(ids.split()) != tags.get(rid, set())])
+check(all((rid in tags) == (status in ("OBSERVED", "DOCUMENTED", "INCIDENTAL")) for rid, status, _ in rows if status != "UNSPECIFIED" or rid not in tags),
+      "spec: every OBSERVED/DOCUMENTED/INCIDENTAL rule has a case, and ASSUMED has none")
+check(f"({len(cases)} cases, recorded" in spec and len(cases) == 64 and len(rows) == 24, "spec: says 64 cases; 24 rule rows with case lists (plus 2 not-specified rows)", (len(cases), len(rows)))
+r = sh("python3 -I mkcases.py --check")
+check(r.returncode == 0, "cases: the committed file equals a fresh recording from the real tool", r.stdout)
+r = sh("python3 -I speccheck.py")
+check(r.returncode == 0 and "program: 64 of 64 cases pass, 6 incidental differ" not in r.stdout and "64 of 64" in r.stdout, "the real tool passes all 64 cases", r.stdout)
+r = sh("python3 -I speccheck.py --model")
+check(r.returncode == 0 and "model: 64 of 64" in r.stdout, "the model passes all 64 cases", r.stdout)
+r = sh("python3 -I speccheck.py --random 600")
+check(r.returncode == 0 and "600 command lines compared, 0 mismatches" in r.stdout, "random: 600 lines, the model and the tool agree", r.stdout)
+r = sh("python3 -I speccheck.py --impl /bin/true")
+check(r.returncode == 1 and "FAIL  C01" in r.stdout, "control: a program that does nothing fails the cases", r.stdout[:300])
 
-work = common.workdir()
-V1, V2, REF = common.IMPL_V1, common.IMPL, common.REF
+# 29.3, 29.5
+r = sh("python3 -I naive_vs_real.py")
+check(r.stdout.count("DIFFERS") == 5 and "007                    007-                     7-" in r.stdout, "29.3: five of the ten arguments contradict the draft rule", r.stdout)
+r = sh("python3 -I edges.py")
+flat = {m[0]: (m[1], m[2]) for m in re.findall(r"^  -r (\S+)\s+('[^']*')\s+status (\d+)$", r.stdout, re.M) if True for m in [(m[0], m[1], m[2])]}
+check(flat["-21"] == ("'0123456789abcdefghij'", "0") and flat["-22"] == ("''", "36") and flat["20-"] == ("''", "0") and flat["21-"] == ("''", "36")
+      and flat["20-20"] == ("''", "0") and flat["21-30"] == ("''", "36"), "29.5: the boundaries 20/21 and 21/22", r.stdout)
 
-# ---- ex1
-extra = os.path.join(HERE, "ex1-cases.py")
-rc, out = py("conform.py", "--extra", extra)
-check(rc == 0 and out.strip().endswith("58 cases, 0 failed"), "ex1: the three extra cases pass for version 2 (58 cases)", out[-200:])
-rc, out = py("mutants.py", "--conform", "--harder", "--extra", extra)
-check("3 mutants, 0 survived the cases" in out, "ex1: and they kill the three harder mutants", out)
-rc, out = py("mutants.py", "--conform", "--harder")
-check("3 mutants, 3 survived the cases" in out, "ex1: without them all three survive", out)
+# ex1
+rec = speccheck.Recorder()
+curl = [os.path.realpath(speccheck.DEFAULT_CURL)]
+a = speccheck.observe_http(curl, ["-r", "1-2", "--range", "4-6"], rec)["range_headers"]
+b = speccheck.observe_http(curl, ["--range", "4-6", "-r", "1-2"], rec)["range_headers"]
+import range_model  # noqa: E402
+check(a == ["Range: bytes=4-6"] and b == ["Range: bytes=1-2"] and range_model.predict_http(["-r", "1-2", "--range", "4-6"])["range_headers"] == a
+      and range_model.predict_http(["--range", "4-6", "-r", "1-2"])["range_headers"] == b, "ex1: the last of -r / --range wins, and the model agrees")
 
-# ---- ex2
-def mini(argv, data):
-    return ddmin.minimize(V1, argv, data, work)
+# ex2
+r = sh("python3 -I ../../exercises/solutions/ch30/ex2-break.py")
+check("cases that fail against the broken model: C43" in r.stdout and "first random mismatch at line 265" in r.stdout, "ex2: the broken model fails exactly C43; random finds it at line 265", r.stdout)
 
-check(mini([], b"abc\tx\r\nd\te\r\nfgh\ti\n") == b"\r", "ex2: a carriage return reduces to one CR byte")
-check(mini([], b"ab\0cd\tx\nlonger\ty\n") == b"\0", "ex2: a NUL byte reduces to one NUL byte")
-check(mini(["-r"], b"1\tx\n\ty\n22\tz\n") == b"1\n\t\n22", "ex2: the empty-cell case reduces to three lines (1, an empty cell, 22)")
-small = mini([], "café\t1\nab\t22\n".encode())
-check(small == b"\xa9", "ex2: the minimiser slides from the width difference to the decode crash (the single byte A9)", small)
-for n, want in [(4095, 0), (4096, 3), (4097, 3)]:
-    data = b"a" * n + b"\n"
-    check(common.run(REF, [], data)[0] == want and common.run(V2, [], data)[0] == want, "ex2: a %d-byte line gives status %d (original and version 2)" % (n, want))
-check(common.run(V1, [], b"a" * 4096 + b"\n")[0] == 0, "ex2: version 1 accepts the 4096-byte line")
-check(common.run(REF, ["dir"], cwd=work)[:2] == (0, b"") and common.run(V1, ["dir"], cwd=work)[0] == 1, "ex2: a directory: original status 0 and no output; version 1 status 1")
-check(common.run(REF, ["-rH"], b"a\n1\n")[0] == 0 and common.run(V1, ["-rH"], b"a\n1\n")[0] == 2, "ex2: -rH: original status 0; version 1 status 2")
-check(common.run(REF, ["a.tsv", "a.tsv"], cwd=work)[2] == b"tabfmt: too many arguments\n" and common.run(V1, ["a.tsv", "a.tsv"], cwd=work)[0] == 0, "ex2: two files: the original refuses, version 1 takes the last")
-e = "é\tx\nab\ty\n".encode()
-check(common.run(REF, [], e)[1] != common.run(V1, [], e)[1] and common.run(V2, [], e)[1] == common.run(REF, [], e)[1], "ex2: é: version 1 pads by characters, the original and version 2 by bytes")
+# ex3
+o1 = speccheck.observe_http(curl, ["-r", "1-2", "-H", "range: bytes=7-8"], rec)["range_headers"]
+o2 = speccheck.observe_http(curl, ["-r", "1-2", "-H", "RANGE: bytes=7-8"], rec)["range_headers"]
+check(o1 == ["range: bytes=7-8"] and o2 == ["RANGE: bytes=7-8"], "ex3: (c) a lower-case or upper-case Range header from -H replaces the generated one", (o1, o2))
+r = sh("%s --help all" % curl[0])
+check("-r, --range <range>" in r.stdout, "ex3: (f) the help text lists -r, --range <range>")
+big = speccheck.observe_file(curl, ["-r", "9999999999999999999999999-"], 20)
+check(big["status"] == 33, "ex3: (d) a 25-digit start gives status 33 (UNSPECIFIED: observed, not promised)", big)
+check(speccheck.observe_http(curl, ["-r", "5abc"], rec)["range_headers"] == ["Range: bytes=5-"], "ex3: (e) -r 5abc sends bytes=5-")
 
-# ---- ex3
-big = open(os.path.join(CH, "out", "big.in"), "rb").read()
-check(len(big) > 5000 and mini([], big) == b"\0", "ex3: the 300-line table (%d bytes) reduces to one NUL byte" % len(big))
+# ex4 / ZPK
+os.makedirs("out", exist_ok=True)
+subprocess.run(["gcc", "-O1", "-w", "-o", "out/zclean", "../28-clean-room-principles/candidates/clean/zpkw_clean.c"], check=True)
+extra = [("Z9", "Z8", ["%OUT", "sub/dir/a.txt"], {"sub/dir/a.txt": b"hi\n"}, {}),
+         ("Z10", "Z5", ["-2", "%OUT", "e1", "e2"], {"e1": b"", "e2": b""}, {}),
+         ("Z11", "Z3", ["-2", "%OUT", "a.txt"], {"a.txt": b"hi\n"}, {"ZPK_MTIME": "0"}),
+         ("Z12", "Z3", ["-2", "%OUT", "a.txt"], {"a.txt": b"hi\n"}, {"ZPK_MTIME": "12abc"})]
+real = [zpkcases.REAL]
+cclean = [os.path.join(CH, "out", "zclean")]
+pyc = [sys.executable, "-I", os.path.join(CH, "..", "28-clean-room-principles", "challenge", "cand-c.py")]
+agree = {}
+for cid, rule, args, files, env in extra:
+    c = {"id": cid, "rules": [rule], "args": args, "inputs": {k: base64.b64encode(v).decode() for k, v in files.items()}, "env": env}
+    agree[cid] = [zpkcases.run(x, c) for x in (real, cclean, pyc)]
+same = {k: v[0] == v[1] == v[2] for k, v in agree.items()}
+check(same["Z9"] and same["Z10"] and same["Z11"] and not same["Z12"] and agree["Z12"][0] == agree["Z12"][1] != agree["Z12"][2],
+      "ex4: Z9-Z11 agree on all three writers; Z12 (ZPK_MTIME=12abc) separates the Python one", same)
+for label, cmd in (("real", ""), ("C candidate", "out/zclean"), ("Python candidate", "python3 -I ../28-clean-room-principles/challenge/cand-c.py")):
+    r = sh("python3 -I zpkcases.py check" + (f' "{cmd}"' if cmd else ""))
+    check(r.returncode == 0 and "8 of 8" in r.stdout, f"29.9: the 8 ZPK cases pass on the {label} writer", r.stdout)
+r = sh("python3 -I zpkcases.py check \"python3 -I -c 'import sys; sys.exit(0)'\"")
+check(r.returncode == 1, "control: a writer that writes nothing fails the ZPK cases", r.stdout[:200])
 
-# ---- ex4
-want = {"2147483647": (0, b"abcdefgh  x\n"), "2147483648": (2, b""), "4294967296": (0, b"abcdefgh  x\n"),
-        "4294967297": (0, b"~  x\n"), "99999999999": (0, b"abcdefgh  x\n")}
-got = {w: common.run(REF, ["-w", w], b"abcdefgh\tx\n")[:2] for w in want}
-check(got == want, "ex4: the original's answers for the five widths are those of the table", got)
-src = open(os.path.join(CH, "impl", "tabfmt.py")).read()
-patched = src.replace("    n = int(text)\n", "    n = int(text)\n    if n > 2147483647:\n        die(\"bad width\", 2)\n")
-check(patched != src, "ex4: the one-line change applies to parse_width")
-tmp = tempfile.mkdtemp(prefix="ch30-")
-open(os.path.join(tmp, "p.py"), "w").write(patched)
-P = [sys.executable, "-I", os.path.join(tmp, "p.py")]
-r = [common.run(P, ["-w", w], b"abcdefgh\tx\n")[:2] for w in want]
-check([x[0] for x in r] == [0, 2, 2, 2, 2], "ex4: with the change every width above 2147483647 is a usage error")
-shutil.rmtree(tmp)
+# ex5 / KVP
+r = sh("python3 -I kvpcases.py")
+check(r.returncode == 0 and "12 of 12" in r.stdout, "29.9: 12 KVP cases pass on the C server", r.stdout)
+r = sh("python3 -I kvpcases.py --server \"python3 ../25-reverse-engineering-network-protocols/kvpserver.py\"")
+check(r.returncode == 0 and "12 of 12" in r.stdout, "29.9: 12 KVP cases pass on the Python server", r.stdout)
+for srv in ("", " --server \"python3 ../25-reverse-engineering-network-protocols/kvpserver.py\""):
+    r = sh(f"python3 -I kvpcases.py{srv} ../../exercises/solutions/ch30/ex5-kvp-cases.jsonl")
+    check(r.returncode == 0 and "2 of 2" in r.stdout, f"ex5: LIST and sequence-echo cases pass ({'Python' if srv else 'C'} server)", r.stdout)
+bad = tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False)
+bad.write(json.dumps({"id": "KX", "rules": [], "send": [[1, "4b56500178"]], "expect": [[128, ""]]}) + "\n")
+bad.close()
+r = sh(f"python3 -I kvpcases.py {bad.name}")
+check(r.returncode == 1 and "FAIL  KX" in r.stdout, "control: a wrong expectation fails a KVP case", r.stdout)
+os.unlink(bad.name)
 
-# ---- ex5
-check(common.run(V1, [], b"\xff")[0] == 1 and b"UnicodeDecodeError" in common.run(V1, [], b"\xff")[2] and common.run(REF, [], b"\xff")[:2] == (0, b"\xff\n"), "ex5: the single byte FF crashes version 1, not the original")
-r1 = common.run(V1, ["-w", "abc"], b"")
-check(r1[0] == 1 and b"ValueError" in r1[2] and common.run(REF, ["-w", "abc"], b"")[0] == 0, "ex5: -w abc crashes version 1, not the original")
-check(common.run(V2, [], b"\xff")[:2] == (0, b"\xff\n") and common.run(V2, ["-w", "abc"], b"")[0] == 2, "ex5: version 2 passes the first and refuses the second (D1)")
+# challenge
+r = sh("python3 -I ../../exercises/solutions/ch30/challenge-model.py")
+check(r.returncode == 0 and "300 command lines, 0 mismatches" in r.stdout, "challenge: the -C model agrees with the real tool on 300 random lines", r.stdout[-400:])
+ch = open("../../exercises/solutions/ch30/challenge-spec.md").read()
+t = speccheck.observe_file(curl, ["-C", "007"], 20)
+u = speccheck.observe_file(curl, ["-C", "5", "-r", "2-3"], 20)
+w = speccheck.observe_file(curl, ["-C", "-"], 20)
+check(t["stdout"] == "789abcdefghij" and u["stderr"][1] == "curl: option -r: is badly used here" and w["stdout"] == "0123456789abcdefghij" and "D6" in ch and "D4" in ch,
+      "challenge: -C 007, -C with -r (names the later option) and -C - behave as the specification says", (t, u, w))
 
-# ---- ex6
-rec = open(os.path.join(HERE, "ex6-record.md")).read()
-for rel in ("spec/tabfmt-spec-v1.md", "impl/tabfmt_v1.py"):
-    h = hashlib.sha256(open(os.path.join(CH, rel), "rb").read()).hexdigest()
-    check("`%s`  sha256 `%s`" % (rel, h) in rec, "ex6: the record names the current hash of " + rel)
-check(all(("## %d." % i) in rec for i in range(1, 6)), "ex6: the record has its five sections")
-rc, out = py("conform.py", "impl/tabfmt_v1.py")
-check("55 cases, 20 failed" in rec and out.strip().endswith("55 cases, 20 failed"), "ex6: '55 cases, 20 failed' is true")
-rc, out = py("difftest.py", "--seed", "1", "--count", "500", "--impl", "impl/tabfmt_v1.py")
-check("unexplained differences: 176" in rec and "unexplained differences: 176" in out, "ex6: 176 unexplained differences is true")
-rc, out = py("fuzz.py", "--impl", "impl/tabfmt_v1.py")
-check("impl crashes: 171 (154 UnicodeDecodeError, 17 ValueError)" in rec and "154 x UnicodeDecodeError" in out and "17 x ValueError" in out and "impl crashes: 171" in out, "ex6: 171 crashes (154 and 17) is true")
-
-# ---- challenge
-exe = os.path.join(tempfile.mkdtemp(prefix="ch30c-"), "tabfmt_c")
-cc = subprocess.run(["gcc", "-O1", "-Wall", "-Wextra", "-o", exe, os.path.join(HERE, "challenge-tabfmt.c")], capture_output=True, text=True)
-check(cc.returncode == 0 and cc.stderr == "", "challenge: challenge-tabfmt.c compiles without warnings", cc.stderr)
-rc, out = py("conform.py", exe)
-check(rc == 0 and out.strip().endswith("55 cases, 0 failed"), "challenge: it passes the 55 cases", out[-300:])
-rc, out = py("difftest.py", "--seed", "9", "--count", "800", "--impl", exe)
-check(rc == 0 and "unexplained differences: 0" in out, "challenge: 800 differential cases (seed 9): 0 unexplained", out[-300:])
-shutil.rmtree(os.path.dirname(exe))
-
-# ---- documentation exercise
-if shutil.which("column"):
-    ver = subprocess.run(["column", "--version"], capture_output=True, text=True).stdout.strip()
-    print("      (column: %s)" % ver)
-    T = "\t"
-    def col(data, *args):
-        return subprocess.run(["column", "-t", "-s", T] + list(args), input=data, capture_output=True, timeout=30).stdout
-    tab = b"a\tb\n\nccc\td\n"
-    check(col(tab) == b"a    b\nccc  d\n", "doc: column drops the empty line")
-    check(col(tab, "-L") == b"a    b\n     \nccc  d\n", "doc: with -L the empty line is kept but padded with spaces")
-    check(col(b"a\xff\tb\nccc\td\n") == b"a\\xff  b\nccc    d\n", "doc: an invalid byte is written as the four characters \\xff")
-    check(col(b"a\tb\nccc\td\n", "-o", "|") == b"a  |b\nccc|d\n", "doc: -o sets the column separator (default two spaces)")
-    check(col(b"x\ty\n12\t3\n", "-R", "1") == b" x  y\n12  3\n", "doc: -R 1 right-aligns column 1, header included")
-    check(col(b"longer\tb\n") == b"longer  b\n" and col(b"a\t\tc\nlonger\tb\t\n").endswith(b"  \n"), "doc: column keeps the trailing padding")
-    t = common.run(REF, [], tab)[1]
-    check(t == b"a    b\n\nccc  d\n", "doc: tabfmt keeps the empty line and prints no padding on it", t)
-else:
-    print("skip  doc: column is not installed")
-
-shutil.rmtree(work)
-print("FAILED: %d" % failed if failed else "pass")
+# documentation exercise
+check(speccheck.observe_http(curl, ["-r", "0-9"], rec)["range_headers"] == ["Range: bytes=0-9"], "doc 3: the generated header is `Range: bytes=0-9` (unit, one equals sign)")
+r = sh("%s --help all" % curl[0])
+check(bool(re.search(r"-C, --continue-at <offset>", r.stdout)), "doc 1: the help text lists -C, --continue-at <offset>")
+print("failed:", failed)
 sys.exit(1 if failed else 0)

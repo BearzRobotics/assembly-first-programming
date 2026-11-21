@@ -1,3 +1,3 @@
-# Chapter 20, exercise 6: callee-saved
+# Chapter 20, exercise 6: swallowing
 
-`clobber` on Windows: `push rdi`, `push rsi`, `sub rsp, 0x18`, `movups [rsp], xmm6` ... restore ... `ret`: `rdi`, `rsi` and `xmm6` (in fact `xmm6` to `xmm15`) must be preserved by the callee. On Linux `clobber` is just `ret`: `rdi`, `rsi` and every `xmm` register are caller-saved there.
+With `handle SIGSEGV nopass`, GDB reports `Program received signal SIGSEGV` at `crash_write+20` (`0x1400015eb`), and after `continue` reports it again at the *same* instruction: the faulting instruction is re-executed and faults again, and the program's handler never runs. "Handled" for a debugger means the state was changed (or the exception was passed on); ignoring it re-runs the fault. Evidence: `gdb/s7-swallow.gdb`.

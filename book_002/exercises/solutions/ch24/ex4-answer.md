@@ -1,6 +1,11 @@
-# Chapter 24, exercise 4: a stream has no messages
+# Chapter 24, exercise 4: the RLE rule
 
-`python3 probe.py ./out/kvd pipelined` sends `HELLO`, `SET` and `GET` in **one** `send`, and gets three answers back (`WELCOME`, `OK`, `VALUE 'v'`): the server found the frame boundaries from the
-length field, not from how the bytes arrived. In the strace of the client (`./demos.sh tcp_strace`) every answer is read in two steps: `read(3, ..., 4)` (the header) and then `read(3, ..., n + 1)`
-(payload and checksum): the signature of a **length-prefixed frame** (compare HTTP, which looks for the blank line, §24.8). The recording proxy joins consecutive chunks in one direction, because the
-way TCP cut the stream is timing, not meaning; `man 7 tcp` says it directly: "TCP does not preserve record boundaries." (Evidence: `check_ch24.py`, exercise 4.)
+```console
+$ python3 -c 'print("a"*256, end="")' > x; ./out/zpkw x.zpk x ; xxd x.zpk
+```
+
+- 256 identical bytes: method 1, stored 4 bytes: `ff 61 01 61`: the run is cut at **255** and a second pair holds the 1 left over.
+- 255 identical bytes: method 1, stored 2 bytes: `ff 61`.
+- The rule: *use the pairs coding only when it is strictly smaller than the raw data; a count is one byte, 1 to 255.*
+
+(Evidence: `check_ch24.py`, exercise 4, and the fuzz test of §24.8.)

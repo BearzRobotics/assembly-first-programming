@@ -1,8 +1,0 @@
-hello, world
-exit=5
-hello, Ada
-exit=3
-greeter 1.0 (chapter 21)
-exit=0
-hello, Zed
-exit=3

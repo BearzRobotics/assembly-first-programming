@@ -1,5 +1,15 @@
-# Chapter 14, exercise 5: without sections
+# Chapter 14, exercise 5: one request, two clients
 
-`elfparse.py out/elfdemo_nosections dynamic` gives the same `NEEDED libgreet.so`, `NEEDED libc.so.6` and `RUNPATH $ORIGIN` as for `out/elfdemo_stripped`, and `elfparse.py ... relocs` lists the same 13 records. `readelf -rW` on the section-less file says "There are no static relocations in this file", because it looks for *sections*; with `--use-dynamic` it finds the same 13 through the dynamic section. The two files differ in 14 bytes at most (`e_shoff` and three 16-bit fields): the checker counts them. `readelf -S` says "There are no sections in this file."
+Through `recproxy.py` (listening on 18314, forwarding to the server on 18313), the request line and headers each client sent:
 
-The lesson: **everything the loader uses is reachable from the program headers**. The section table adds names and convenience for tools.
+| | `fetchsample` | curl 8.23.0 |
+|---|---|---|
+| request line | `GET /hello.txt HTTP/1.0` | `GET /hello.txt HTTP/1.1` |
+| `Host:` | `localhost` | `127.0.0.1:18314` (the name *and the port* that were typed) |
+| `User-Agent:` | **none** | `curl/8.23.0` |
+| `Accept:` | **none** | `*/*` |
+
+`fetchsample` sends only the one header HTTP/1.0 servers commonly want; curl sends four lines. The request line differs in its version,
+which also decides whether the connection stays open (1.1) or closes after the response (1.0). A server that logged the headers
+could tell the two clients apart at once, which is how a protocol reverse engineer tells *what* is talking. `check_ch14.py` parses
+both requests from the proxy log.

@@ -1,17 +1,10 @@
-# Chapter 27, exercise 3: whose number is it?
+# Chapter 27, exercise 3: is `keycheck_bent` packed?
 
-**`0xEDB88320`.** It is the CRC-32 polynomial in reflected bit order, public since long before this program: RFC 1952 (gzip) section 8 gives the
-algorithm and the table construction with this constant, zlib's `crc32.c` uses it, and the PNG specification has the same code. Evidence outside the
-analysed program, computed here:
+Four observations (all in `check_ch27.py`):
+1. `readelf -SW`: "There are no sections in this file."
+2. `readelf -lW`: two `LOAD` segments; the first has `FileSiz 0x1000` and `MemSiz 0xb7268`: room for 750 KiB the file does not contain.
+3. Entropy of the whole file 8.00 bits per byte, and `strings | grep ember` finds nothing.
+4. `upx -d -q -o out/x out/keycheck_bent` says `NotPackedException: not packed by UPX`, although the file runs (`./safe-run.sh out/keycheck_bent ember-37` prints `access granted`): a stub that works without the markers the tool looks for.
+(The entry point is in the last segment, not at the start of any code.)
 
-```
-python3 -c 'import zlib; print(hex(zlib.crc32(b"123456789")))'      -> 0xcbf43926   (the published check value of CRC-32)
-python3: a bit-at-a-time loop with 0xEDB88320 gives table[1] = 0x77073096, the first non-zero entry of the usual table
-```
-
-Where it goes in the log: a `public-doc` record, role analyst or implementer, for the RFC 1952 copy that was read (the hash of the file you read).
-
-**`1700000000`.** The default time stamp of a version-2 entry when `ZPK_MTIME` is not set. Evidence outside the analysed program's *code*: an
-observation. `./out/zpkw -2 a.zpk tiny.txt` writes the four bytes `00 f1 53 65` after the method byte (little endian: `0x6553f100` = 1700000000,
-14 November 2023, 22:13:20 UTC). Where it goes in the log: a `transcript` record (analyst, observed), and a line in the specification that states the
-default and cites the observation. After that, the implementer's use of the number is explained by the specification, which is the point.
+Unpacking: `gdb -q -batch -x unpack.gdb --args out/keycheck_bent ember-37` stops at the first `write` of the original program and dumps `0x401000-0x486000` and `0x486000-0x4b0000`; `compare_dump.py` shows both are identical to the `.text` and `.rodata` of the program before packing, and `strings out/dump_rodata.bin | grep ember` gives the key **`ember-37`**.

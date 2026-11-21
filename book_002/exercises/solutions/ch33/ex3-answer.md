@@ -1,5 +1,9 @@
-# Exercise 3: what the CRC covers (spoilers)
+# Exercise 3: what the help does not say (spoilers)
 
-The last four bytes of `greenhouse_v2.sgl`, read as a little-endian 32-bit number, equal `zlib.crc32` of **every byte before them**, from offset 0 (the magic included) to the end of the last record [C10]. Method: compute `zlib.crc32(data[a:b])` for the plausible starts (0, 4, 16, the start of the records) and the plausible ends (the end of the records, the end minus 4); only `a = 0` with `b = len - 4` matches.
+How to find them from the binary alone: `strings` and Ghidra's string list show `HISTO_CONF`, `HISTO_STRICT`, `histo.audit` and `--audit`-like text; `nm -D` shows `getenv`; the decompilation of `main` shows the `getopt_long` option table with three entries (`csv`, `help`, `audit`) of which the help text mentions two.
 
-`corrupt_v2.sgl` is the same file with one bit flipped: comparing the two byte by byte (`cmp -l`) gives a single differing position, offset 100 (decimal; 0x64), whose bytes differ by `0x01`: bit 0. Its stored CRC is unchanged and no longer matches the content, which is what a reader must report [C11]. In version 3 the CRCS chunk follows the same rule: it covers everything before its own tag [C16].
+- `--audit` (and any abbreviation: `--a`): writes `histo.audit` with `lines=… bad=… values=…` in the current directory [C19].
+- `HISTO_STRICT` in the environment, whatever its value: the first bad line ends the run with status 2 and no histogram [C18].
+- `HISTO_CONF`: the configuration file to use, after `-c` and before `./histo.conf` [C10].
+
+Each was shown by a run: `echo 5 | ./histo --a; cat histo.audit` prints `lines=1 bad=0 values=1`; `printf '1\nx\n' | HISTO_STRICT= ./histo` prints the strict-mode message and exits 2.

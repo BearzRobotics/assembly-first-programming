@@ -1,3 +1,3 @@
-# Chapter 19, exercise 5: the DLL's counter
+# Chapter 19, exercise 5: where did the names go?
 
-`gdb/s5-dll.gdb` on `host.exe`: `calls` is 0 at the first stop in `plug_scale (x=4)` and 1 at the second (`x=5`); `finish` shows `Value returned is $2 = 41` (4*10 + 1), and `./winerun.sh out/host.exe` prints `host: scale(4)=41 scale(5)=52`. The function appears in `plug.dll`'s own `.pdata` (`python3 -I unwind.py out/plug.dll plug_scale`): every DLL carries its own unwind tables. On Windows (`transcripts/windows-dll.txt`): `sxe ld:plug` stops at the load, `bu plug!plug_scale` resolves after it.
+`gdb -batch -nx -ex 'info line add' out/hello_mingw.exe` says `Line 5 of "samples/hello_mingw.c" starts at address 0x140001480 <add> ...`. The same command on `hello_mingw-stripped.exe` says `No symbol table is loaded.` The unstripped file has nine sections named `.debug_*` (DWARF: aranges, info, abbrev, line, frame, str, line_str, loclists, rnglists); the stripped file has none, and is 41,984 bytes instead of 266,019. The names were in the file's own sections, not in a PDB, so `strip` removed them. Tools: `pe_info.py --sections`, `gdb`, `ls -l`.

@@ -1,9 +1,9 @@
-# Chapter 18, exercise 2: which mitigations?
+# Chapter 18, exercise 2: `ledger.pyc`
 
-`DllCharacteristics`: `symdemo.exe` 0x8160, `hello_mingw.exe` 0x0160, `mystery18.exe` 0x8000.
+`python3 pycdump.py out/ledger.pyc` gives the header (magic `2b0e0d0a`, this interpreter; flags 1, a hash of the source, not checked) and the names: the module defines
+`LIMIT`, `parse` and `total`, and imports `sys` only under `__main__`. `--consts` shows the constants: `LIMIT` is 500, the strings `__main__`, `,` and `-`, and the module's
+docstring (docstrings survive compilation: `python3 -OO` would remove them). `--dis parse` shows `split`, an unpack into `name, amount`, `int(amount)` and a tuple.
 
-- 0x8160 = `HIGH_ENTROPY_VA` (0x20) + `DYNAMIC_BASE` (0x40) + `NX_COMPAT` (0x100) + `TERMINAL_SERVER_AWARE` (0x8000): lld-link's defaults.
-- 0x0160 is the same without `TERMINAL_SERVER_AWARE`: the MinGW linker does not set that bit.
-- 0x8000 alone: only `TERMINAL_SERVER_AWARE`. No ASLR (`DYNAMIC_BASE`), no high-entropy ASLR, no `NX_COMPAT`. That is not what a linker produces by default: someone asked for `/dynamicbase:no /highentropyva:no /nxcompat:no` (the Makefile does), so the file was built to be easy to attack, or by an old or unusual toolchain, and its fixed base 0x400000 fits.
-
-Tools: `pe_info.py --headers` and `llvm-objdump -p`. What the difference says: the bits are the *linker's* settings, so they are evidence of the toolchain and of the build options, not of what the program does.
+Behavior: the program reads lines `NAME AMOUNT` from standard input, adds the amounts, and prints the total and the comma-separated names of lines whose amount is **above** 500
+(`COMPARE_OP >` in `total`), or `-` if none. `printf 'ann 100\nbob 700\n' | python3 out/ledger.pyc` prints `800 bob`; `printf 'ann 500\n' | python3 out/ledger.pyc` prints `500 -`
+(500 is not above the limit).

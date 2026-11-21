@@ -1,12 +1,11 @@
-# Chapter 29, exercise 3: name the status
+# Chapter 29, exercise 3: edit after review
 
-| | statement | status | why |
-|---|---|---|---|
-| (a) | the `Range:` line comes right after `Host:` | INCIDENTAL (R10) | seen in every http case; no client depends on header order |
-| (b) | `-r 0-9` sends `bytes=0-9` | OBSERVED (R1, R2) | cases C01 and the others; this is the rule an implementer must get right |
-| (c) | a user header named `range:` in lower case replaces the generated one | **ASSUMED** in version 1 (R11): no case. It is a question, and it can be answered: `-r 1-2 -H 'range: bytes=7-8'` sends exactly one Range line, `range: bytes=7-8`, and so does `RANGE:`. Version 1.1 marks R11 OBSERVED with two new cases |
-| (d) | `file://` ranges with 25-digit numbers give status 33 | UNSPECIFIED (R18): seen on two inputs, not a promise, and skipped by the random tests |
-| (e) | `-r 5abc` sends `bytes=5-` | INCIDENTAL (R21): observed, but the dropping of "abc" is an accident of how the number is read, not something a program should depend on |
-| (f) | the help text lists `-r, --range <range>` | DOCUMENTED (R7): `curl --help all` prints it; the cases confirm that both spellings do the same |
+Appending a line to `out/project/spec/range-spec-v0.md` after the signature changes the file's hash, so the promotion (record 6) and the review (record 7) name a document that no longer exists.
+`airlock.py export` prints `NOT exported spec/range-spec-v0.md (promoted=False, reviewed=False; ...)` and sends nothing; `review.py` fails on "provenance" (records 6, 7 and 8 are `CHANGED`) and on "spec files".
 
-An ASSUMED rule is a to-do list for the analyst: row (c) is the best example, because the experiment that settles it takes ten seconds.
+Two ways back, the second being the right habit:
+
+1. **Restore** the file from the draft that was promoted (`analysis/drafts/range-spec-v0.md` is still the original): the hash matches the records again, and export sends the file.
+2. **Supersede, never edit.** A changed specification is a **new file** (`range-spec-v0.1.md`, a copy of the draft with the change made *in the analysis room*): lint, promote, sign, export. The old file stays in `spec/` untouched, because
+   the log refers to it by hash; an implementer who read it before has a record of what they read; the new version is read, and logged, afterwards. A specification directory is an append-only history.
+Both are exercised by `check_ch29.py`.

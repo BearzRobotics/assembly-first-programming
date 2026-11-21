@@ -1,9 +1,9 @@
-# Chapter 17, documentation exercise: the Java class file format
+# Chapter 17, documentation exercise: `man ld.so`
 
-1. JVMS §4.1 (`ClassFile`): the first four bytes are `u4 magic` = `0xCAFEBABE`; then `u2 minor_version`, `u2 major_version`, `u2 constant_pool_count`. In `Tally.class`:
-   `python3 classdump.py out/Tally.class` prints `magic cafebabe   version 69.0   constant pool: 75 entries` (the stored count is 76: it is one more than the number of entries).
-2. Major version 69 is Java SE 25 (45 is JDK 1.1 and each release adds one; `file` also says `Java SE 25`).
-3. JVMS §6.5, `ireturn`: opcode 172 (0xac). The bytes of `weight`'s code (`classdump.py out/Tally.class --code weight`) are `1a 9c 00 0a 05 1a 74 68 a7 00 04 1a ac`: the last byte is 0xac and `javap -c`
-   shows `ireturn` at offset 12; `1a` is `iload_0`, `9c` is `ifge`, `05` is `iconst_2`, `74` is `ineg`, `68` is `imul`, `a7` is `goto`.
-4. Python: `dis` documents that a `.pyc` header is 16 bytes in current versions and that the bytecode changes between versions: the header's magic `2b0e0d0a` is Python 3.14's and
-   `importlib.util.MAGIC_NUMBER` returns the same.
+1. `LD_BIND_NOW` ("since glibc 2.1.1"): "If set to a nonempty string, causes the dynamic linker to resolve all symbols at program startup instead of deferring
+   function call resolution to the point when they are first referenced. This is useful when using a debugger."
+2. Experiment: `python3 ldorder.py out/lazy` says `puts` is bound AFTER the loader hands control to the program; with `LD_BIND_NOW=1` in the environment
+   the same command says BEFORE. (`ldorder.py` reads the loader's own `LD_DEBUG=bindings,files` log.)
+3. The search order for a dependency without a slash is `DT_RPATH` (if no `DT_RUNPATH`), `LD_LIBRARY_PATH`, `DT_RUNPATH`, the cache `/etc/ld.so.cache`, the default
+   directories: this is what exercise 1 tested.
+4. `LD_PRELOAD` and `LD_LIBRARY_PATH` are ignored in secure-execution mode (set-user-ID programs): not run here, said from the manual.

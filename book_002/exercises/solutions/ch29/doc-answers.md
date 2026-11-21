@@ -1,8 +1,11 @@
-# Chapter 29, documentation exercise
+# Chapter 29, documentation exercise: chmod
 
-1. `curl --help all` has the lines `-r, --range <range>               Retrieve only the bytes within RANGE` and (for `-C`) `-C, --continue-at <offset>` with "Resumed transfer offset". The help promises the two spellings and that **some bytes** are retrieved; it says
-   nothing of the three forms of RANGE, of the rewriting of a lone number, of `file://`, of the error messages or the statuses. **Everything the specification says beyond the help is observation.** (`check_ch29.py` runs `--help all` and compares the two lines.)
-2. RFC 9110, section 14.1.2 (byte ranges: the forms `first-last`, `first-` and `-suffix`, with `first` and `last` decimal numbers and `suffix-length` a decimal number): of the strings `-r` sends unchanged, **not valid** by that grammar are, for example, `abc` (C08), `9-0` (C09, last below first: the RFC makes
-   the spec *unsatisfiable* or invalid; the server decides), `1-2-3` (C10), `0-4, 6-8` with the space (C11: the RFC's range-set uses commas with optional whitespace in the *header*, so this may in fact be acceptable to some servers: a reason to check before listing it as "invalid"), ` 5` and `+5` (C28, C29).
-   A server receiving an invalid or unsatisfiable range is required by RFC 9110 to either ignore the field or answer `416 Range Not Satisfiable`; it is the server's decision, which is why R4 (no validation by the client) is a rule about the *client* only. (From memory of the RFC; the numbers and the exact wording should be checked against the text.)
-3. With the recording server: the generated header is `Range: bytes=VALUE`, the unit is the literal `bytes` followed by a single `=`, as in the grammar (`byte-ranges-specifier = bytes-unit "=" byte-range-set`); `check_ch29.py` confirms the exact text from case C01.
+From `man 1 chmod` (GNU coreutils 9.7), verified by `check_ch29.py` in a scratch directory.
+
+1. `chmod -R go-rwx DIR` removes read, write and execute permission for the **group** and for **others**, on DIR and everything under it, leaving the owner's bits alone. In `chmod -R a+rX DIR`, the capital **`X`** sets the execute (search)
+   bit only for **directories**, and for files that already have an execute bit for someone: a lower-case `x` would make every ordinary file executable.
+2. A directory needs `x` (search) to **reach** anything inside it by name, and `r` to **list** its names. With `r` but no `x`: you can list the names but cannot open or stat the files. With `x` but no `r`: you cannot list, but you can open a file whose
+   name you already know. So the one that lets you read a file whose name you know is **`x`**.
+3. Experiment (one user, so the *owner's* bits stand in for "someone else's"): a directory `d` with a file `secret` (mode 644). With `d` at mode `0o100` (`--x`): `open("d/secret")` works and `os.listdir("d")` raises `PermissionError`.
+   With `d` at mode `0o400` (`r--`): `os.listdir("d")` lists `secret`, and `open("d/secret")` raises `PermissionError`. With `chmod -R a+rX`, files stay non-executable and directories become searchable. What this protects: **another account** from reading the
+   analysis room. What it does not: the **owner** (who can change the mode back) or **root**, or anyone who remembers what they saw.

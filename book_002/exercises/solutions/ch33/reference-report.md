@@ -1,35 +1,98 @@
-# Investigation report: the SGL logger format (Chapter 33, reference answer)
+# Investigation report: `histo` (Chapter 33, reference answer)
 
-**SPOILERS: the complete answer to Project 2.** Every fact carries a tag `[Cnn]`; `check_ch33.py` re-derives each one from the sample files with its own small struct reads, and checks the reference parser against the generator's records, byte for byte. The specification itself is [`spec.md`](spec.md); the parser is [`sglparse.py`](sglparse.py).
+**SPOILERS: the complete answer to Project 1.** Written the way the project asks: every statement carries a tag `[Cnn]`; `check_ch33.py` re-runs the test behind each tag against the sample (`make test` in the chapter directory). Tools: binutils 2.46 (`readelf`, `nm`, `objdump`), GCC 15.2.0 build of the sample, Ghidra 12.2 headless, `strace`. Sample: `out/histo` (sha256 recorded in the evidence log; the build is reproducible with the chapter's Makefile).
 
 ## 1. Summary
 
-The files are logs from a data logger: timestamped readings from numbered channels, with markers (a button pressed by the operator) and gaps (the logger stalled). There are **four versions** of one format, all starting `SGL` and Control-Z [C01]: versions 1 and 2 are flat (a header and fixed 8-byte records; version 2 adds channel names, units, a float option and a CRC), versions 3 and 4 are made of tagged chunks with variable-length records, optional zlib compression and a CRC. All integers are little endian. The hardest parts were the *units* (a reading is stored in hundredths, but the marker number and the gap length are not scaled [C03, C04]), and the *time* (a gap pushes every later record forward [C04]). Not established: the meaning of the reserved bytes and of unit codes above 5; the format's limits.
+`histo` is a 64-bit PIE command-line program written in C, compiled by GCC 15.2.0 for Ubuntu, linked against libc and libm [C01, C02, C03]. It reads numbers (one per line) from files or standard input, sorts them, groups them into buckets of a configurable width and prints a text histogram, or CSV, optionally with summary statistics [C20, C21, C22]. It reads a small configuration file from one of four places [C10]. It talks to no network, starts no process and writes no file unless asked to with an option that its help text does not mention [C05, C24, C19].
 
-## 2. Samples and method
+The nightly job's exit status 2 has three causes [C14]: no numbers at all, more than 10 percent of the input lines being unparsable (the threshold can be changed in the configuration file), or, when `HISTO_STRICT` is set in the environment, any unparsable line [C15, C18]. Lines that "look like numbers" but are not (`nan`, `inf`, `12abc`, a number followed by a comment) count as bad; hexadecimal (`0x10`) and exponent notation (`1e3`) are accepted [C16]. A line longer than 127 characters is silently read as several pieces [C17]. A configuration file written as `width = 25` (spaces around the equals sign) does not set the width: the key is read as `width ` and skipped with a warning [C12].
 
-Eight sample files and a note from the operator (`NOTES.txt`), three held-out files whose expected output only the grader knows, and one file from a newer logger (the challenge). Tools: `xxd`, `cmp -l`, Python's `struct` and `zlib`, and the grader. No program that writes or reads the format was available: the method is to compare files that differ in one known way (the same recording written two ways: `greenhouse_v2` and `greenhouse_v2f`; the same test with and without compression: `lab_v3` and `lab_v3z`; a good file and a damaged copy of it) and to use the operator's facts (first and last reading, the marker's number, the stall's length) as anchors.
+Not established: who wrote it, and whether `HISTO_CONF`, `--audit` and `HISTO_STRICT` are used by the nightly job (the job's environment was not available).
 
-## 3. How each fact was found
+## 2. Scope and method
 
-**Identification.** The first four bytes of every file are `53 47 4c 1a`; byte 4 takes the values 1, 2 and 3 in the eight samples, and 4 in the challenge: it is a version [C01]. The two files `corrupt_v2` and `truncated_v1` carry their versions too, so they are damaged files of known formats, not other formats.
+Questions asked: what it does, what it depends on, what it reads besides its input, why it exits with 2. Method: identification with `file` and `readelf`, dependencies with `readelf -d` and `nm -D`, Ghidra headless for functions and strings, the start-up code for `main`, then runs with `strace` and with hand-made inputs (the chapter's `out/data` and small ones typed on standard input), recording the exit status of every run. Not done: no source was read, nothing was run as another user, the program was not modified, and no debugger was needed (the decompiler and the runs were enough).
 
-**Version 1.** `kettle_v1` is 260 bytes. Bytes 6 and 7 read as a little-endian 16-bit number give 31; if the header is 12 bytes and the rest is records of 8 bytes, 260 = 12 + 8 × 31: the header holds a count, the records are 8 bytes, and `pump_v1` (340 = 12 + 8 × 41) agrees [C02]. Inside a record: the operator says the first reading was 21.50 and the last 98.35; the first record's last four bytes read as 2150 and the last sample's as 9835: a signed 32-bit little-endian integer in **hundredths** [C03]. The two bytes before are a channel and a kind; the first two are a small number that is 0 in the first record and 1000 for most others, a **delta in milliseconds** (the kettle was read every second). The base time at offset 8 is 1700000000, seconds since the Unix epoch [C05]. A record with kind 1 and value 7 is the "lid opened" button: the value is not scaled; a record with kind 2 and value 5000 in the pump file is the 5-second stall, with a delta of 0, and the records after it are 5 s later than they would be without it [C04]. `truncated_v1` is 212 bytes but says 31 records: the disk filled up [C06].
+## 3. Identification
 
-**Version 2.** Offset 6 is the number of channels (3 in the greenhouse files), offset 7 is always 0, the base is at 8, and the *count moved* from a 16-bit field at 6 to a 32-bit field at 12 [C07]. After the 16-byte header comes a table of (length, name, unit) triples, three entries (`temp` 1, `humidity` 2, `light` 5), and the records start at offset 39; the file ends with four extra bytes [C08]. Comparing `greenhouse_v2` with `greenhouse_v2f`: the flags byte is 1 instead of 0 and every value's four bytes changed, while the first three fields did not: the value is an IEEE float equal to the integer divided by 100 [C09]. The four trailing bytes are a CRC-32: `zlib.crc32` of everything before them reproduces them [C10]. `corrupt_v2` differs from `greenhouse_v2` in exactly one bit, at offset 100, and its CRC fails [C11].
+An ELF 64-bit little-endian executable for x86-64, type DYN with the PIE flag, interpreter `/lib64/ld-linux-x86-64.so.2`, no symbol table (stripped) [C01]. The `.comment` section says `GCC: (Ubuntu 15.2.0-16ubuntu1) 15.2.0` [C02]. A stripped build with the same flags has identical code at identical addresses, so symbols recovered by naming functions in Ghidra apply to the shipped file [C09].
 
-**Version 3.** After six bytes the file is a sequence of (4-letter tag, 32-bit length, body): the chunk walk reaches the end of the file exactly. `lab_v3` has META, CHAN, NOTE, DATA, CRCS; `lab_v3z` has an XTRA chunk instead of a note: nothing depends on a chunk it does not know [C12]. META holds the base time in **milliseconds** (a 64-bit number), the record count (51) and a zero; CHAN lists names, units and a scale byte: 2 for the temperature and 3 for the pressure, whose raw values are 101320 for 101.32 kPa: the scale is the number of decimals [C13]. DATA is a stream of **LEB128 varints**: four per record (delta, channel, kind, value); the value is zigzag-coded because the temperature starts at -3.25, i.e. -325, i.e. 649 (bytes `89 05`); the 40-second delay is the three bytes `c0 b8 02` [C14]. The flag bit in the header says that DATA is compressed: the body starts `78 9c`, the zlib header, passes RFC 1950's divisibility check, ends with the Adler-32 of its content, and expands to exactly the DATA of the uncompressed file [C15]. CRCS is the last chunk; it covers everything before its own tag, and flipping one bit anywhere earlier is detected [C16].
+## 4. Dependencies
 
-**Parser and grader.** The parser reproduces the generator's records for every file (the generator was written by the author, so this is a check of the parser, not of the reader's inference), and gives status 3 with a message for both damaged files [C17]. The grader accepts it on all 11 files, plus the challenge [C18]. To show that the grader can fail: a parser that ignores the scale byte fails exactly the version-3 files that have a channel whose scale is not 2; one that ignores gaps fails exactly the files that contain one [C19]. The expected hashes are those of the generator's output [C21].
+Needed libraries, in order: `libm.so.6`, `libc.so.6` [C03]. 29 imported functions [C04], which fall into groups [C05]:
 
-## 4. The specification
+| Purpose | Imports |
+|---|---|
+| files | `fopen`, `fclose`, `fgets`, `fwrite`, `access`, `perror`, `strerror` |
+| environment and options | `getenv`, `getopt_long` |
+| text and numbers | `strtod`, `strtol` (as `__isoc23_strtol`), `strchr`, `strcmp`, `strlen`, `__ctype_b_loc` (the `isspace` table) |
+| memory | `calloc`, `realloc`, `free` |
+| sorting and math | `qsort`, `floor`, `sqrt` |
+| output | `__printf_chk`, `__fprintf_chk`, `putc`, `fwrite` |
+| process | `exit`, `__libc_start_main`, `__stack_chk_fail` |
 
-[`spec.md`](spec.md): conventions, identification, one table per version, records, checks a reader must make, differences, unknowns.
+Absent, and so not possible without a trick: sockets, `fork`/`exec`/`system`/`popen`, `unlink`/`rename`/`mkdir`, `signal`, `dlopen`, `setenv`, `malloc` (it uses `calloc` and `realloc`) [C05]. A run under `strace` shows no network or process call, and no file opened for writing, except with `--audit` [C24].
 
-## 5. The challenge file
+## 5. Architecture
 
-`future_v4.sgl` is version 3's structure with the version byte 4 and two changes: a TICK chunk before DATA whose 32-bit value is 250 (the delta unit is 250 microseconds, not 1000), and kind-0 readings that are the difference from the previous reading of the same channel. A parser that ignores either one fails the grader's challenge check [C20].
+Ghidra finds seven of the program's functions and names them `FUN_...`; it does **not** find `main` (it is only referenced from the start-up code, as an argument of `__libc_start_main`) nor the sort comparison function (it is only passed to `qsort` as a pointer) [C06]. `main` is recovered from the instruction before the call to `__libc_start_main` [C07]. The program's nine functions (addresses are file offsets; add 0x100000 for Ghidra's):
 
-## 6. Limits
+| Address | Size | Name | Job |
+|---|---:|---|---|
+| 0x13f0 | 1067 | `main` | options with `getopt_long`, the configuration, the input files in order, then the output and the exit status |
+| 0x1970 | 157 | `add_value` | append a number to a growing array (`realloc`, doubling from 256 entries); exits 4 if it fails |
+| 0x1940 | 33 | `cmp_double` | comparison function of `qsort` |
+| 0x1a10 | 497 | `print_histogram` | sort, build buckets, print bars or CSV; exits 4 if `calloc` fails |
+| 0x1c10 | 265 | `print_stats` | one line: n, min, max, mean, standard deviation |
+| 0x1d20 | 25 | `usage` | print the help text |
+| 0x1d40 | 678 | `load_config` | read a `key=value` file |
+| 0x1ff0 | 440 | `read_stream` | read lines, parse numbers, count bad lines |
+| 0x21b0 | 167 | `find_config` | decide which configuration file to read |
 
-The three held-out files contain a channel of scale 0, two NOTE chunks, floats for markers: a parser that matched only the eight samples can still fail them. Not tested: files larger than 64 KiB, more than 255 channels, a CRC chunk that is not last, an unknown version. The meaning of unit codes 0 to 5 comes from the operator's note and the channel names, not from the format.
+```text
+                    +-----------------------------------------+
+                    |                  main                   |
+                    +-+-------+-------+-------+-------+------+-+
+                      |       |       |       |       |      |
+                      v       v       v       v       v      v
+                  usage  find_config load_config read_stream print_histogram print_stats
+                                                    |            |
+                                                    v            v (as a pointer)
+                                                add_value     cmp_double  --> qsort
+```
+
+The call graph is exactly this: no other function of the program calls another [C08]. The state is a handful of globals: the configuration (width, longest bar, bad-line percentage, fill character), the value array and its count and capacity, and two counters (lines read, bad lines).
+
+## 6. Behaviour
+
+**Input.** Standard input when no file is named, `-` means standard input, several files are concatenated; a missing file stops the run with status 3 before any output [C22]. Blank lines and lines starting with `#` are ignored and not counted; every other line must be exactly one number [C16]. Buffer: 128 bytes per `fgets`, so a longer line is read as several pieces [C17].
+
+**Buckets.** `[lo,hi)` with `lo = floor(v / width) * width`: 10 is in `[10,20)`, negative values go downwards, only buckets with at least one value are printed. A bar has `ceil(count * longest_bar / largest_count)` characters, so the largest bucket always gets the full length and no non-empty bucket gets an empty bar [C20]. `-s` adds `n=… min=… max=… mean=… sd=…` (population standard deviation, three decimals) [C21].
+
+**Options.** `-w WIDTH`, `-m BARLEN`, `-s`, `-q`, `--csv`, `-c FILE`, `--help`, and the undocumented `--audit`. `getopt_long` accepts every unambiguous abbreviation of a long option (`--cs`, `--a`, `--h`; `--c` means `--csv`), and `--` ends the options [C23]. The command line overrides the file; a width or bar length of 0 on the command line is ignored, not an error [C13].
+
+**Configuration.** Searched in this order, the first that exists being the only one read: the `-c` argument, `$HISTO_CONF`, `./histo.conf`, `~/.histo.conf` [C10]. Keys: `width`, `max_bar`, `max_bad`, `fill`; an unknown key or a line without `=` gives a warning and is skipped; comments and blank lines are ignored [C11]. Spaces before the key or after the value are trimmed; spaces *between key and `=`* are not [C12]. A configuration width that is zero or negative is an error, exit status 1 [C13].
+
+**Exit statuses.** 0 success; 1 an invalid option or a non-positive width; 2 no data, too many bad lines, or strict mode; 3 an input or configuration file that cannot be opened; 4 only if `calloc` or `realloc` fails (the code is in the cold paths of `add_value` and `print_histogram`: `perror`, then `exit(4)`) [C14]. The bad-line rule is `bad * 100 > max_bad * lines` with `max_bad` 10 by default; the histogram is printed before the program exits with 2 [C15].
+
+## 7. Undocumented behaviour and quirks
+
+1. `HISTO_STRICT` (any value, even empty): stop at the first bad line, status 2, no output [C18].
+2. `HISTO_CONF`: the configuration file, before the working directory and the home directory [C10].
+3. `--audit`: writes `histo.audit` (`lines=… bad=… values=…`) in the current directory, before the no-data and bad-line exits; nothing is written when the run stops for strictness or a missing file [C19].
+4. Hexadecimal and exponent notation are numbers; `nan` and `inf` are bad lines [C16]. `-0` is printed with its sign: `-0,10` [C20].
+5. A configuration file with spaces around `=` is silently half ignored [C12].
+6. The 127-character line limit [C17].
+
+## 8. Limits and open questions
+
+The environment of the nightly job is unknown, so the most likely cause of its failures (a data file with more than 10 percent of bad lines, for example a header line plus a few text lines in a short file) is a hypothesis; the program's own warnings go to standard error, which the job may discard. Locale: all runs used `LC_ALL=C`; `strtod` follows the locale's decimal separator, which was not tested. Behaviour for very large inputs (memory, time) was not measured. The compiler's choices (the `.cold` split, `strtol` for `atoi`) are specific to this build.
+
+## 9. The other build (`histo2`)
+
+Two differences from `histo`: its buckets are `(lo,hi]` although it prints `[lo,hi)` (the value 10 is counted in `[0,10)`, the value 0 in `[-10,0)`), and it looks for `~/.histo.conf` **before** `./histo.conf` [C25]. A function-by-function comparison of the disassembly (addresses and call targets removed) shows exactly two functions that differ: `find_config` and `print_histogram` [C26].
+
+## 10. Evidence index
+
+Each tag `[Cnn]` is backed by the check of the same number in `check_ch33.py`, which prints the claim and `pass`. The checks use fresh temporary directories and a clean environment (`LC_ALL=C`, an empty `HOME`) so that the results do not depend on the machine.

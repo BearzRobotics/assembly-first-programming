@@ -1,16 +1,13 @@
-# Chapter 17, independent challenge: three locks
+# Chapter 17, independent challenge: the stripped plugin host `plughost`
 
-All three were solved from the files alone; the sources (`samples/Vault.java`, `gate.py`, `lock.wat`) are the answer key.
+Investigation report (all facts from the stripped binary and its environment; the source `samples/plughost.c` is the answer key).
 
-**`Vault.class`** (Java). `javap -c -p` of `<clinit>` builds the array `DATA` = {0x49, 0x4d, 0x45, 0x45, 0x4c, 0x4e} and the constant `KEY` = 0x2f; `check` requires length 6 and
-`(s.charAt(i) ^ KEY ^ (i * 3)) == DATA[i]`. Inverting: `s[i] = DATA[i] ^ 0x2f ^ (3 * i)`, which is the word **`falcon`**. `java -cp out Vault falcon` prints `open`.
-
-**`gate.pyc`** (Python). `pycdump.py out/gate.pyc --consts` shows the tuple `(7, 12, 3, 9, 14, 1)` and the numbers 17, 31, 251 and 16 in the disassembly of `_ok`: the check keeps an
-accumulator that starts at 17, becomes `(acc * 31 + ord(c)) % 251` for each character, and requires `acc % 16` to equal the tuple's entry. A search letter by letter (`solve_gate.py`)
-finds exactly two lowercase codes of length 6: **`nnpplc`** and **`nnppls`**. `python3 out/gate.pyc nnpplc` prints `granted`.
-
-**`lock.wasm`** (WebAssembly). `wasm-objdump -d out/lock.wasm` shows `(code + 12345) * 2654435761 ^ 0x5bd1e995 == 0x1badf00d` in 32-bit arithmetic. Multiplication by an odd number is
-invertible modulo 2^32: `code = ((0x1badf00d ^ 0x5bd1e995) * inverse(2654435761) - 12345) mod 2^32`, which is **1702809823** (0x657ed0df) (`solve_lock.py`).
-`node run_wasm.js out/lock.wasm check 1702809823` prints 1.
-
-Confidence: high for all three (each answer was run through the real program). Not investigated: whether `gate.pyc` accepts other characters (digits, capitals): the search covered lowercase letters only.
+**Imports.** `nm -D out/plughost` lists `dlopen`, `dlsym` (the program loads code at run time), `getenv`, `snprintf`, `strtol`, `printf`, `fprintf`.
+**Strings.** `usage: plughost NAME NUMBER`, `PLUG_DIR`, `%s/lib%s.so`, `%s_apply`, `no plugin %s`, `plugin %s has no %s`.
+**Interface (hypothesis, then tested).** `plughost NAME N` builds the path `$PLUG_DIR/libNAME.so` (default `./out`), `dlopen`s it, looks up the symbol `NAME_apply`,
+calls it with N and prints the integer result. `ltrace -e dlopen+dlsym` confirms both strings (`./out/libgreet.so`, `greet_apply`).
+**Behavior.** `greet 5` prints 16, `shout 5` prints 25 (the two plugins in `out/` compute `3x+1` and `x*x`; found by disassembling them, `objdump -d out/libgreet.so`).
+Unknown name: `no plugin foo`, exit status 1. A library without the symbol: `plugin NAME has no NAME_apply`.
+**Test of the model.** A plugin written from the findings alone, `libdouble.c` (exports `double_apply`, returns `2x`), compiled with `gcc -shared -fPIC`, is accepted:
+`PLUG_DIR=<its directory> ./out/plughost double 21` prints 42.
+**Confidence.** High for the interface; not investigated: what happens with a plugin that has a constructor (it runs at `dlopen`, before `dlsym`: Chapter 17 §17.7).

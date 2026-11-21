@@ -1,13 +1,6 @@
-# Chapter 8, exercise 3: decode a connection by hand
+# Chapter 8, exercise 3: from the string `Protocols:` to a function
 
-`./labserver.sh ./gdbb.sh ../../exercises/solutions/ch08/ex3-bytes.gdb out/curl-stripped -s http://127.0.0.1:18087/hello.txt` prints the eight bytes
+`./gh.sh run curl-stripped ReFuncForString Protocols:` prints `0011e5b0 656 FUN_0011e5b0` (twice: the function refers to the string from two places).
 
-```text
-0x7ffffffe....:	0x02	0x00	0x46	0xa7	0x7f	0x00	0x00	0x01
-```
-
-(the stack address on the left varies with the environment). A `struct sockaddr_in` is: the family as a little-endian 16-bit number, the port as a **big-endian** 16-bit number, the address as four bytes in network order.
-
-- `02 00` = 0x0002 = `AF_INET`.
-- `46 a7` = 0x46a7 = **18087**: the port of the URL.
-- `7f 00 00 01` = **127.0.0.1**.
+- **Address in the file:** `0x1e5b0` (Ghidra's address `0x11e5b0` minus the 0x100000 at which Ghidra loads a position-independent program). `python3 -I keymap.py 0x11e5b0` does the subtraction.
+- **Answer key:** `tool_version_info`, 678 bytes in the symbol build (`nm -S`), the function that builds the `--version` text; Ghidra's body for it has 656 addresses, because it counts the instruction bytes of the function body it found and `nm` the size the linker recorded, which includes alignment padding.

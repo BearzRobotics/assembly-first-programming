@@ -10,7 +10,7 @@ The running example is **tally**, a small library and command line tool that cou
 pages, a configuration reference, decision records, a changelog, a compatibility policy, a C interface, a release procedure and a script that runs all the checks. Every claim in those documents that can be checked by a program
 *is* checked by one.
 
-**Prerequisites.** Chapter 3 (the build system, `zig build docs`, `export fn` and the C ABI) and Chapter 4 (the workshop); from Book 2, [Chapter 16](../../../book_002/chapters/16-linking-and-runtime-resolution/README.md) (symbols and shared libraries). No other Book 3
+**Prerequisites.** Chapter 3 (the build system, `zig build docs`, `export fn` and the C ABI) and Chapter 4 (the workshop); from Book 2, [Chapter 17](../../../book_002/chapters/17-linking-and-runtime-resolution/README.md) (symbols and shared libraries). No other Book 3
 chapter is required; the example project is self-contained.
 
 **By the end of this chapter you can:**

@@ -237,7 +237,7 @@ And `ar`, which builds and lists static libraries (Chapter 3 used one):
 documented.o
 ```
 
-`objdump -d`, `nm`, `readelf -S -l -d -s`, `strace` and `xxd` are the rest of the kit; Book 2, Chapters 3 and 14 teach reading ELF in depth.
+`objdump -d`, `nm`, `readelf -S -l -d -s`, `strace` and `xxd` are the rest of the kit; Book 2, Chapters 3 and 15 teach reading ELF in depth.
 
 ## 4.6 QEMU: a machine you can script
 

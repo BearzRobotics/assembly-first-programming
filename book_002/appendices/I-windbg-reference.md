@@ -1,6 +1,6 @@
 # Appendix I — WinDbg Reference
 
-The commands of WinDbg (the debugger from Microsoft's Debugging Tools for Windows), written for someone who has used GDB ([Appendix H](H-gdb-reference.md)). WinDbg and `cdb` (its console twin; same engine, same commands) were installed on a real Windows 11 machine (build 10.0.22631) for this book. **What that means for this appendix:** only the commands listed in H.1 were *run*, in the stored transcripts of [Chapters 15, 18, 19, 20 and 21](../chapters/19-native-windows-debugging/README.md); everything else below is **from the documentation, not run**: the *Debugger Commands* reference on Microsoft Learn (not cached in `reference/manuals/`: this book did not fetch those pages, so find them by name: "Debugging Tools for Windows", "Debugger Commands", "Symbol path for Windows debugging"). A command you find here that is not in H.1 may differ in detail on your build; check the Microsoft page before depending on it. The machine used was a virtual machine without kernel debugging, so every command that needs a kernel target is not covered at all.
+The commands of WinDbg (the debugger from Microsoft's Debugging Tools for Windows), written for someone who has used GDB ([Appendix H](H-gdb-reference.md)). WinDbg and `cdb` (its console twin; same engine, same commands) were installed on a real Windows 11 machine (build 10.0.22631) for this book. **What that means for this appendix:** only the commands listed in H.1 were *run*, in the stored transcripts of [Chapters 16, 19, 20, 21 and 22](../chapters/20-native-windows-debugging/README.md); everything else below is **from the documentation, not run**: the *Debugger Commands* reference on Microsoft Learn (not cached in `reference/manuals/`: this book did not fetch those pages, so find them by name: "Debugging Tools for Windows", "Debugger Commands", "Symbol path for Windows debugging"). A command you find here that is not in H.1 may differ in detail on your build; check the Microsoft page before depending on it. The machine used was a virtual machine without kernel debugging, so every command that needs a kernel target is not covered at all.
 
 ## I.1 What actually ran
 
@@ -37,7 +37,7 @@ How each was used (all on Windows, all in a stored transcript): `bp MODULE!FUNC`
 | break on event | `sxe ld:name` (a module loads), `sxe av` (access violation), `sxe ct` (thread creation), `sxe -c "cmds" ...`; `sx` lists them, `sxd` makes one a second-chance-only break |
 | exception details | `.exr -1` (the record of the last exception), `.ecxr` (switch to the exception's context), `!analyze -v` (automatic diagnosis) |
 
-First-chance and second-chance exceptions: WinDbg breaks at a **first chance** when the fault occurs (the program may handle it) and at a **second chance** when nothing did; the Chapter 19 transcript of the faulting sample shows the first-chance report and the `.exr -1` output. The `@` prefix (`@rsp`, `@rip`) forces a register name in an expression where a symbol of the same name could be meant.
+First-chance and second-chance exceptions: WinDbg breaks at a **first chance** when the fault occurs (the program may handle it) and at a **second chance** when nothing did; the Chapter 20 transcript of the faulting sample shows the first-chance report and the `.exr -1` output. The `@` prefix (`@rsp`, `@rip`) forces a register name in an expression where a symbol of the same name could be meant.
 
 ## I.4 Looking at things
 
@@ -56,7 +56,7 @@ WinDbg prints numbers in hexadecimal by default and accepts the `0n` prefix for 
 
 ## I.5 Symbols
 
-The *symbol path* tells the debugger where to find `.pdb` files. The usual path is `srv*C:\symbols*https://msdl.microsoft.com/download/symbols`: a local cache, then Microsoft's public symbol server (the path form and the server address are from the documentation; Chapter 15's transcript shows the client fetching `kernel32.pdb` from it). Commands: `.sympath` (show or set), `.symfix` (set the Microsoft path), `.reload /f` (reload all, forcing), `.reload /f module.dll`, `!sym noisy` (print every attempt, which is how you find out why a symbol did not load), `!sym quiet`, `lmvm module` (does the PDB match: "pdb symbols" versus "export symbols"). A PDB is identified by the **GUID and age** stored in the module's CodeView debug entry, not by file name: [Chapter 18](../chapters/18-building-a-windows-analysis-environment/README.md) computes the lookup key `NAME.pdb/<GUID+age>/NAME.pdb` independently and shows `cdb` refusing a PDB of a different build.
+The *symbol path* tells the debugger where to find `.pdb` files. The usual path is `srv*C:\symbols*https://msdl.microsoft.com/download/symbols`: a local cache, then Microsoft's public symbol server (the path form and the server address are from the documentation; Chapter 16's transcript shows the client fetching `kernel32.pdb` from it). Commands: `.sympath` (show or set), `.symfix` (set the Microsoft path), `.reload /f` (reload all, forcing), `.reload /f module.dll`, `!sym noisy` (print every attempt, which is how you find out why a symbol did not load), `!sym quiet`, `lmvm module` (does the PDB match: "pdb symbols" versus "export symbols"). A PDB is identified by the **GUID and age** stored in the module's CodeView debug entry, not by file name: [Chapter 19](../chapters/19-building-a-windows-analysis-environment/README.md) computes the lookup key `NAME.pdb/<GUID+age>/NAME.pdb` independently and shows `cdb` refusing a PDB of a different build.
 
 ## I.6 Writing it down
 
@@ -64,7 +64,7 @@ The *symbol path* tells the debugger where to find `.pdb` files. The usual path 
 
 ## I.7 Pointers into the book
 
-- Native debugging end to end, with the transcripts: [Chapter 19](../chapters/19-native-windows-debugging/README.md).
-- Symbols and PDB matching: [Chapter 18](../chapters/18-building-a-windows-analysis-environment/README.md).
-- Following API calls (`ntdll` stubs, system call numbers) with it: [Chapter 20](../chapters/20-windows-apis-and-runtime-behavior/README.md).
+- Native debugging end to end, with the transcripts: [Chapter 20](../chapters/20-native-windows-debugging/README.md).
+- Symbols and PDB matching: [Chapter 19](../chapters/19-building-a-windows-analysis-environment/README.md).
+- Following API calls (`ntdll` stubs, system call numbers) with it: [Chapter 21](../chapters/21-windows-apis-and-runtime-behavior/README.md).
 - WinDbg's GUI (docking windows, the time-travel debugging recorder) is not covered: it was not run.

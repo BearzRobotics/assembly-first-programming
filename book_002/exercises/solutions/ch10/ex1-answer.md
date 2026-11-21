@@ -1,11 +1,12 @@
-# Chapter 10, exercise 1 - which clues cover which function
+# Chapter 10, exercise 1 - the input buffer
 
-`funcbounds.py`'s four sets, asked about three functions of the stripped curl:
+`main` (`0x4013f7`) reserves `sub rsp,0x88` bytes (136) and sets `rbp = rsp` (`mov rbp,rsp`). The `fgets` call is
 
-| function | address | clue 1: direct call | clue 2: `endbr64` | clue 3: `lea` | clue 4: pointer in data |
-|---|---|---|---|---|---|
-| `curl_url_set` | `0x553e0` | **yes** (45 call sites) | yes | no | no |
-| `tool_write_cb` | `0x13350` | no | yes | **yes** (`config2setopts+0x24b`) | no |
-| `Curl_http_done` | `0x76390` | no | yes | no | **yes** (slot 2 of the HTTP table) |
+```text
+  mov  rdx,QWORD PTR [rip+0x2c11]   # stdin   -> third argument: the stream
+  mov  esi,0x80                     # 128     -> second argument: the size
+  mov  rdi,rbp                      # rsp     -> first argument: the destination
+  call fgets@plt
+```
 
-All three have `endbr64`, because the build uses the distribution's default CET flags: that one clue would have been enough here. The question is which clue each function *needs* if the marker is missing (a build with `-fcf-protection=none`, an embedded toolchain, a hand-written program): `curl_url_set` is found by its callers, `tool_write_cb` only by the `lea` that installs it, and `Curl_http_done` only by the relocation in the protocol table. A function reached by a single route is found by a single clue, and **that is why the clues are combined**. `check_ch10.py` re-derives the table from the stripped program.
+So the buffer is **128 bytes at the bottom of the frame** (`rsp .. rsp + 0x7f`), and `fgets` stores **at most 127 characters plus the terminating zero** (its documented behaviour: `man 3 fgets`). The frame is 136, not 128, because the extra 8 bytes keep the stack 16-byte aligned for the calls that follow (the return address and two saved registers account for 24 more bytes, and 24 + 136 = 160 is a multiple of 16). The size 128 does not come from the frame size at all: it comes from the **argument** of the one call that fills the buffer, which is the evidence to trust. `check_ch10.py` finds the `mov esi,0x80` and the `sub rsp,0x88` in the real disassembly.

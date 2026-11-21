@@ -1,8 +1,13 @@
-# Chapter 22, exercise 3 — missing and unreadable
+# Chapter 22, exercise 3 — read the resources
 
-| Input | Linux build | Windows build (under Wine 10.0) |
-|---|---|---|
-| `nosuch` (does not exist) | `wcount: cannot read nosuch`, exit 1; `strace`: `openat(AT_FDCWD, "nosuch", O_RDONLY) = -1 ENOENT` | the same message, exit 1 |
-| `samples` (a directory) | the same message, exit 1; `strace`: `openat(...) = 3`, then `read(3, ..., 65536) = -1 EISDIR`: the **open succeeds** and the **read fails** | the same message, exit 1 |
+`python3 pe.py resources out/clicker.exe`: MENU 100, DIALOG 300, STRING block 13, RCDATA 310, VERSION 1 (all language 0x0409).
 
-What each layer does: the platform layer returns -1 in every failing case (`open`/`read` returning negative on Linux; `CreateFileA` returning `INVALID_HANDLE_VALUE`, or `ReadFile` returning 0, on Windows) and the **shared core** reports it: `wcount: cannot read PATH` on standard error and exit status 1. The two platform layers hide the different failure modes (`errno` values on Linux, `GetLastError` codes on Windows) behind one convention, and the core cannot tell which call failed. On the directory: the Linux open succeeds and the read fails (`EISDIR`); On Windows it is the **open** that fails: `windows/createfile.txt` (a PowerShell script calling `CreateFileA` directly, run on Windows 11 23H2, build 10.0.22631.6199) shows `nosuch`: `INVALID_HANDLE_VALUE`, `GetLastError` = 2 (`ERROR_FILE_NOT_FOUND`); `samples` (a directory): `INVALID_HANDLE_VALUE`, error 5 (`ERROR_ACCESS_DENIED`); and the same directory with `FILE_FLAG_BACKUP_SEMANTICS` (0x02000000) returns a handle. The messages and exit statuses of the Windows build on the real machine are in `windows/errors.txt`: the same two lines and exit 1 each.
+`python3 pe.py raw out/clicker.exe 10 310` (RCDATA, ID 310):
+
+    step=1
+    limit=5
+    note=this block is an RCDATA resource
+
+`python3 pe.py strings out/clicker.exe`: 201 `Clicker`, 202 `Click me`, 203 `Clicks so far: %d`, 204 `clicker 1.0, written for Chapter 21 of Reverse Engineering`.
+
+Where the code asks for them: `WinMain` calls `LoadStringA(hInstance, 0xc9, ...)` (201, the window title); `wnd_proc` on `WM_CREATE` calls `LoadStringA(g_inst, 0xca, ...)` (202, the button's text); `show_count` asks for 0xcb (203, the label's format string, used with `wsprintfA`). ID 204 is never requested by any `LoadStringA` call: it is in the table and nowhere else (it is the banner string that the program does not use). `WinMain` also calls `FindResourceA(hInstance, 0x136, 0xa)` = RCDATA 310 and reads the digit after `limit=`.

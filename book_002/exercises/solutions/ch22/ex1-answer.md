@@ -1,16 +1,19 @@
-# Chapter 22, exercise 1 — fill in the table
+# Chapter 22, exercise 1 — the console program's contract
 
-(clang 21.1.8, `-O1`, from `make`; Windows build cross-built with the `x86_64-w64-mingw32` target.)
+All runs are **under Wine 10.0** (`WINEDEBUG=-all wine out/greeter.exe ...`), the decompilation is Ghidra 12.2's (`book_002/tools/ghidra.sh out/greeter.exe decompile main`).
 
-| | `out/linux/wcount-clang` | `out/windows/wcount-clang.exe` |
+| Invocation | Output | Exit status |
 |---|---|---|
-| File size | 16,552 bytes | 240,128 bytes (the MinGW runtime is linked statically) |
-| Entry point | `0x10b0` (`_start`, an address relative to the load base: it is a PIE) | RVA `0x1420` (`mainCRTStartup`), image base `0x140000000` |
-| Base | random at each run (PIE) | preferred `0x140000000`, relocatable (`.reloc`) |
-| Sections | 31 section headers (`readelf -h`), 4 `LOAD` segments | 16 sections |
-| Code section | `.text` | `.text` |
-| Strings | `.rodata` | `.rdata` |
-| Libraries imported | `libc.so.6` (`NEEDED`) | `KERNEL32.dll` (16 functions), `msvcrt.dll` (35) |
-| Imported functions | 13 (`nm -D --undefined-only`: includes weak start-up hooks and `stderr`) | 51 |
+| (nothing) | `hello, world` | 5 |
+| `Ada` | `hello, Ada` | 3 |
+| `--version` | `greeter 1.0 (chapter 22)` | 0 |
+| `GREETER_NAME=Zed`, no argument | `hello, Zed` | 3 |
+| `GREETER_NAME=Zed Ada` | `hello, Ada` (the argument wins) | 3 |
 
-`check_ch22.py` recomputes each cell from the files.
+The status is `strlen(name)`; `--version` is tested with `strcmp(argv[1], "--version")` before anything else and returns early (no log line).
+
+APIs: `GetStdHandle(0xfffffff5)` (the 32-bit value of -11 = `STD_OUTPUT_HANDLE`), `WriteFile` (through the program's `put` helper), `GetEnvironmentVariableA("GREETER_NAME", buf, 0x40)` (used only when there is no argument; accepted when the result is 1 to 63), `lstrcpynA`, `lstrcatA`, `CreateFileA`, `CloseHandle`.
+
+`CreateFileA("greeter.log", 4, 1, NULL, 4, 0x80, NULL)`: desired access `4` = `FILE_APPEND_DATA`; share mode `1` = `FILE_SHARE_READ`; creation disposition `4` = `OPEN_ALWAYS` (open it, or create it if missing); flags and attributes `0x80` = `FILE_ATTRIBUTE_NORMAL`. Source: the documentation of `CreateFileA` and `winnt.h`/`fileapi.h`. The log gets the same line the console gets, ending in `0d 0a`.
+
+The same table on Windows 11 (`windows/greeter.txt`, `windows/greeter.log.txt`): identical output and exit statuses; the log holds `hello, world`, `hello, Ada`, `hello, Zed`, each ending in `0d 0a`.

@@ -413,7 +413,7 @@ $ gdb -batch -ex "break *0x40132d" -ex run -ex "info symbol *(long*)0x404000" ou
 printf in section .text of /usr/lib/x86_64-linux-gnu/libc.so.6
 ```
 
-the slot holds an address *inside `libc.so.6`*. (An Ubuntu default build links with `BIND_NOW`, so every slot is filled when the program starts and the lazy path never runs; this clean build is not. Book 2 Chapter 16 comes back to this, with the dynamic loader.) In disassembly the rule is simple: **a `call X@plt` is a call to a library function named X**. A stripped program still names its imports, because the dynamic symbol table cannot be stripped.
+the slot holds an address *inside `libc.so.6`*. (An Ubuntu default build links with `BIND_NOW`, so every slot is filled when the program starts and the lazy path never runs; this clean build is not. Book 2 Chapter 17 comes back to this, with the dynamic loader.) In disassembly the rule is simple: **a `call X@plt` is a call to a library function named X**. A stripped program still names its imports, because the dynamic symbol table cannot be stripped.
 
 ## 4.10 Finding `main` in a program with no names
 
@@ -528,7 +528,7 @@ Notice what the machine code gave you and what it did not. It gave you the **alg
 - **Names and comments.** Gone, unless the binary has symbols or debug information.
 - **Types, beyond size and signedness.** A 4-byte value is an `int`, an `unsigned`, a `float`, or a `char *` on a 32-bit machine; the instructions that use it (`jl` against `jb`, `cvtsi2ss`, an `addss`) are the evidence.
 - **Which source construct was used.** A `for`, a `while` and a `do while` compile to nearly the same loop; a `switch` and an `if` chain compile to a table or a chain depending on the compiler's mood; `x * 10 + 7` is two `lea`s.
-- **Inlined functions.** At `-O1` and above a small function may be pasted into its caller, and the call you looked for does not exist (Chapter 6).
+- **Inlined functions.** At `-O1` and above a small function may be pasted into its caller, and the call you looked for does not exist (Chapter 7).
 - **Where code ends and data begins.** A disassembler will happily decode a jump table as instructions if you point it there. If the output looks like nonsense, ask whether you are looking at data.
 
 ## 4.13 Guided exercises
@@ -563,6 +563,6 @@ The solution (what each function does, the source, and the evidence) is in `book
 
 ## 4.17 What to carry forward
 
-Chapter 5 gives you Ghidra, which does for you what this chapter did by hand: finds the functions, names the variables, and shows C-like code for them. You will be able to **check** what it says, because you can read the instructions underneath. Chapter 6 shows what a compiler does at `-O2` and `-O3`, with inlining and loop transformations, so that the code stops looking like the source at all.
+Chapter 5 teaches you to read the C that Ghidra's decompiler prints, one construct at a time and always next to the instructions it comes from. Chapter 6 gives you Ghidra, which does for you what this chapter did by hand: finds the functions, names the variables, and shows C-like code for them. You will be able to **check** what it says, because you can read the instructions underneath. Chapter 7 shows what a compiler does at `-O2` and `-O3`, with inlining and loop transformations, so that the code stops looking like the source at all.
 
-*Checked:* every listing and output in this chapter is pinned to the programs in this directory by `make prose`; `make test` also checks that each annotated listing matches the real disassembly, that the helper scripts agree with `nm`, and the solutions. The pinned output was produced on Ubuntu 26.04 with GCC 15.2.0, binutils 2.46 and LLVM 21.1.8: another compiler version changes addresses and sometimes instructions, and that is why the compiler and its options are stated everywhere above. **Not tested:** a Windows or a macOS compiler, and anything compiled by Clang (Chapter 6 compares the two compilers).
+*Checked:* every listing and output in this chapter is pinned to the programs in this directory by `make prose`; `make test` also checks that each annotated listing matches the real disassembly, that the helper scripts agree with `nm`, and the solutions. The pinned output was produced on Ubuntu 26.04 with GCC 15.2.0, binutils 2.46 and LLVM 21.1.8: another compiler version changes addresses and sometimes instructions, and that is why the compiler and its options are stated everywhere above. **Not tested:** a Windows or a macOS compiler, and anything compiled by Clang (Chapter 7 compares the two compilers).

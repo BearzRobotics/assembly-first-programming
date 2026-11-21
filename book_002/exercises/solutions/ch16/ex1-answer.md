@@ -1,15 +1,5 @@
-# Chapter 16, exercise 1: `libuser` and `libuser_old`
+# Chapter 16, exercise 1: from an RVA to the instruction (`widget_add`, RVA `0x1310`)
 
-Both programs need `libmylib.so` (`readelf -d`: `NEEDED libmylib.so`) and find it through `$ORIGIN/lib`, the directory `lib` next to the
-program. They differ in the *kind* of search path:
-
-| program        | dynamic section entry               | `LD_LIBRARY_PATH=out/alt` changes the answer? |
-|----------------|-------------------------------------|-----------------------------------------------|
-| `libuser`      | `RUNPATH [$ORIGIN/lib]`             | yes: prints 63 (the impostor in `out/alt`)    |
-| `libuser_old`  | `RPATH [$ORIGIN/lib]`               | no: still prints 42                           |
-
-Why: `man ld.so` (DESCRIPTION) lists the search order as (1) `DT_RPATH`, but only if there is no `DT_RUNPATH`; (2) `LD_LIBRARY_PATH`;
-(3) `DT_RUNPATH`. So an `RPATH` beats the environment and a `RUNPATH` loses to it.
-
-Evidence: `readelf -d out/libuser out/libuser_old | grep -i path`, then `LD_LIBRARY_PATH=out/alt ./out/libuser` (63) and the same for `libuser_old` (42).
-Consequence for a reverse engineer: a program that behaves differently on your machine and the author's may simply be loading a different library.
+- Section: `.text`, `VirtualAddress` `0x1000`, `PointerToRawData` `0x600`. File offset = `0x1310 - 0x1000 + 0x600` = **`0x910`** (`python3 pedump.py out/widget.dll rva 0x1310` agrees).
+- `xxd -s 0x910 -l 4 out/widget.dll` shows `8d 04 11 c3`.
+- `objdump -d -M intel --start-address=0x180001310 --stop-address=0x180001314 out/widget.dll` (VA = `ImageBase 0x180000000` + RVA) shows `lea eax,[rcx+rdx*1]` (`8d 04 11`) and `ret` (`c3`): **four bytes**, `return a + b` in the Microsoft x64 convention (arguments in `ecx` and `edx`, result in `eax`).

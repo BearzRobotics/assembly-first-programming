@@ -1,15 +1,12 @@
-# Chapter 13, exercise 5: one request, two clients
+# Chapter 13, exercise 5 - the handler
 
-Through `recproxy.py` (listening on 18314, forwarding to the server on 18313), the request line and headers each client sent:
+In `main` (`0x401648`): `mov esi, 0x401293; mov edi, 0xa; call signal@plt`. A call to `signal(signum, handler)` has the signal number in `edi` and the handler in `esi`: **signal 10 (`SIGUSR1`), handler `0x401293`**. `ltrace -e signal` prints the same: `signal(SIGUSR1, 0x401293)`.
 
-| | `fetchsample` | curl 8.23.0 |
-|---|---|---|
-| request line | `GET /hello.txt HTTP/1.0` | `GET /hello.txt HTTP/1.1` |
-| `Host:` | `localhost` | `127.0.0.1:18314` (the name *and the port* that were typed) |
-| `User-Agent:` | **none** | `curl/8.23.0` |
-| `Accept:` | **none** | `*/*` |
+The handler is two instructions:
 
-`fetchsample` sends only the one header HTTP/1.0 servers commonly want; curl sends four lines. The request line differs in its version,
-which also decides whether the connection stays open (1.1) or closes after the response (1.0). A server that logged the headers
-could tell the two clients apart at once, which is how a protocol reverse engineer tells *what* is talking. `check_ch13.py` parses
-both requests from the proxy log.
+```
+401293:  mov DWORD PTR [rip+0x2e47], edi      # 4040e0
+401299:  ret
+```
+
+It stores its argument (the signal number the kernel passes in `edi`) into the global at **`0x4040e0`** (`got_signal` in the symbol build, a `volatile sig_atomic_t` in the source, in `.bss`), and returns. After `raise(SIGUSR1)` returns, `main` prints that global: `signal 10`. `check_ch13.py` resolves the address from the disassembly and compares it with the symbol build's `nm`.

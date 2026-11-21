@@ -1,7 +1,5 @@
-# Chapter 15, exercise 5: resources (`out/pedemo.exe`)
+# Chapter 15, exercise 5: without sections
 
-- `python3 pedump.py out/pedemo.exe resources`: `STRING/1/1033` (136 bytes), `RCDATA/1/1033` (23 bytes), `VERSION/1/1033` (456 bytes).
-- `rstrings`: string 2 is `pedemo resource string two` (block id 1 holds strings 0 to 15, of which 1 and 2 are defined).
-- `RCDATA` (resource type 10, id 1): the 23 bytes are `config=alpha;mode=fast` plus a terminating zero (`pedump.py` returns the leaf's raw `data`).
-- `version`: `FileVersion = 1.2.3.4` (and `CompanyName = Example Workshop`, `FileDescription = Chapter 15 demo`, `ProductName = pedemo`).
-- `strings -el -t x out/pedemo.exe | grep 'Example Workshop'` finds the UTF-16 text at a file offset inside `.rsrc` (file offsets `0xa600` to `0xaa00`: `.rsrc` is at RVA `0x10000`, raw `0xa600`, raw size `0x400`). Plain `strings` does not find it: every character is followed by a zero byte.
+`elfparse.py out/elfdemo_nosections dynamic` gives the same `NEEDED libgreet.so`, `NEEDED libc.so.6` and `RUNPATH $ORIGIN` as for `out/elfdemo_stripped`, and `elfparse.py ... relocs` lists the same 13 records. `readelf -rW` on the section-less file says "There are no static relocations in this file", because it looks for *sections*; with `--use-dynamic` it finds the same 13 through the dynamic section. The two files differ in 14 bytes at most (`e_shoff` and three 16-bit fields): the checker counts them. `readelf -S` says "There are no sections in this file."
+
+The lesson: **everything the loader uses is reachable from the program headers**. The section table adds names and convenience for tools.

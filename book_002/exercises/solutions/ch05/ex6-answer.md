@@ -1,13 +1,3 @@
-# Chapter 5, exercise 6 - what `float_bits` really does
+# Chapter 5, exercise 6: a pointer's element type
 
-The decompiler shows `undefined4 FUN_00401126(undefined4 param_1) { return param_1; }`, an identity function. In gdb:
-
-```text
-(gdb) break *0x401126
-(gdb) run
-(gdb) p $xmm0.v4_float[0]     ->  1.5        (the argument arrived in xmm0, as a float)
-(gdb) stepi                                  (movd eax,xmm0)
-(gdb) p/x $eax                ->  0x3fc00000 (the 32 bits of 1.5, now in an integer register)
-```
-
-The function moves the bits of a `float` from `xmm0` to `eax` (`movd eax,xmm0`, then `ret`): `memcpy(&u, &f, 4)` in the source. The decompiler did not see a floating-point value, only a 4-byte value that goes in and comes out. **Lesson:** a decompilation that is too simple is a reason to read the instructions. `check_ch05.py` runs the gdb session and checks both values.
+In the decompiled `total`, `*(int *)(param_1 + (long)local_10 * 4)`: the **`* 4`** is the element size, and the `int *` cast on the load says the same. With a `long` array the multiplier is `8` (and the cast `long *`): `check_ch05.py` builds that variant, decompiles it and finds `* 8`. The multiplier is the most reliable evidence of an element size, because the compiler cannot avoid writing it.

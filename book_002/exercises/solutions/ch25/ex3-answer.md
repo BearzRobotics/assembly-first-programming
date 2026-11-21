@@ -1,9 +1,6 @@
-# Chapter 25, exercise 3: the configuration
+# Chapter 25, exercise 3: what the sequence number does
 
-```
-python3 sections.py out/device.img out/sec >/dev/null
-python3 -c "import zlib; print(zlib.decompress(open('out/sec/config.bin','rb').read()).decode())"
-strings -n 6 out/sec/avr.bin
-```
-
-`debug_uart=disabled` controls the debug interface (we do not know yet what reads it: no code was shown to use it). The service number `4711` is `service_pin=4711` in the configuration and also appears in the AVR firmware as the string `service-code=4711`, which the AVR prints when it receives `?` (shown in QEMU with `avr_session.py`). The two places agree on the number; that the firmware's string comes from the configuration is **not** shown.
+`python3 probe.py ./out/kvd seq-echo` sends a GET with seq 200 after a HELLO with seq 1: the answer carries `seq 200`. The server **echoes** the number and **does not check** it: it does
+not have to increase, and the same number can be used twice (the checker sends two GETs with seq 5 and gets two answers with seq 5). The client's numbers start at 1 and go up by one;
+`kvc` and `kvpclient.py` wrap modulo 256 (the field is one byte). Its use is for a client that has several requests in flight (matching answers to requests); this server answers in order, so it
+never needs it. (Evidence: `check_ch25.py`, exercise 3.)

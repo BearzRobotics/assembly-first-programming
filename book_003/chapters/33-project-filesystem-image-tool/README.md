@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Chapter 10](../10-files-and-filesystems/README.md) (files and a file system of our own), [Chapter 11](../11-storage-and-block-devices/README.md) (a device as an array of sectors, MBR and GPT) and [Chapter 31](../31-project-unix-utility-suite/README.md) and [Chapter 32](../32-project-process-supervisor/README.md) for the project pattern: an interface, an acceptance suite that runs any implementation, controls the suite must reject. Book 2's [Chapter 23](../../../book_002/chapters/23-reverse-engineering-binary-file-formats/README.md) is the same skill from the other side: reading a format from its bytes. Chapters 21 to 30 of this book are not required.
+**Prerequisites:** [Chapter 10](../10-files-and-filesystems/README.md) (files and a file system of our own), [Chapter 11](../11-storage-and-block-devices/README.md) (a device as an array of sectors, MBR and GPT) and [Chapter 31](../31-project-unix-utility-suite/README.md) and [Chapter 32](../32-project-process-supervisor/README.md) for the project pattern: an interface, an acceptance suite that runs any implementation, controls the suite must reject. Book 2's [Chapter 24](../../../book_002/chapters/24-reverse-engineering-binary-file-formats/README.md) is the same skill from the other side: reading a format from its bytes. Chapters 21 to 30 of this book are not required.
 
 **By the end of this project you can:**
 - Read an MBR or GPT partition table, and a FAT12, FAT16 or FAT32 file system, from the bytes of a disk image: no mounting, no root, no libraries.

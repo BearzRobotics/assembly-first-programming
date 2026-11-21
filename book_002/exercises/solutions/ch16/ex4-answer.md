@@ -1,18 +1,8 @@
-# Chapter 16, exercise 4: static against dynamic
+# Chapter 16, exercise 4: check the relocations
 
-| measurement (same `lazy.c`)         | `lazy` (dynamic) | `lazy_static`   |
-|-------------------------------------|------------------|-----------------|
-| `file`                              | dynamically linked | statically linked |
-| size in bytes (this toolchain)      | 12,480           | 816,880         |
-| `NEEDED` entries                    | 1 (`libc.so.6`)  | 0               |
-| `R_X86_64_JUMP_SLOT` relocations    | 1 (`puts`)       | 0               |
-| `R_X86_64_IRELATIVE` relocations    | 0                | 22              |
-| symbols in `nm` (not stripped)      | see check        | 1,925           |
+`python3 ex4-reloc-check.py ../../../chapters/16-pe-coff-internals/out/widget.dll`:
 
-`IRELATIVE` relocations are the static program's version of lazy resolution: the symbol is an `STT_GNU_IFUNC` (for example `memcpy`, which has an
-implementation per CPU feature level), and the start-up code calls its resolver function to choose the implementation, so even a static program has
-a small loader inside it (`apply_irel`).
+    31 DIR64 relocations, 31 of them hold an address inside [0x180000000, 0x18001f000)
+    the entry at RVA 0x4020 holds 0x180004000; loaded at 0x7ffa00000000 it would hold 0x7ffa00004000
 
-`LD_PRELOAD=./out/libshim_time.so ./out/clock` prints `year 1970`; the same on `clock_static` prints `year 2026`: nothing is loaded before a static
-program's libc, because its libc is inside it. For analysis, the lesson is the other half: a static stripped program has no import table, so its libc
-functions have to be recognized by their bodies (Chapter 10).
+`0x180004000 - 0x180000000 = 0x4000`, the RVA of the string `"anvil"`; at the new base the value is `0x7ffa00000000 + 0x4000 = 0x7ffa00004000`, i.e. the loader adds the delta `0x7ffa00000000 - 0x180000000 = 0x7ff880000000` to every one of them. The 32nd entry of the table has type 0 (`ABSOLUTE`): it pads the last block to a multiple of 4 bytes and is skipped.

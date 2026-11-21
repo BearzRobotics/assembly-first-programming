@@ -1,5 +1,5 @@
-# Chapter 36, exercise 5 — implement from the specification only (milestone M5)
+# Chapter 36, exercise 5 — write the specification (milestone M5)
 
-`implementer/fmtnum_clone.c`, with the log `implementer-log.tsv` (rows I01-I11). The implementer's first version compiled and passed the 45 vectors. The reviewer's copy check flagged it (31.2 %, a 90-token run in the option parsing); the first version is kept as `implementer/fmtnum_clone_round1.c` so that you can see what was flagged.
-The second version builds the option parser from a table (rule F11 only) and splits the main loop into functions; it differs from the original in text and structure and behaves the same. The fact that the first version resembled the original is the useful lesson: an implementer who knows the original writes it again.
-The final clone is 1,957 tokens (copycheck's count) against the original's 1,511, no shared run longer than 28 tokens.
+The result is `spec.md` in this directory: 16 numbered rules (R1-R16), each stating observed behaviour, with the inferred and untested parts marked. It follows `templates/spec-template.md` (transport, framing, messages, state, errors, limits, quirks, security observations, what was not tested).
+A good spec states the *boundary rules* (LF lines, length-prefixed payload, one more LF after MSG), the *digest recipe* with the text it covers, every limit with its exact edge (159 / 160, 256 / 257, 16, 8) and every quirk that a compatible server needs (non-numeric length is 0, counter nonce).
+Test of the spec: `qtp.py` (exercises 6 and 7) was written from `spec.md` only and passes the interoperability matrix: `check_ch36.py`, claims R17 and R18.

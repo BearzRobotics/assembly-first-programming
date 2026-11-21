@@ -198,7 +198,7 @@ hello_std 36
 The two lowest levels make twelve calls; the standard library makes 36, three times as many, because it also asks how many CPUs
 there are, installs handlers for `SIGIO` and `SIGPIPE`, and maps memory for its allocator and its I/O buffers. The C level is a
 different kind of larger: the program is *dynamically linked*, so the kernel starts the loader first, and the loader finds and maps the
-libraries (this is Book 2, Chapter 16). You can see the request for the loader in the file itself:
+libraries (this is Book 2, Chapter 17). You can see the request for the loader in the file itself:
 
 <!-- expect: readelf -lW zig-out/bin/hello_libc | grep -c INTERP => 1 -->
 <!-- expect: readelf -lW zig-out/bin/hello_raw | grep -c INTERP => 0 -->
@@ -394,7 +394,7 @@ PE32+ executable for MS Windows 6.00 (console), x86-64
 <!-- expect: objdump -d out/cross/hello_raw.exe | grep -c syscall => 1 -->
 
 A Windows executable that contains a Linux `syscall` instruction. I did not run it (Windows has no such system call: its
-kernel interface is a different table, Book 2, Chapter 20); the point is that the compiler checked the *syntax* and
+kernel interface is a different table, Book 2, Chapter 21); the point is that the compiler checked the *syntax* and
 not the *meaning*. Portability in systems programming means choosing the level at which a call is made on purpose.
 
 ## 1.9 Putting it together: where is a piece of software?

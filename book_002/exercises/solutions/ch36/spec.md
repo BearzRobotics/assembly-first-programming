@@ -1,30 +1,35 @@
-# fmtnum — behavioural specification (Chapter 36 reference solution, written by the analyst)
+# QTP/1 — protocol specification (reconstructed; Chapter 36 reference solution)
 
-Status: derived only from experiments on the stripped program `out/fmtnum` (the experiments are rows E01-E42 of `provenance.tsv`, reproducible with `evidence.py`). The program's source code, its disassembly and its decompilation were **not** used.
-Every rule cites the experiments it rests on. "Observed" means the experiment shows it; "inferred" is marked. This document is the only thing the implementer receives.
+Status: written from recorded sessions and probes of `out/qtpd` and `out/qtpc` (stripped), with the CRC-32 identified in the disassembly of both programs. The source (`samples/qtpd.c`) was not used.
+Rules are numbered R1, R2, ...; `check_ch36.py` tests every rule against the real server, and `qtp.py` (client and server) was written from this text alone.
+"Observed" means a probe shows it. "Inferred" is marked. Nothing here was tested against any other implementation, and nothing about timing, concurrency or more than one connection at a time.
 
-## Interface
-F1. `fmtnum [OPTIONS]` reads standard input line by line and writes one output line per input line (E01; but see F13). Options are described in F8-F11. It reads no files and takes no operands.
+## Conventions
+Text lines end with LF (0x0A) only. Words are separated by one space. Numbers are decimal ASCII. "n bytes" means raw bytes with no encoding. All replies are single lines unless stated.
 
-## Input lines
-F2. Spaces and tabs at the start and the end of a line are ignored. A line that is empty or only blanks produces an **empty** output line (not padded: F9) and is not an error (E02). A carriage return directly before the line feed is removed with it (E44).
-F3. A number is: an optional sign (`+` or `-`), then digits, optionally followed by a decimal point and more digits; the integer digits may be absent if the point is followed by at least one digit (`.5`), and the fraction digits may be absent (`5.`). An underscore may stand between two integer digits (`1_000` is 1000, `1_2_3` is 123); it is invalid at the start, doubled, at the end of the integer part, next to the point or in the fraction (E03, E04).
-Everything else is not a number: letters, exponents, commas, two signs, two points, a lone `.` `+` or `-`, hex, embedded blanks (E05). An invalid line produces the single character `?` (padded like any output: F9) and counts as an error (F12).
-F4. Limits: after leading zeros are removed, at most 30 integer digits and at most 30 fraction digits are accepted (30 digits pass, 31 give `?`; E06). The line after trimming must be shorter than 200 characters (199 characters pass, 200 give `?`; E07).
-F14. Only the first 190 integer characters that are digits count (underscores are not counted): from the 191st digit on, digits are silently dropped. A number with 190 or more leading zeros therefore reads as the digits it has before that point, usually 0 (`0` x 190 then `7` gives `0`; `0` x 189 then `7` gives `7`; E41, E42). Observed, not understood: the effect is visible only with leading zeros, because any other long integer part is already refused by F4.
+## Transport and greeting
+R1. TCP. One connection is one session; the **server speaks first**. The server in the lab listens on 127.0.0.1; any port. The server handles one connection at a time and keeps no state between connections (queues and message numbers start empty for every connection).
+R2. Greeting: `QTP/1 <nonce>\n`, `<nonce>` = 8 lowercase hex digits. Observed sequence: the *k*-th connection since the server started (k = 0, 1, 2, ...) gets `0xC0DE0000 + 0x101 × k`: `c0de0000`, `c0de0101`, `c0de0202`, ... The nonce is a counter, not random (inferred from three observations and checked for twelve; a server that is not freshly started continues its count).
 
-## Output
-F5. Without `-p`: leading zeros of the integer part are removed (a lone zero stays), the integer part is written in groups of three digits separated by the separator (`,` by default), a fraction is written exactly as it was given, including trailing zeros, and the decimal point (`.` by default) appears only when there is at least one fraction digit (`5.` gives `5`; `.5` gives `0.5`; `1234.5600` gives `1,234.5600`; E03, E08, E38).
-F6. With `-p N` (N from 0 to 9) the fraction is brought to exactly N digits: padded with zeros, or rounded. Rounding works on the decimal digits exactly (not on a binary floating-point value): the digits after the N-th are examined; if they are more than one half the last kept digit goes up by one; if they are less it stays; if they are **exactly** one half, the result goes to the even digit (the kept digit goes up only if it is odd). A carry runs through the fraction and into the integer part (`999.995` with `-p 2` gives `1,000.00`). For N = 0 the decimal point is not written and the last digit examined for the tie is the last integer digit (`0.5` gives `0`, `1.5` gives `2`, `2.5` gives `2`). A value like `2.675` is a tie in decimal and gives `2.68` (E09-E12, E39, E40).
-F7. The sign `-` is written only when the (rounded) value is not zero: `-0`, `-0.0`, and `-0.04` with `-p 1` give an unsigned `0`, `0.0`. A leading `+` is never written (E03, E13).
-F8. `-n`: a negative value is written in parentheses instead of with a sign: `(1,234.5)` (E14). `-z`: a zero value (after rounding) is written as a single `-` instead of its digits, whatever the other options (`-p`, `-n`, the sign) (E15, E16).
-F9. `-w N` (N from 0 to 40): every output line that is not empty is padded on the left with spaces to N characters, counting everything written, parentheses included; a longer line is not truncated; the `?` of an invalid line and the `-` of `-z` are padded too; the empty line of F2 is not (E17-E19, E37, E45).
-F10. `-s C` sets the separator and `-d C` the decimal point, each a single character (any character; E20, E21). They apply to the output only: the input always uses `.` for its decimal point.
+## Authentication
+R3. The client's first line must be `AUTH <user> <digest>\n`; `<digest>` is the CRC-32 (the polynomial `0xEDB88320` of zlib/gzip/PNG, initial value and final complement as in RFC 1952) of the ASCII text `<nonce>:<secret>`, written as 8 lowercase hex digits. `<secret>` is the first line of the secret file shared by both sides, without its line end.
+Reply `OK welcome <user>\n`. A wrong or malformed AUTH (wrong digest, missing words, upper-case hex) gets `ERR 2 bad digest\n` and the server **closes the connection**. The user name is not part of the digest: any name works with the same secret.
+R4. Before a successful AUTH every command except `QUIT` gets `ERR 2 auth required\n` (the connection stays open). `QUIT` always gets `BYE\n` and the server closes.
+R15. AUTH may be sent again after success; a success replaces the user name (a session that began as `guest` can become `admin`); a failure closes the connection as in R3.
 
-## Errors and status
-F11. Options are read first, from the left; the first problem ends the program with status 2, a message on **standard error** and nothing on standard output: `-s` or `-d` whose value is not exactly one character (`fmtnum: separator must be one character`); both characters equal (`fmtnum: separator equals decimal point`, checked after all options); `-p` outside 0-9 or `-w` outside 0-40 (`fmtnum: places must be 0-9`, `fmtnum: width must be 0-40`); a value that is not a number (`fmtnum: bad number`); an unknown option, or `-s -d -p -w` without a following value (`fmtnum: bad option X`). Each message is followed by the line `usage: fmtnum [-s SEP] [-d DEC] [-p PLACES] [-w WIDTH] [-n] [-z]`, also on standard error. `-h` prints only that usage line (to standard error) and exits with status 0 without reading input. `--` ends the option list: every argument after it is ignored. When an option is repeated the last occurrence wins (E22-E31, E43).
-F12. Status 0 when every input line was valid (also when there are none), 1 when at least one line was invalid; the other lines are still processed and written (E32, E33).
-F13. A line longer than 254 characters (not counting the newline) is read in pieces of at most 255 characters, and every piece is treated as a line of its own: 255 digits then `12` give `?` and `12`. A line of exactly 255 characters yields its own output and then one extra empty line (the remaining newline is an empty line); 254 characters do not (E34-E36). Inferred from three experiments: the program reads with a 256-byte buffer.
+## Commands (after authentication)
+R5. `PUT <queue> <n>\n` followed by exactly `<n>` bytes (no terminator). Reply `OK <id>\n`. `<id>` starts at 1000 for every connection and grows by one for every stored message, across all queues.
+R6. A queue name is 1 to 8 characters of `a-z` and `0-9`. Anything else: `ERR 1 bad name\n` (the `<n>` payload bytes are consumed first, so the stream stays in step). A queue exists from its first successful PUT.
+R7. `GET <queue>\n`: the oldest message is removed and returned as `MSG <id> <n>\n` followed by `<n>` bytes and one LF. An empty, unknown or badly named queue gives `EMPTY\n`.
+R8. `LEN <queue>\n` gives `LEN <count>\n`; unknown or badly named queues count 0.
+R9. `PURGE <queue>\n` is for the user name `admin` only: it empties the queue and replies `OK <number removed>\n` (`OK 0` for an unknown queue); any other user gets `ERR 5 forbidden\n`.
+R14. The payload is binary-safe: bytes 0x00 and 0x0A inside a message are stored and returned unchanged (GET gives the length in the header; the LF after the payload is a terminator that is not part of the message).
 
-## Not tested
-Input bytes outside ASCII; NUL bytes; very large inputs; the behaviour on a read error; a CR in the middle of a line; a CR LF ending on a line of 254 or more characters.
+## Limits and errors
+R10. A payload is at most 256 bytes. More (or a negative number) gives `ERR 3 too big\n`, which the server sends as soon as it has the header line (it does not wait for the payload), and then closes. (A client that keeps sending after that may lose the reply to a TCP reset: send nothing after a PUT that might be too big until the answer is read.) A queue holds at most 16 messages and at most 8 queues exist; a PUT beyond that gives `ERR 6 queue full\n` (payload consumed, connection stays open).
+R11. A line of 160 or more characters without LF: `ERR 1 line too long\n`, then the server closes. 159 characters are accepted (the line is then judged as a command).
+R12. A length that is not a number counts as 0 (`PUT jobs abc` stores an empty message and answers `OK <id>`); a number followed by letters counts as the number (`PUT jobs 3x` stores 3 bytes).
+R13. Anything else gets `ERR 1 unknown command\n` and the connection stays open: an unknown word, a known word with the wrong number of arguments (`GET` alone, `GET a b`, `PUT a`), an empty line, lower-case commands. Words beyond the third on a line are ignored (`PUT jobs 1 extra` is a PUT).
+
+## Observations about security (not a part of the protocol)
+R16. (a) The nonce is predictable (R2); (b) authorisation by the user name that the client chooses (R3, R9); (c) the digest is an unkeyed CRC-32, which is a checksum and not a message authentication code (inferred from the disassembly and the polynomial; the break was not attempted); (d) a recorded AUTH line cannot be replayed on the next connection (its nonce differs): observed, with a real recording.

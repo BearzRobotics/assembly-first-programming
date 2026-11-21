@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Chapter 13](../13-networking/README.md) (sockets, `poll` and `epoll`, framing, the `sys.zig` layer over system calls), [Book 1, Chapter 21](../../../book_001/chapters/21-files/README.md) (file descriptors), [Book 2, Chapter 13](../../../book_002/chapters/13-system-and-library-interfaces/README.md) (reading system calls with `strace`). Book 3, Chapter 5 (processes and threads) goes deeper into what `fork` does; this chapter uses only the part that matters for communication.
+**Prerequisites:** [Chapter 13](../13-networking/README.md) (sockets, `poll` and `epoll`, framing, the `sys.zig` layer over system calls), [Book 1, Chapter 21](../../../book_001/chapters/21-files/README.md) (file descriptors), [Book 2, Chapter 14](../../../book_002/chapters/14-system-and-library-interfaces/README.md) (reading system calls with `strace`). Book 3, Chapter 5 (processes and threads) goes deeper into what `fork` does; this chapter uses only the part that matters for communication.
 
 **By the end of this chapter you can:**
 - Explain why two processes cannot just share a variable, and name the channels the kernel offers instead.

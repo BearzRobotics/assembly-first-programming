@@ -3,9 +3,8 @@
 import os, re, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CH = os.path.normpath(os.path.join(HERE, "..", "..", "..", "chapters", "22-comparing-linux-and-windows-builds"))
+CH = os.path.normpath(os.path.join(HERE, "..", "..", "..", "chapters", "22-investigating-windows-applications"))
 GH = os.path.normpath(os.path.join(HERE, "..", "..", "..", "tools", "ghidra.sh"))
-PE = os.path.normpath(os.path.join(CH, "..", "21-investigating-windows-applications", "pe.py"))
 bad = 0
 
 
@@ -15,141 +14,167 @@ def check(ok, what):
     bad += not ok
 
 
-def run(cmd, stdin=None, cwd=CH, timeout=300):
+def run(cmd, cwd=CH, env=None, timeout=300):
+    e = dict(os.environ, WINEDEBUG="-all")
     if cmd and cmd[0] == "wine" and shutil.which("xvfb-run"):    # Wine headless: its windows must not take the focus
         cmd = ["xvfb-run", "-a"] + list(cmd)
-    p = subprocess.run(cmd, cwd=cwd, capture_output=True, input=stdin, env=dict(os.environ, WINEDEBUG="-all"), timeout=timeout)
-    return p.returncode, p.stdout.decode("latin1"), "".join(l for l in p.stderr.decode("latin1").splitlines(True) if not l.startswith("X connection to"))
-
-
-def show(binary, func):
-    return run(["./show.sh", binary, func])[1]
+    e.update(env or {})
+    p = subprocess.run(cmd, cwd=cwd, capture_output=True, env=e, timeout=timeout)
+    return p.returncode, p.stdout.decode("latin1").replace("\r", ""), "".join(l for l in p.stderr.decode("latin1").splitlines(True) if not l.startswith("X connection to"))
 
 
 subprocess.run(["make", "-s", "-C", CH], check=True, capture_output=True)
-LC, LG = "out/linux/wcount-clang", "out/linux/wcount-gcc"
-WC, WG = "out/windows/wcount-clang.exe", "out/windows/wcount-gcc.exe"
+out = os.path.join(CH, "out")
 
-# ---- 22.1: the same answers on both platforms
-exp = "wcount ({}): 4 lines, 15 words, 74 bytes, sum cbad3bb8\n"
-check(run([LC, "samples/sample.txt"])[1] == exp.format("linux"), "22.1: Linux build output")
-for w in (WC, WG):
-    check(run(["wine", w, "samples/sample.txt"])[1].replace("\r", "") == exp.format("windows"), f"22.1: {w} output under Wine")
-
-# ---- ex1: the table
-sz = lambda f: os.path.getsize(os.path.join(CH, f))
-check(sz(LC) == 16552 and sz(WC) == 240128, "ex1: file sizes 16552 and 240128")
-rh = run(["readelf", "-h", LC])[1]
-check("Entry point address:               0x10b0" in rh and "Number of section headers:         31" in rh, "ex1: ELF entry 0x10b0, 31 section headers")
-check(run(["readelf", "-lW", LC])[1].count("LOAD") == 4, "ex1: 4 LOAD segments")
-ph = run(["python3", PE, "headers", WC])[1]
-check("entry rva   0x1420" in ph and "image base  0x140000000" in ph and len(re.findall(r"^section", ph, re.M)) == 16, "ex1: PE entry rva 0x1420, base 0x140000000, 16 sections")
-pi = run(["python3", PE, "imports", WC])[1]
-check("KERNEL32.dll (16)" in pi and "msvcrt.dll (35)" in pi and len(re.findall(r"^    ", pi, re.M)) == 51, "ex1: imports KERNEL32 16 + msvcrt 35 = 51")
-check(len(run(["nm", "-D", "--undefined-only", LC])[1].strip().split("\n")) == 13, "ex1: 13 undefined dynamic symbols on Linux")
-check("Shared library: [libc.so.6]" in run(["readelf", "-d", LC])[1], "ex1: NEEDED libc.so.6")
-
-# ---- ex2: nine arguments
+# ---- ex1: the console program's contract
 tmp = tempfile.mkdtemp()
-src = os.path.join(HERE, "ex2-sum9.c")
-for target, want in (("x86_64-linux-gnu", ["[rsp + 0x8]", "[rsp + 0x10]", "[rsp + 0x18]"]),
-                     ("x86_64-pc-windows-msvc", ["[rsp + 0x38]", "[rsp + 0x40]", "[rsp + 0x48]", "[rsp + 0x50]", "[rsp + 0x58]"])):
-    o = os.path.join(tmp, target + ".o")
-    subprocess.run(["clang", f"--target={target}", "-O1", "-fno-asynchronous-unwind-tables", "-fcf-protection=none", "-c", "-o", o, src], check=True)
-    d = run(["llvm-objdump", "-d", "-M", "intel", "--no-show-raw-insn", o])[1]
-    check(all(w in d for w in want), f"ex2: {target}: stack arguments at {', '.join(want)}")
-    if "linux" in target:
-        check("[rsp + 0x20]" not in d and "[rsp + 0x28]" not in d, "ex2: Linux has no shadow space offsets")
+shutil.copy(os.path.join(out, "greeter.exe"), tmp)
+cases = [([], {}, "hello, world", 5), (["Ada"], {}, "hello, Ada", 3), (["--version"], {}, "greeter 1.0 (chapter 22)", 0),
+         ([], {"GREETER_NAME": "Zed"}, "hello, Zed", 3), (["Ada"], {"GREETER_NAME": "Zed"}, "hello, Ada", 3)]
+for args, env, text, rc in cases:
+    r, o, _ = run(["wine", "greeter.exe"] + args, cwd=tmp, env=env)
+    check(r == rc and o.strip() == text, f"ex1: greeter {args} {env} -> {text!r}, exit {rc}")
+log = open(os.path.join(tmp, "greeter.log"), "rb").read()
+check(log.endswith(b"hello, Ada\r\n") and b"version" not in log, "ex1: the log gets the greeting lines with CR LF, not the version line")
+_, d, _ = run([GH, "out/greeter.exe", "decompile", "main"])
+check('CreateFileA("greeter.log",4,1,(LPSECURITY_ATTRIBUTES)0x0,4,0x80,(HANDLE)0x0)' in d, "ex1: CreateFileA flags 4, 1, 4, 0x80 in the decompilation")
+check("GetStdHandle(0xfffffff5)" in d and 'GetEnvironmentVariableA("GREETER_NAME"' in d, "ex1: GetStdHandle(-11) and GetEnvironmentVariableA")
 
-# ---- ex3: missing file and directory
-for path in ("nosuch", "samples"):
-    for b, pre in ((LC, []), (WC, ["wine"])):
-        r, o, e = run(pre + [b, path])
-        check(r == 1 and (o + e).replace("\r", "").strip() == f"wcount: cannot read {path}", f"ex3: {b} {path} -> message, exit 1")
-st = run(["strace", "-e", "trace=openat,read", LC, "nosuch"])[2]
-check('openat(AT_FDCWD, "nosuch", O_RDONLY)    = -1 ENOENT' in st, "ex3: strace shows ENOENT")
-st = run(["strace", "-e", "trace=openat,read", LC, "samples"])[2]
-check(re.search(r'openat\(AT_FDCWD, "samples", O_RDONLY\)\s+= 3', st) and "EISDIR" in st, "ex3: directory: open succeeds, read fails with EISDIR")
+# ---- ex2: the menu and the handlers
+_, m, _ = run(["python3", "pe.py", "menu", "out/clicker.exe"])
+ids = re.findall(r"^\s*(\S.*?)\s+id (\d+)$", m, re.M)
+check([i for _, i in ids] == ["101", "102", "0", "104", "103"], f"ex2: menu IDs 101 102 (separator) 104 103: {[i for _, i in ids]}")
+_, w, _ = run([GH, "out/clicker.exe", "decompile", "wnd_proc"])
+check("param_2 == 0x111" in w and "(int)param_3 - 0x65U & 0xffff" in w and "case 9:" in w and "DialogBoxParamA(g_inst,(LPCSTR)0x12c" in w,
+      "ex2: WM_COMMAND switch with cases 0..3 and 9, dialog 0x12c")
+_, t, _ = run(["wine", "out/clicker.exe", "--selftest", "--trace"])
+check(t.split() == ["WM_CREATE"] + ["WM_COMMAND", "click"] * 7 + ["WM_CLOSE", "WM_DESTROY"], "ex2/21.5: the message trace under Wine (no WM_TIMER)")
+r, _, _ = run(["wine", "out/clicker.exe", "--selftest"])
+check(r == 5, "21.6: exit status 5 (limit from the RCDATA resource, default 3, 7 clicks posted)")
 
-# ---- ex4: the seam
-fl = run([GH, WC, "functions"], timeout=400)[1]
-sizes = {m.group(2): int(m.group(1)) for m in re.finditer(r"^\w+\s+(\d+) (count_text|main|plat_read_file|plat_name|plat_binary_stdout)$", fl, re.M)}
-check(sizes == {"count_text": 120, "main": 366, "plat_read_file": 230, "plat_name": 8, "plat_binary_stdout": 42}, f"ex4: Ghidra function sizes {sizes}")
-lin = {f: sorted(set(re.findall(r"<(\w+)@plt>", show(LC, f)))) for f in ("count_text", "plat_name", "plat_read_file", "plat_binary_stdout", "main")}
-win = {f: sorted(set(re.findall(r"<__imp_(\w+)>", show(WC, f)))) for f in ("count_text", "plat_name", "plat_read_file", "plat_binary_stdout", "main")}
-check(lin["count_text"] == [] and lin["plat_name"] == [] and lin["plat_binary_stdout"] == [] and lin["plat_read_file"] == ["close", "open", "read"], f"ex4: Linux seam {lin}")
-check(win["count_text"] == [] and win["plat_name"] == [] and win["plat_read_file"] == ["CreateFileA", "ReadFile"]
-      and win["plat_binary_stdout"] == ["__acrt_iob_func", "_fileno", "_setmode"], f"ex4: Windows seam {win}")
-check(sorted(lin["main"]) == ["fprintf", "fwrite", "printf", "strcmp"], "ex4: main calls only libc on Linux")
+# ---- ex3: resources
+_, rs, _ = run(["python3", "pe.py", "resources", "out/clicker.exe"])
+check([l.split()[0] for l in rs.strip().split("\n")] == ["MENU", "DIALOG", "STRING", "RCDATA", "VERSION"], "ex3: five resources")
+_, raw, _ = run(["python3", "pe.py", "raw", "out/clicker.exe", "10", "310"])
+check(raw == "step=1\nlimit=5\nnote=this block is an RCDATA resource\n", "ex3: the RCDATA text")
+_, st, _ = run(["python3", "pe.py", "strings", "out/clicker.exe"])
+check(st.split("\n")[:4] == ["201: Clicker", "202: Click me", "203: Clicks so far: %d", "204: clicker 1.0, written for Chapter 21 of Reverse Engineering"],
+      "ex3: the string table (IDs 201-204 in block 13)")
+_, wm, _ = run([GH, "out/clicker.exe", "decompile", "WinMain"])
+check("LoadStringA(hInstance,0xc9," in wm and "FindResourceA(hInstance,(LPCSTR)0x136,(LPCSTR)0xa)" in wm, "ex3/ex5: LoadStringA 0xc9 and FindResourceA 0x136, type 0xa in WinMain")
+check("0xca" in w and "0xcb" not in wm and "0xcc" not in wm and "0xcc" not in w, "ex3: ID 202 (0xca) is asked for in wnd_proc; 204 (0xcc) is never asked for")
 
-# ---- ex5: compiler or platform
-counts = {b: len([l for l in show(b, "count_text").split("\n") if l.strip()]) for b in (LC, LG, WC, WG)}
-check(list(counts.values()) == [37, 45, 42, 46], f"ex5: instruction counts {list(counts.values())}")
-ind = lambda b: len(re.findall(r"^jmp\s+r[a-z0-9]+$", show(b, "count_text"), re.M))
-bt = lambda b: len(re.findall(r"^bt\s", show(b, "count_text"), re.M))
-check(ind(LC) == 1 and ind(WC) == 1 and ind(LG) == 0 and ind(WG) == 0, "ex5: clang uses an indirect jump (table), gcc does not")
-check(bt(LG) == 1 and bt(WG) == 1 and bt(LC) == 0 and bt(WC) == 0 and "0x800013" in show(LG, "count_text"), "ex5: gcc uses a bit test with mask 0x800013")
-check([show(b, "count_text").count("endbr64") for b in (LC, LG, WC, WG)] == [0, 1, 0, 0], "ex5: endbr64 only in the Linux gcc build")
-check(all("0x1000193" in show(b, "count_text") and "0x811c9dc5" in show(b, "count_text") for b in (LC, LG, WC, WG)), "ex5: FNV constants in all four")
-check("inc\tqword ptr [rdx]" in show(LC, "count_text") and "inc\tdword ptr [r8]" in show(WC, "count_text"), "ex5: 64-bit counters on Linux, 32-bit on Windows")
-check("push\trsi" in show(WC, "count_text") and "push\trsi" not in show(LC, "count_text"), "ex5: rsi and rdi pushed on Windows only")
+# ---- ex4: dependencies
+def dlls(f):
+    _, o, _ = run(["python3", "pe.py", "imports", f])
+    return sorted(re.findall(r"^(\S+\.dll) \(\d+\)", o, re.M))
 
-# ---- ex6: line endings (a script of its own)
-r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "ex6_lineendings.py")], capture_output=True, text=True)
-sys.stdout.write(r.stdout)
-check(r.returncode == 0, "ex6: ex6_lineendings.py")
 
-# ---- challenge: tally
-for data, lw, ww in ((b"ab\r\ncd\x1a\nef\n", "11 bytes, sum 666", "5 bytes, sum 404"), (b"ab\r\ncd\ne\n", "9 bytes, sum 538", "8 bytes, sum 525"),
-                     (b"plain\n", "6 bytes, sum 542", "6 bytes, sum 542")):
-    l = run(["out/linux/tally"], stdin=data)[1].strip()
-    w = run(["wine", "out/windows/tally.exe"], stdin=data)[1].strip()
-    check(l == lw and w == ww, f"challenge: {data!r}: Linux {l!r}, Windows {w!r}")
-pi = run(["python3", PE, "imports", "out/windows/tally.exe"])[1]
-check("_fmode" in pi and "_commode" in pi and "__getmainargs" in pi, "challenge: tally.exe imports _fmode, _commode, __getmainargs")
-check("fmode" not in run(["nm", "-D", "out/linux/tally"])[1], "challenge: the Linux build has no such import")
+check(dlls("out/host.exe") == ["KERNEL32.dll", "msvcrt.dll"], "ex4: host.exe imports KERNEL32 and msvcrt only")
+check(dlls("out/plugin.dll") == ["KERNEL32.dll", "helper.dll", "msvcrt.dll"], "ex4: plugin.dll imports helper.dll")
+_, s, _ = run(["strings", "-a", "out/host.exe"])
+check("plugin.dll" in s and "plugin_run" in s and "plugin_name" in s, "ex4: host.exe contains the plugin's name and its export names as strings")
+t2 = tempfile.mkdtemp()
+for f in ("host.exe", "plugin.dll"):
+    shutil.copy(os.path.join(out, f), t2)
+r, o, _ = run(["wine", "host.exe"], cwd=t2)
+check(r == 2 and "cannot load plugin.dll" in o, "ex4: without helper.dll LoadLibraryA fails: 'cannot load plugin.dll', exit 2")
+shutil.copy(os.path.join(out, "helper.dll"), t2)
+r, o, _ = run(["wine", "host.exe"], cwd=t2)
+check(r == 0 and o.strip() == "plugin adder: run(2, 3) = 53", "ex4: with helper.dll it works: run(2, 3) = 53")
 
-# ---- doc: the rules
-d = tmp
-open(os.path.join(d, "p.c"), "w").write("""#include <stdint.h>
-struct pair { int64_t a, b; };
-int64_t f(int64_t a, int64_t b, int64_t c, int64_t d, int64_t e, struct pair p) { return a + b + c + d + e + p.a * 2 + p.b * 3; }
-""")
-subprocess.run(["clang", "--target=x86_64-linux-gnu", "-O1", "-fcf-protection=none", "-fno-asynchronous-unwind-tables", "-c", os.path.join(d, "p.c"), "-o", os.path.join(d, "p.o")], check=True)
-dd = run(["llvm-objdump", "-d", "-M", "intel", "--no-show-raw-insn", os.path.join(d, "p.o")])[1]
-check("[rsp + 0x8]" in dd and "[rsp + 0x10]" in dd, "doc: a 16-byte struct as the 6th argument is read from the stack on System V")
-o = lambda t, fn: run(["./show.sh", f"out/abi-{t}.o", fn])[1]
-check("mov\trax, rcx" in o("x86_64-pc-windows-msvc", "make_pair") and "[rcx]" in o("x86_64-pc-windows-msvc", "make_pair"), "doc: make_pair on Windows writes through a hidden pointer in rcx")
-check("[rcx + 0x10]" in o("x86_64-pc-windows-msvc", "take_triple") and "[rsp + 0x18]" in o("x86_64-linux-gnu", "take_triple"), "doc: take_triple: by pointer on Windows, on the stack on Linux")
+# ---- ex5: window class and creation
+check('"ClickerWindow"' in wm and "0xcf0000" in wm and "0x104,0x8c" in wm and "0x14000157b" in wm, "ex5: class name, style 0xcf0000, size 0x104 x 0x8c, wnd_proc address")
+check('"BUTTON"' in w and "0x50000000,10,10,100,0x1c" in w and "(HMENU)0x6e" in w, "ex5: BUTTON control style 0x50000000 and ID 0x6e")
+_, fl, _ = run([GH, "out/clicker.exe", "functions"])
+check(re.search(r"^14000157b\s+\d+ wnd_proc$", fl, re.M) is not None, "ex5: wnd_proc is at 0x14000157b")
 
-# ---- 22.4 claims in the prose
-check(o("x86_64-linux-gnu", "long_bits").startswith("mov\teax, 0x40") and o("x86_64-pc-windows-msvc", "long_bits").startswith("mov\teax, 0x20"), "22.4: long is 64 bits on Linux, 32 on Windows")
-check("mov\teax, 0x20" in o("x86_64-linux-gnu", "stats_size") and "mov\teax, 0x10" in o("x86_64-pc-windows-msvc", "stats_size"), "22.4: struct stats_like is 32 bytes on Linux, 16 on Windows")
+# ---- ex6: pe.py against llvm-readobj
+for f in ("greeter.exe", "clicker.exe", "host.exe", "plugin.dll", "helper.dll", "badge.exe"):
+    _, mine, _ = run(["python3", "pe.py", "imports", "out/" + f])
+    a = re.findall(r"^(\S+\.dll) \((\d+)\)", mine, re.M)
+    _, ll, _ = run(["llvm-readobj", "--coff-imports", "out/" + f])
+    b = []
+    for blk in re.split(r"Import \{", ll)[1:]:
+        name = re.search(r"Name: (\S+)", blk).group(1)
+        b.append((name, str(len(re.findall(r"Symbol:", blk)))))
+    check(a == b, f"ex6: {f}: pe.py and llvm-readobj list the same DLLs and counts {a}")
+
+# ---- the challenge
+_, a1, _ = run(["strings", "-a", "out/badge.exe"])
+_, a2, _ = run(["strings", "-a", "-el", "out/badge.exe"])
+check("--night" not in a1 and "--list" not in a1 and "--night" in a2 and "--list" in a2, "challenge: the options are UTF-16 strings (found by strings -el only)")
+_, sb, _ = run(["python3", "pe.py", "strings", "out/badge.exe"])
+check("7: night shift: doors lock at 22:00" in sb, "challenge: message 7 in the string table")
+for args, text, rc in [([], "usage: badge NAME | badge --list", 1), (["Ada"], "welcome, Ada", 0), (["--list"], "badge list: (none yet)", 0),
+                       (["--night"], "night shift: doors lock at 22:00", 42), (["--x"], "unknown option", 2)]:
+    r, o, _ = run(["wine", "out/badge.exe"] + args)
+    check(r == rc and o.strip() == text, f"challenge: badge {args} -> {text!r}, exit {rc}")
+
+# ---- the documentation exercise
+dis = run(["llvm-objdump", "-d", "-M", "intel", "--no-show-raw-insn", "--start-address=0x140001a81", "--stop-address=0x140001a9d", "out/clicker.exe"])[1]
+check(re.search(r"call\s+rsi\n.*test\s+eax, eax\n.*\bjg\b", dis) is not None, "doc: the message loop is call rsi; test eax, eax; jg")
 
 # ---- the transcripts recorded on Windows 11 (windows/*.txt): always checked; re-recorded and compared when a Windows machine is configured
 W = os.path.join(CH, "windows")
 rd = lambda n: open(os.path.join(W, n), encoding="utf-8").read()
 check("10.0.22631" in rd("ver.txt"), "windows: recorded on Windows 11 23H2, build 10.0.22631")
-check(rd("wcount.txt") == (exp.format("windows") + "exit=0\n") * 2, "windows: wcount (clang and gcc builds) = the Wine results of 22.1")
-lines = rd("lineend.txt").strip().split("\n")
-check(lines[0] == "o-text.bin: 61 bytes, last four: 62 38 0d 0a" and lines[1] == "o-bin.bin: 60 bytes, last four: 62 62 38 0a", "windows: text-mode stdout adds the CR (61 vs 60 bytes)")
-check(rd("errors.txt") == "wcount: cannot read nosuch\nexit=1\nwcount: cannot read samples\nexit=1\n", "windows: missing file and directory: message, exit 1")
-check(rd("createfile.txt").split("\n")[:3] == ["nosuch flags=0x80: INVALID_HANDLE_VALUE, GetLastError=2", "samples flags=0x80: INVALID_HANDLE_VALUE, GetLastError=5",
-                                               "samples flags=0x2000080: a handle, GetLastError=0"], "windows: CreateFileA: 2 for a missing file, 5 for a directory, a handle with backup semantics")
-check(rd("tally.txt") == "5 bytes, sum 404\n8 bytes, sum 525\n6 bytes, sum 542\n", "windows: tally = the challenge answer (CR LF and Ctrl-Z in text mode)")
-ab = rd("abi.txt")
-check(ab.startswith("clang version 23.1.5"), "windows: abi.c compiled on the machine by clang 23.1.5")
-native = {blk.split("\n")[0].strip(): [l for l in blk.split("\n")[1:] if l.strip()] for blk in ab.split("== ")[1:]}
-norm = lambda t: [re.sub(r"0x[0-9a-f]+ <[^>]*>", "T", l) for l in t.strip().split("\n") if l.strip() and not l.startswith("nop")]
-for fn in ("sum6", "make_pair", "take_triple", "keep", "long_bits", "stats_size"):
-    check(norm("\n".join(native[fn])) == norm(show("out/abi-x86_64-pc-windows-msvc.o", fn)), f"windows: native clang 23 and cross clang 21 agree on {fn}")
-check(native["leaf"][0] == "sub\trsp, 0x20" and show("out/abi-x86_64-pc-windows-msvc.o", "leaf").startswith("sub\trsp, 0x28"), "windows: leaf reserves 0x20 natively (clang 23), 0x28 cross (clang 21)")
+check(rd("greeter.txt") == "hello, world\nexit=5\nhello, Ada\nexit=3\ngreeter 1.0 (chapter 22)\nexit=0\nhello, Zed\nexit=3\n", "windows: greeter transcript = the Wine results of ex1")
+check(rd("greeter.log.txt").split() == " ".join(f"{b:02x}" for b in b"hello, world\r\nhello, Ada\r\nhello, Zed\r\n").split(), "windows: greeter.log bytes (CR LF line ends, three lines, no version line)")
+ct = rd("clicker.txt").split("\n")
+check(ct[0] == "exit=5" and ct[-2] == "exit=5" and [l for l in ct[1:-2] if l] == ["WM_CREATE"] + ["WM_COMMAND click"] * 7 + ["WM_CLOSE", "WM_DESTROY"],
+      "windows: clicker: the same message trace and exit status 5 as under Wine, no WM_TIMER")
+check(rd("badge.txt") == "usage: badge NAME | badge --list\nexit=1\nwelcome, Ada\nexit=0\nbadge list: (none yet)\nexit=0\nnight shift: doors lock at 22:00\nexit=42\nunknown option\nexit=2\n",
+      "windows: badge transcript = the challenge answer")
+check(rd("host.txt") == "plugin adder: run(2, 3) = 53\nexit=0\ncannot load plugin.dll\nexit=2\n", "windows: host with and without helper.dll = ex4")
+ml = rd("modload.txt").split()
+check(ml[0] == "host.exe" and ml.index("plugin.dll") < ml.index("helper.dll") and ml.index("msvcrt.dll") < ml.index("plugin.dll"), f"windows: module load order {ml}")
+ex = rd("exports.txt")
+check("HeapAlloc  ordinal 877  forwarded to NTDLL.RtlAllocateHeap" in ex and "WriteFile  ordinal 1612  rva 0x20a90" in ex, "windows: kernel32 exports (HeapAlloc forwarded, WriteFile real code)")
+check(rd("kernel32-writefile.txt").startswith("jmp\tqword ptr [rip + "), "windows: kernel32!WriteFile is one jmp through the IAT")
+nt = rd("ntdll-stubs.txt")
+check("NtWriteFile:\n    mov\tr10, rcx\n    mov\teax, 0x8\n" in nt and "mov\teax, 0x55" in nt and "mov\teax, 0xf\n" in nt, "windows: ntdll stubs, system call numbers 0x8, 0x55, 0xf on this build")
+# ---- the Sysinternals transcripts (windows/sysint/*.txt, recorded by vm_sysinternals.py on Windows 11 with the official Sysinternals Suite)
+SI = os.path.join(W, "sysint")
+rs = lambda n: open(os.path.join(SI, n), encoding="utf-8").read()
+st = rs("strings.txt")
+hs = subprocess.run(["strings", "-a", os.path.join(out, "host.exe")], capture_output=True, text=True).stdout
+check(all(x in hs and f"\n{x}\n" in st for x in ("plugin.dll", "plugin_name", "plugin_run")), "sysint: strings.exe finds the plugin's name and exports that `strings -a` finds on Linux")
+check("Click me" in st and "Click me" not in subprocess.run(["strings", "-a", os.path.join(out, "clicker.exe")], capture_output=True, text=True).stdout,
+      "sysint: strings.exe prints the UTF-16 string 'Click me' that Linux strings does not")
+sg = rs("sigcheck.txt")
+check("# sigcheck64 greeter.exe\nVerified: Unsigned" in sg and "Publisher: Microsoft Windows\nCompany: Microsoft Corporation" in sg and "Description: Process Monitor" in sg, "sysint: sigcheck: our program is unsigned, kernel32.dll and Procmon64.exe are signed by Microsoft")
+pg = rs("procmon-greeter.txt").split("\n")
+imgs = [l.split()[-1] for l in pg if l.startswith("Load Image")]
+check([i.lower() for i in imgs] == ["greeter.exe", "ntdll.dll", "kernel32.dll", "kernelbase.dll"] + [d.lower() for d in dlls("out/greeter.exe") if d.lower() != "kernel32.dll"],
+      f"sysint: Process Monitor's image list for greeter.exe = itself, ntdll, its imports and KernelBase {imgs}")
+check("Process Start       greeter.exe Ada" in pg and f"WriteFile           .\\greeter.log  SUCCESS  Length: {len(b'hello, Ada' + bytes([13, 10]))}" in pg and pg[-2] == "Process Exit        Exit Status: 3",
+      "sysint: Process Monitor: the 12 bytes appended to greeter.log, exit status 3 (len('Ada'))")
+ph = rs("procmon-host.txt")
+good, bad_ = ph.split("# host.exe   (helper.dll renamed")
+check(good.count("CreateFile          .\\helper.dll  SUCCESS") == 1 and good.rstrip().endswith("Exit Status: 0") and "Exit Status: 2" in bad_, "sysint: Process Monitor: host.exe finds helper.dll beside plugin.dll (exit 0), and without it ends with status 2")
+check("NAME NOT FOUND" in bad_ and bad_.index("Load Image          plugin.dll") < bad_.index("helper.dll  NAME NOT FOUND") and bad_.count("C:\\Windows\\System32\\helper.dll") == 2,
+      "sysint: the missing static dependency is searched for after plugin.dll is mapped: the application directory, then System32 (twice)")
+check("exit=2" in rd("host.txt") and "cannot load plugin.dll" in rd("host.txt"), "sysint: host.txt (without helper.dll) says the same as the Process Monitor trace: exit 2")
+c20 = os.path.join(CH, "..", "21-windows-apis-and-runtime-behavior", "transcripts")
+ld = open(os.path.join(c20, "sysint-listdlls-clicker.txt")).read().split("\n")[1:]
+need = {d.lower() for d in dlls("out/clicker.exe")} | {"ntdll.dll", "kernelbase.dll", "clicker.exe"}
+check(need <= {m.lower() for m in ld}, f"sysint: ListDLLs of the running clicker.exe has every DLL it imports, plus ntdll and KernelBase: missing {sorted(need - {m.lower() for m in ld})}")
 if os.environ.get("WINSSH") and os.environ.get("WINSCP") and os.environ.get("WINHOST"):
     tmpw = tempfile.mkdtemp()
     r = subprocess.run([sys.executable, "-I", os.path.join(CH, "vm_record.py"), tmpw], capture_output=True, text=True)
     check(r.returncode == 0, "windows: vm_record.py ran against the configured machine")
-    for f in sorted(os.listdir(W)):
-        check(rd(f) == open(os.path.join(tmpw, f), encoding="utf-8").read(), f"windows: re-recorded {f} is identical")
+    for f in sorted(x for x in os.listdir(W) if os.path.isfile(os.path.join(W, x))):
+        a, b = rd(f), open(os.path.join(tmpw, f), encoding="utf-8").read()
+        if f == "modload.txt":
+            a, b = [x for x in a.split() if x.lower() != "apphelp.dll"], [x for x in b.split() if x.lower() != "apphelp.dll"]
+        check(a == b, f"windows: re-recorded {f} is identical")
+    tmps = tempfile.mkdtemp()
+    r = subprocess.run([sys.executable, "-I", os.path.join(CH, "vm_sysinternals.py"), tmps], capture_output=True, text=True)
+    check(r.returncode == 0, "sysint: vm_sysinternals.py ran against the configured machine")
+    for ch, d in (("21", SI), ("20", c20), ("18", os.path.join(CH, "..", "19-building-a-windows-analysis-environment", "transcripts"))):
+        for f in sorted(os.listdir(os.path.join(tmps, ch))):
+            check(open(os.path.join(d, f), encoding="utf-8").read() == open(os.path.join(tmps, ch, f), encoding="utf-8").read(), f"sysint: re-recorded {ch}/{f} is identical")
 else:
     print("skip  windows: no Windows machine configured (WINSSH, WINSCP, WINHOST): the recorded transcripts were checked")
 print("failures:", bad)

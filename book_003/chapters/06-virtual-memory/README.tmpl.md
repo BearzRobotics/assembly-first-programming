@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Book 1, Chapter 14](../../../book_001/chapters/14-dynamic-memory/README.md) (memory from the operating system), [Book 2, Chapter 14](../../../book_002/chapters/14-elf-internals/README.md) (ELF segments), [Chapter 5](../05-processes-and-threads/README.md) of this book (`fork`, `wait4`, signals, `/proc`). Zig 0.17.1, Linux x86-64, no libc.
+**Prerequisites:** [Book 1, Chapter 14](../../../book_001/chapters/14-dynamic-memory/README.md) (memory from the operating system), [Book 2, Chapter 15](../../../book_002/chapters/15-elf-internals/README.md) (ELF segments), [Chapter 5](../05-processes-and-threads/README.md) of this book (`fork`, `wait4`, signals, `/proc`). Zig 0.17.1, Linux x86-64, no libc.
 
 **By the end of this chapter you can:**
 - Explain what a virtual address is, how the processor turns it into a physical one, and what the kernel puts in the tables.
@@ -102,7 +102,7 @@ START        END          PERM  SIZE-KB  KIND   NAME
 7ffcf942a000 7ffcf9472000 rw-p      288  stack  [stack]
 ```
 
-(That was a Debug build. The chapter builds with `ReleaseSafe` by default; the numbers differ, the shape is the same.) Two things to see: the file is mapped **once per segment**, with the permissions of the ELF program headers (Book 2, Chapter 14: read-only headers and constants, code, writable data), and the last mapping is the stack, 288 kB here although the limit is 8 MB: it grows on demand (§6.8).
+(That was a Debug build. The chapter builds with `ReleaseSafe` by default; the numbers differ, the shape is the same.) Two things to see: the file is mapped **once per segment**, with the permissions of the ELF program headers (Book 2, Chapter 15: read-only headers and constants, code, writable data), and the last mapping is the stack, 288 kB here although the limit is 8 MB: it grows on demand (§6.8).
 
 `--where ADDR` answers "what is this address?", a question you ask constantly when debugging. Address 0 is never mapped, which is why a null pointer faults:
 

@@ -1,13 +1,3 @@
-# Chapter 21, exercise 2 — map the commands
+# Chapter 21, exercise 2: same object, two handles
 
-`python3 pe.py menu out/clicker.exe`:
-
-| Menu item | ID | Handler in `wnd_proc` (WM_COMMAND, `0x111`) |
-|---|---|---|
-| File > Click (Ctrl+K) | 101 | decompiler case 0 (`(wParam - 0x65) & 0xffff == 0`): `g_clicks++` up to the limit, update the label |
-| File > Reset | 102 | case 1: `g_clicks = 0`, update the label |
-| File > Exit | 104 | case 3: `DestroyWindow(hwnd)` |
-| Help > About clicker | 103 | case 2: `DialogBoxParamA(inst, 0x12c, hwnd, about_proc, 0)` |
-| (the button, not in the menu) | 110 | case 9: the same handler as Click |
-
-IDs 101 and 110 share a handler (cases 0 and 9 fall into the same code). The *Exit* item calls `DestroyWindow`, and Windows then sends `WM_DESTROY` (`0x2`) to the same window procedure, which calls `PostQuitMessage(g_clicks)`: the next message handled is `WM_DESTROY`, which makes `GetMessageA` return 0.
+The lines `handle: duplicate differs from original: yes; both reach the file: size 14` and `handle: after closing the duplicate, the original still works: size 14`: two different handle values, the same open file, and the file stays open until the last handle is closed. `ntdirect`: `NtClose(event)` returns NTSTATUS 0, closing the same handle again returns `0xC0000008` (`STATUS_INVALID_HANDLE`) which `RtlNtStatusToDosError` maps to Win32 error 6, and `CloseHandle` of it returns FALSE with `GetLastError()` 6: a closed handle is just an invalid table index.

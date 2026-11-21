@@ -2,7 +2,7 @@
 
 <!-- diagrams: 7 -->
 
-**Prerequisites:** [Chapter 13](../13-networking/README.md) (`epoll`, the `sys.zig` layer) and [Chapter 14](../14-interprocess-communication/README.md) (pipes, UNIX sockets and `SO_PEERCRED`, `signalfd`, `SIGCHLD` and `wait4`, `fork`), [Book 2, Chapter 13](../../../book_002/chapters/13-system-and-library-interfaces/README.md) (`strace`). Book 3, Chapter 5 covers processes in general.
+**Prerequisites:** [Chapter 13](../13-networking/README.md) (`epoll`, the `sys.zig` layer) and [Chapter 14](../14-interprocess-communication/README.md) (pipes, UNIX sockets and `SO_PEERCRED`, `signalfd`, `SIGCHLD` and `wait4`, `fork`), [Book 2, Chapter 14](../../../book_002/chapters/14-system-and-library-interfaces/README.md) (`strace`). Book 3, Chapter 5 covers processes in general.
 
 **By the end of this chapter you can:**
 - Say what makes a program a *service* (background, no terminal, restarted when it dies, stopped politely) and write the classic daemonizing recipe.

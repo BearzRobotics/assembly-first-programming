@@ -1,9 +1,14 @@
-# Chapter 14, exercise 2: what does the loader need? (`out/elfdemo`)
+# Chapter 14, exercise 2: a census of `spawner`
 
-From the dynamic section (`python3 elfparse.py out/elfdemo dynamic`): `NEEDED libgreet.so`, `NEEDED libc.so.6`, `RUNPATH $ORIGIN`. The loader looks first in the directory of the executable (`$ORIGIN`), then in the system's library paths (`ld.so.cache`, `/lib`, `/usr/lib`). Undefined symbols (`nm -D out/elfdemo`, the ones marked `U` or weak `w`): `greet` (from `libgreet.so`), `__printf_chk` and `__libc_start_main` (libc), and the weak `__cxa_finalize`, `__gmon_start__`, `_ITM_registerTMCloneTable`, `_ITM_deregisterTMCloneTable`.
+```console
+$ strace -f -o out/demo/ex2.trace ./out/spawner > /dev/null
+$ python3 census.py out/demo/ex2.trace
+```
 
-The experiment (the checker does it in a temporary directory, with a copy of the program and no library, so nothing in `out/` is moved):
+- **Programs run:** one, **`/bin/echo`**, with the argument `child says hi` (the `execve` of the child; the first `execve` in the trace
+  is the program itself, which `census.py` leaves out).
+- **Signals received:** **`SIGCHLD`** (the kernel tells the parent that its child exited) and then **`SIGUSR1`** (the program sends it to
+  itself with `kill(getpid(), SIGUSR1)`).
+- **Exit status:** **0**.
 
-    error while loading shared libraries: libgreet.so: cannot open shared object file: No such file or directory
-
-The name printed, `libgreet.so`, is the string of the `NEEDED` entry: it lives in `.dynstr` and the `NEEDED` record gives its offset. The message comes from the loader, before any of the program's code runs.
+`check_ch14.py` re-derives all three from the trace.

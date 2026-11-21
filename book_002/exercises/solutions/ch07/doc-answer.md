@@ -1,0 +1,5 @@
+# Chapter 7, documentation exercise - `endbr64`
+
+- The option is `-fcf-protection`. The GCC manual (section "Program Instrumentation Options") describes `-fcf-protection=[full|branch|return|none|check]`: it "enables code instrumentation of control-flow transfers to increase program security by checking that target addresses of control-flow transfer instructions (such as indirect function call, function return, indirect jump) are valid". On x86 with `full` or `branch` the compiler puts `endbr64` at the start of every function that can be the target of an indirect jump or call.
+- The Intel SDM entry `ENDBR64 - Terminate an Indirect Branch in 64-bit Mode` says it is a no-op on processors that do not support Control-flow Enforcement Technology, and a marker that "an indirect branch is allowed to land here" on those that do (CET's *indirect branch tracking*). An indirect jump that lands anywhere else faults.
+- Experiment (`check_patterns.py` and `check_ch07.py` run it): `gcc -O2 -c` on `patterns.c` starts `tail` with `endbr64` on this Ubuntu; with `-fcf-protection=none` the instruction is gone and nothing else changes.

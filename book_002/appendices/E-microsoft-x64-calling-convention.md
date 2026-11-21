@@ -1,6 +1,6 @@
 # Appendix E — Microsoft x64 Calling Convention (Windows)
 
-How functions pass arguments and results in 64-bit Windows programs. Official sources: Microsoft Learn, *x64 calling convention* and *x64 software conventions* (cached as [x64-calling-convention.md](../../reference/manuals/microsoft/x64-calling-convention.md) and [x64-software-conventions.md](../../reference/manuals/microsoft/x64-software-conventions.md), CC BY 4.0). Rows marked **(MS)** come from those pages and were *not re-run*. The blocks of output were produced by **mingw-w64 gcc**, which implements this convention for Windows targets; **it is not MSVC**, and this book did not run Microsoft's compiler. Evidence from a real Windows 11 machine is cited from [Chapter 19](../chapters/19-native-windows-debugging/README.md)'s stored transcripts. The Linux convention is [Appendix D](D-system-v-amd64-calling-convention.md); compare the two on the same source in [Chapter 22](../chapters/22-comparing-linux-and-windows-builds/README.md).
+How functions pass arguments and results in 64-bit Windows programs. Official sources: Microsoft Learn, *x64 calling convention* and *x64 software conventions* (cached as [x64-calling-convention.md](../../reference/manuals/microsoft/x64-calling-convention.md) and [x64-software-conventions.md](../../reference/manuals/microsoft/x64-software-conventions.md), CC BY 4.0). Rows marked **(MS)** come from those pages and were *not re-run*. The blocks of output were produced by **mingw-w64 gcc**, which implements this convention for Windows targets; **it is not MSVC**, and this book did not run Microsoft's compiler. Evidence from a real Windows 11 machine is cited from [Chapter 20](../chapters/20-native-windows-debugging/README.md)'s stored transcripts. The Linux convention is [Appendix D](D-system-v-amd64-calling-convention.md); compare the two on the same source in [Chapter 23](../chapters/23-comparing-linux-and-windows-builds/README.md).
 
 ## E.1 The rules in one table
 
@@ -19,7 +19,7 @@ How functions pass arguments and results in 64-bit Windows programs. Official so
 | Red zone | **none**: nothing below `rsp` is safe |
 | Variadic functions | a floating-point argument is passed in both the `xmm` register and the matching integer register; no count in `al` |
 | `long` | **32 bits** (LLP64); `long long` and pointers are 64 bits |
-| System calls | not a stable interface: the program calls `kernel32`/`ntdll` functions; see [Chapter 20](../chapters/20-windows-apis-and-runtime-behavior/README.md) |
+| System calls | not a stable interface: the program calls `kernel32`/`ntdll` functions; see [Chapter 21](../chapters/21-windows-apis-and-runtime-behavior/README.md) |
 
 The two differences that matter most when reading code: **`rdi` and `rsi` are callee-saved here** (they are argument registers in System V), and **there is a shadow space** (so `sub rsp, 0x20` or `0x28` appears in nearly every function that makes a call).
 
@@ -92,9 +92,9 @@ linux:   #define __SIZEOF_LONG__ 8
 
 ## E.3 Evidence from a real Windows 11 machine
 
-[Chapter 19](../chapters/19-native-windows-debugging/README.md) ran a program under `cdb`, WinDbg's console debugger, on Windows 11 (build 10.0.22631) and stopped at `KERNELBASE!WriteFile`, whose fifth argument (the `lpOverlapped` pointer) is the first stack argument. The stored transcript contains the command `dq @rsp+28 L1`, which reads that slot:
+[Chapter 20](../chapters/20-native-windows-debugging/README.md) ran a program under `cdb`, WinDbg's console debugger, on Windows 11 (build 10.0.22631) and stopped at `KERNELBASE!WriteFile`, whose fifth argument (the `lpOverlapped` pointer) is the first stack argument. The stored transcript contains the command `dq @rsp+28 L1`, which reads that slot:
 
-<!-- expect: grep -o 'dq @rsp+28 L1' ../../../chapters/19-native-windows-debugging/transcripts/windows-writefile.txt | head -1 => dq @rsp+28 L1 -->
+<!-- expect: grep -o 'dq @rsp+28 L1' ../../../chapters/20-native-windows-debugging/transcripts/windows-writefile.txt | head -1 => dq @rsp+28 L1 -->
 
 (WinDbg prints numbers in hexadecimal by default, so `rsp+28` means `rsp+0x28`.) It also showed `r8=0000000000000021`, the third argument (`nNumberOfBytesToWrite`, 33 bytes), exactly where the table says.
 
@@ -104,4 +104,4 @@ linux:   #define __SIZEOF_LONG__ 8
 2. **A floating-point argument?** `xmm1` read where `rdx` is not means argument two is a `double` or `float`.
 3. **A big structure result?** `rcx` stored through and returned in `rax`: the hidden pointer.
 4. **Saved registers.** `push rsi` / `push rdi` are *saved*, not arguments (they are callee-saved here).
-5. **Unwind data.** Every non-leaf function has `.pdata`/`.xdata` entries that describe its prologue exactly: see [Appendix G](G-pe-coff-reference.md) and [Chapter 19](../chapters/19-native-windows-debugging/README.md), which decode them.
+5. **Unwind data.** Every non-leaf function has `.pdata`/`.xdata` entries that describe its prologue exactly: see [Appendix G](G-pe-coff-reference.md) and [Chapter 20](../chapters/20-native-windows-debugging/README.md), which decode them.

@@ -1,5 +1,17 @@
-# Chapter 15, exercise 1: from an RVA to the instruction (`widget_add`, RVA `0x1310`)
+# Chapter 15, exercise 1: the map of the process (`out/elfdemo_nopie`)
 
-- Section: `.text`, `VirtualAddress` `0x1000`, `PointerToRawData` `0x600`. File offset = `0x1310 - 0x1000 + 0x600` = **`0x910`** (`python3 pedump.py out/widget.dll rva 0x1310` agrees).
-- `xxd -s 0x910 -l 4 out/widget.dll` shows `8d 04 11 c3`.
-- `objdump -d -M intel --start-address=0x180001310 --stop-address=0x180001314 out/widget.dll` (VA = `ImageBase 0x180000000` + RVA) shows `lea eax,[rcx+rdx*1]` (`8d 04 11`) and `ret` (`c3`): **four bytes**, `return a + b` in the Microsoft x64 convention (arguments in `ecx` and `edx`, result in `eax`).
+Program headers (`python3 elfparse.py out/elfdemo_nopie phdrs`): four `LOAD` segments.
+
+| Segment | vaddr | filesz | memsz | flags |
+|---|---|---|---|---|
+| 1 | 0x400000 | 0x5b8 | 0x5b8 | R |
+| 2 | 0x401000 | 0x1fd | 0x1fd | R E |
+| 3 | 0x402000 | 0x1a0 | 0x1a0 | R |
+| 4 | 0x403dd8 | 0x260 | 0x388 | RW |
+
+- The image reaches from `0x400000` to `0x403dd8 + 0x388 = 0x404160`: **0x4160 = 16,736 bytes** (four pages and a few bytes: pages are 0x1000).
+- The loader zero-fills `0x388 - 0x260 = 0x128 = 296` bytes.
+- Which sections account for it? `.bss` is 0x120 (288) bytes at `0x404040` (a `NOBITS` section). The segment's file part ends at `0x404038` (0x403dd8 + 0x260); `.bss` starts at `0x404040` because it is 32-byte aligned: the remaining **8 bytes** are the alignment gap, also zero-filled. 288 + 8 = 296.
+- `scratch` (256 bytes) is the biggest part of `.bss`; the rest is `greet_count` and `greet_banner` (the COPY relocations, 4 + 8 bytes with alignment) and `completed.0`.
+
+`check_ch15.py` re-derives each number from the program header table and the section table.

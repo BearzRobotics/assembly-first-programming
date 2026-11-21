@@ -1,3 +1,10 @@
-# Chapter 26, exercise 2: a better reference
+# Chapter 26, exercise 2: the file system
 
-`python3 sigmatch.py out/keycheck out/keycheck.functions out/keycheck_sym` names **98%** of the 658 functions of 24 bytes or more; with `ref_sym` it is **45%**. The twin has the same code at the same addresses, so even the instructions that mention data (rip-relative `lea` and `mov`) are byte-identical; the only mismatches are tiny functions and functions whose size Ghidra and `nm` do not agree on. With a *different* program as the reference the library functions that touch library data are at different distances and do not match. In real work the reference is never the twin: this exercise shows the upper bound and why signature databases mask more carefully.
+```
+python3 sections.py out/device.img out/sec          # writes out/sec/rootfs.bin
+unsquashfs -no-progress -d out/rootfs out/sec/rootfs.bin
+grep -rl cleartext out/rootfs                       # out/rootfs/etc/shadow-ish
+cat out/rootfs/etc/shadow-ish                       # operator:wdY3k9:cleartext-in-a-demo
+```
+
+The file is `etc/shadow-ish` and the account is **operator** (`/etc/passwd` also lists `root`). Offset and length of the section come from the image's table (`rootfs`, `0xa00`, 4096 bytes); `binwalk` found the same offset by signature.

@@ -1,7 +1,7 @@
-# Chapter 35, exercise 3 — the digest (milestone M3)
+# Chapter 35, exercise 3 — recover the program's own functions (milestone M3)
 
-1. Two recordings (run `./capture.sh` twice; each run starts a fresh server): the AUTH lines are `AUTH guest edc04de1` after nonce `c0de0000`, and another after `c0de0000` again (a fresh server repeats the nonce): the same input gives the same digest. Within one server run, consecutive connections show nonces `c0de0000`, `c0de0101`, `c0de0202`: a counter (R2).
-   The digest depends on the nonce and on something the client reads: the secret file (`strace -e trace=openat out/qtpc ...` shows it opening `out/lab/qtp.secret`).
-2. Disassemble the client: `objdump -d -M intel out/qtpc | grep -n edb88320` finds the immediate `0xedb88320` in a loop of `shr ecx,1` / `and edx,1` / `neg edx` / `and edx,0xedb88320` / `xor edx,ecx` that runs 8 times per byte (the constant is xored only when the bit shifted out was 1): the bit-by-bit CRC-32 (the reflected polynomial of zlib, gzip, PNG: RFC 1952).
-3. The checksum is over some text: hypotheses tried in `python3` give `7c4d737c` (nonce only), `edc04de1` (`nonce:secret`), `cea8bd00` (secret then nonce), `558d0f06` (nonce then secret, no colon), `1d782a2e` (`secret:nonce`), `d7bea883` (secret only). Only `"%08x" % zlib.crc32(b"c0de0000:tin-whistle-7")` equals the recorded `edc04de1`. (The order and the colon were found by trying, then confirmed by the decompilation/disassembly of the code that builds the text, and by `qtpd` accepting the computed digest for a different nonce.)
-4. Check: `probe_solution.py` (this directory) is `probe.py` with `digest()` filled in; `check_ch35.py` runs the server's accept/refuse tests with it (R3). Claim R20: the polynomial is in the client.
+`../../tools/ghidra.sh out/stockroom.exe functions` lists 163 functions (Ghidra 12.2). The entry point `0x140001420` (34 bytes) is `mainCRTStartup`; the first function after the C start-up stubs, `0x140001509`, 1984 bytes,
+is the program's `main` (its decompilation contains the usage string and the command comparisons): found by following the entry point, or by asking which function uses the string `usage: stockroom ...`.
+Two small helpers come before it: `0x140001480` (53 bytes, `strlen` + `WriteFile`: `put`) and `0x1400014b5` (84 bytes, formats into a 0x200-byte buffer and calls `put`: `putf`).
+Everything else in the user code is inlined into `main`, which is why it is large (the compiler built with `-O1`). Rename them in Ghidra (`put`, `putf`, `main`). Claims C4, C5.
+The decompiler shows `RegGetValueA((HKEY)0xffffffff80000001, ...)`: `0x80000001` is `HKEY_CURRENT_USER` (`winreg.h`), sign-extended.

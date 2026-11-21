@@ -1,5 +1,11 @@
-# Chapter 8, exercise 5: how many writes to a pipe?
+# Chapter 8, exercise 5: the biggest functions
 
-`./gdbb.sh ../../exercises/solutions/ch08/ex5-writes.gdb ../07-static-analysis/out/tally-stripped -q ../07-static-analysis/samples/scores.txt | cat` prints the program's three lines and `write calls: 1`. `strace -e trace=write ... | cat` agrees: `write(1, "1. margaret 99\n2. grace 97\n3. ad"..., 37) = 37`, one call for all 37 bytes.
+`./gh.sh run curl-stripped ReListFunctions | sort -k2 -n -r | head -3`:
 
-**Why one:** the C library's standard output is **fully buffered** when it is not a terminal: `printf` appends to a buffer, and the whole buffer is written when the program exits (or the buffer fills). On a terminal, standard output is **line buffered**: each line would be its own `write`. The same program makes a different number of system calls depending on where its output goes, which is a good reason to run the experiment on the *real* use case.
+| Ghidra address | Size (Ghidra) | Answer key |
+|---|---|---|
+| `0x119410` | 18,785 | `getparameter`: handles one command-line option (met in §8.8) |
+| `0x10e1c0` | 11,240 | `config2setopts`: installs every libcurl option for a transfer, including the callbacks of Chapter 9 |
+| `0x176470` | 6,795 | `http_rw_hd.isra.0`: reads and parses the HTTP response headers (the `.isra.0` suffix is gcc's: a copy of the function specialised for its arguments) |
+
+The first is the one met in the chapter. The second matters for Chapter 9: its job is to pass `tool_write_cb` and the other callbacks to the library.

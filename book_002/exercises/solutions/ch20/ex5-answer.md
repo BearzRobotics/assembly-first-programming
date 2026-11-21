@@ -1,3 +1,3 @@
-# Chapter 20, exercise 5: two conventions
+# Chapter 20, exercise 5: the DLL's counter
 
-Windows (`conv-win.o`, `six`): arguments 1 to 4 in `rcx`, `rdx`, `r8`, `r9`; arguments 5 and 6 at `[rsp+0x28]` and `[rsp+0x30]` (the listing's `qword ptr [rsp + 0x28]`, `[rsp + 0x30]`), above the return address and the 32-byte shadow space. `sizeof(long)` is 4 (`mov eax, 0x4`). Linux (`conv-linux.o`): all six in `rdi`, `rsi`, `rdx`, `rcx`, `r8`, `r9`, no stack reads; `sizeof(long)` is 8.
+`gdb/s5-dll.gdb` on `host.exe`: `calls` is 0 at the first stop in `plug_scale (x=4)` and 1 at the second (`x=5`); `finish` shows `Value returned is $2 = 41` (4*10 + 1), and `./winerun.sh out/host.exe` prints `host: scale(4)=41 scale(5)=52`. The function appears in `plug.dll`'s own `.pdata` (`python3 -I unwind.py out/plug.dll plug_scale`): every DLL carries its own unwind tables. On Windows (`transcripts/windows-dll.txt`): `sxe ld:plug` stops at the load, `bu plug!plug_scale` resolves after it.

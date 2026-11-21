@@ -1,9 +1,11 @@
-# Chapter 17, exercise 2: `ledger.pyc`
+# Chapter 17, exercise 2: is the GOT already filled in at `main`?
 
-`python3 pycdump.py out/ledger.pyc` gives the header (magic `2b0e0d0a`, this interpreter; flags 1, a hash of the source, not checked) and the names: the module defines
-`LIMIT`, `parse` and `total`, and imports `sys` only under `__main__`. `--consts` shows the constants: `LIMIT` is 500, the strings `__main__`, `,` and `-`, and the module's
-docstring (docstrings survive compilation: `python3 -OO` would remove them). `--dis parse` shows `split`, an unpack into `name, amount`, `int(amount)` and a tuple.
+`lazy_now` was linked with `-z now`: `readelf -d` shows `FLAGS BIND_NOW`, and its only PLT relocation is `puts` at GOT slot `0x403fe8`
+(`readelf -r`, `R_X86_64_JUMP_SLOT`). `ex2.gdb` (written by `check_ch17.py` with that slot address) stops at `main` and reads the slot:
 
-Behavior: the program reads lines `NAME AMOUNT` from standard input, adds the amounts, and prints the total and the comma-separated names of lines whose amount is **above** 500
-(`COMPARE_OP >` in `total`), or `-` if none. `printf 'ann 100\nbob 700\n' | python3 out/ledger.pyc` prints `800 bob`; `printf 'ann 500\n' | python3 out/ledger.pyc` prints `500 -`
-(500 is not above the limit).
+* in `lazy` (lazy binding) the slot holds `0x401036`, the second instruction of the `puts@plt` stub, and changes only at the first call;
+* in `lazy_now` the slot already points into libc when `main` starts (`info symbol` says `puts in section .text of .../libc.so.6`).
+
+So with `BIND_NOW` there is no lazy-binding work at the first call, and the `push`/`jmp` after the stub's first `jmp` are never used.
+The same holds for `pie_hello` (Ubuntu links position-independent programs with `-z now`: `FLAGS_1: NOW PIE`).
+Relocations of `pie_hello`: 5 `GLOB_DAT`, 1 `JUMP_SLOT`, 3 `RELATIVE` (`readelf -r out/pie_hello`).

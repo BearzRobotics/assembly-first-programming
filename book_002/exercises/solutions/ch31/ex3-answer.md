@@ -1,11 +1,8 @@
-# Chapter 31, exercise 3: read a licence
+# Chapter 31, exercise 3: minimise a big case
 
-File: `book_002/case-study/src/curl-8.23.0/COPYING` (curl 8.23.0). The checker prints the lines it relies on.
+`python3 ddmin.py < out/big.in` (version 1 against the original, no arguments) reduces the 300-line table (5,491 bytes) to **one byte**, `\x00`.
+`mkbig.py` hid one NUL byte in line 217; every other line is ordinary. The original ends a line's content at a NUL byte (R9), so a line that
+starts with NUL is blank and prints as an empty line; version 1 prints the NUL.
 
-- **Permits:** "Permission to use, copy, modify, and distribute this software for any purpose with or without fee".
-- **Condition:** "provided that the above copyright notice and this permission notice appear in all copies".
-- **Disclaims:** the software is provided "AS IS", "WITHOUT WARRANTY OF ANY KIND", and the holders are not liable for "any claim, damages or other liability".
-- **Advertising:** "Except as contained in this notice, the name of a copyright holder shall not be used in advertising or otherwise to promote the sale, use or other dealings in this Software without prior written authorization of the copyright holder."
-- **Reverse engineering:** the word does not appear. The licence does not restrict studying the program; the source is public anyway.
-
-What this teaches: reading a licence is reading for *grants*, *conditions*, *disclaimers* and *restrictions*, and noting what is absent. It does not tell you what the law says about a program whose licence is silent.
+The reduction is only as good as its predicate: it keeps any input on which the two programs differ. Here only one feature was planted, so
+the minimum is the feature. In real files, minimise, name the difference you are after, and minimise again with a predicate that tests *that*.

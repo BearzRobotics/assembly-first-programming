@@ -1,5 +1,14 @@
 # Chapter 14, documentation exercise
 
-1. **`STV_HIDDEN`.** `elf(5)` (the `st_other` field): "Symbol is unavailable to other modules; references in the local module always resolve to the local symbol (i.e., the symbol can't be interposed by definitions in other modules)." Verified with `readelf -sW`: in `libgreet.o` `helper` is `GLOBAL HIDDEN`; in `libgreet.so` it is `LOCAL DEFAULT` (the linker applied the rule: a hidden symbol is not exported, so it is turned into a local one); and `readelf --dyn-syms` does not list it. `nm -D` reads `.dynsym`, which has no entry for it.
-2. **The size of `.dynsym`.** The dynamic section has no tag for it. The section header gives it (`sh_size / 24`), but a section-less file has none. A loader (and `doc2-dynsym-count.py`) uses `DT_GNU_HASH`: find the **last bucket**'s first symbol and follow the chain until the entry whose low bit is 1. (The older `DT_HASH` table has `nchain`, which *is* the number of symbols.) `elfparse.py` uses a shortcut that works with GNU `ld`: the symbol names table follows the symbol table, so `(STRTAB - SYMTAB) / 24`. On `libgreet.so`, `elfdemo`, `plugin` and `curl` the three methods agree (checked).
-3. **`DF_1_PIE`.** `/usr/include/elf.h` line 1037: `#define DF_1_PIE 0x08000000`: bit 27 of the `DT_FLAGS_1` value. `elfparse.py kind` tests exactly that bit.
+1. **`strace -y`** prints, in angle brackets after each file descriptor, what it refers to: for a socket, `socket:[inode]` (for example
+   `sendto(3<socket:[25830630]>, ...)`; the inode number changes from run to run); for a file, its path. **`-yy`** goes further and
+   decodes the sockets: `sendto(3<TCP:[127.0.0.1:44444->127.0.0.1:18313]>, ...)`, both ends of the connection (the first port is the
+   client's ephemeral port). The manual is `man 1 strace`, options `-y` and `-yy`.
+2. **`O_CLOEXEC`** (`man 2 openat`): the descriptor is closed automatically if the process calls `execve`, so a child program does not
+   inherit it. `fdwalk` used it for its last `open`: `strace -e trace=openat ./out/fdwalk` shows `O_RDONLY|O_CLOEXEC` for `/etc/passwd`.
+3. **Signals that cannot be caught** (`man 7 signal`): **`SIGKILL`** and **`SIGSTOP`** (a handler for either is refused: Python's
+   `signal.signal(signal.SIGKILL, ...)` raises `OSError: Invalid argument`). The default action of **`SIGCHLD`** is to **ignore** it, which is
+   why a parent that does not care about its children sees nothing; `spawner`'s trace shows the signal being *delivered* (`--- SIGCHLD
+   ---`) even though nothing was installed for it.
+
+`check_ch14.py` runs each of these experiments.

@@ -1,3 +1,5 @@
-# Chapter 19, exercise 4: which instruction divides?
+# Chapter 19, exercise 4: three views
 
-`./winerun.sh out/faults.exe div0` prints `exception C0000094 flags 0 rip=image+0x1616` and exits with status 2 (Wine; the same on the Windows guest, `transcripts/windows-run.txt`). `llvm-objdump -d --start-address=0x140001616 ... out/faults.exe` shows `idivl %ecx` there. `python3 -I unwind.py out/faults.exe` lists `crash_divide` as the function whose `.pdata` range contains offset 0x1616 (the file has a COFF symbol table, so names are available).
+With `symdemo.pdb` beside the file, Ghidra lists seven functions: `add`, `checksum`, `mainCRTStartup`, `to_decimal`, `ExitProcess`, `GetStdHandle`, `WriteFile`. For `out/nopdb/symdemo.exe` (the same bytes, no PDB) and `out/symdemo-nodebug.exe` it lists four: `FUN_140001000` (17 bytes: `add`), `FUN_140001020` (81: `checksum`), `entry` (159: `mainCRTStartup`), `FUN_140001130` (196: `to_decimal`).
+
+Gone without the PDB: the names, and the three import thunks (`ExitProcess`, `GetStdHandle`, `WriteFile`) as functions. `entry` survives, under Ghidra's name for it, because `AddressOfEntryPoint` (0x1080) is in the PE header, not in the symbols. Command: `book_002/tools/ghidra.sh FILE functions`.

@@ -1,14 +1,5 @@
-# Chapter 9, documentation exercise - how many hardware watchpoints?
+# Chapter 9, documentation exercise: `catch syscall group:network`
 
-- **Intel SDM, volume 3 (System Programming Guide), the chapter on debug and performance monitoring:** the processor has **four** debug address registers, `DR0` to `DR3`; each holds one linear address and, through `DR7`, a length (1, 2, 4 or 8 bytes) and a condition (execute, write, read or write). So **four** hardware watchpoints (or breakpoints, they share the registers) at a time.
-- **gdb manual, section Setting Watchpoints:** gdb uses the hardware when it can (`show can-use-hw-watchpoints` is 1 by default) and says it cannot insert more than the hardware holds.
-- **The experiment** (`doc-watchpoints.gdb`): stop in `main`, set five access watchpoints on five addresses, `continue`. The first four are fine. gdb numbers them from 2 (breakpoint 1 is the one in `main`), so the fifth is number 6, and the program refuses to run:
+The GDB manual (section "Set Catchpoints") says that `catch syscall` accepts, besides names and numbers, **groups** written `group:NAME` or `g:NAME`, naming a set of system calls (`network`, `file`, `process`, `signal`, `memory`, `descriptor`, `ipc` and others). `catch syscall group:network` expands to 21 system calls, from `sendfile` (40) to `sendmmsg` (307).
 
-```text
-Warning:
-Could not insert hardware watchpoint 6.
-Could not insert hardware breakpoints:
-You may have requested too many hardware breakpoints/watchpoints.
-```
-
-A `watch` (not `awatch`) on a *register-dependent* expression would silently become a **software** watchpoint (gdb single-steps and compares): thousands of times slower. `awatch` and `rwatch` refuse instead, with the message `Expression cannot be implemented with read/access watchpoint`, which is also why `watchlog.py` evaluates the address first with `eval`.
+**Result for curl:** the first stop is the system call **`socket`, number 41** (`$orig_rax` is the number of the call that stopped the program). Its first argument is `1`, `AF_UNIX`: it is the **C library's** call (the frame is `__GI_socket`), opening the Unix-domain socket to `nscd` (§9.6), not curl's own network socket. A group catch finds the first network call, which is not necessarily the one you meant.

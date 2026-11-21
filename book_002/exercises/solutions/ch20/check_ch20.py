@@ -1,23 +1,19 @@
 #!/usr/bin/env python3
-"""check_ch20.py - re-derive the Chapter 20 exercise answers (run `make` in the chapter directory first). Runs under Wine (headless, private prefix);
-the Windows transcripts are stored and, when a Windows guest is configured (WINSSH, WINSCP, WINDEST), compared with a fresh capture."""
+"""check_ch20.py - re-derive the Chapter 20 exercise answers (run `make` in the chapter directory first). GDB sessions go through Wine's
+gdbserver (compatibility layer); the rest is static analysis of the PE files."""
 import os
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CH = os.path.normpath(os.path.join(HERE, "..", "..", "..", "chapters", "20-windows-apis-and-runtime-behavior"))
+CH = os.path.normpath(os.path.join(HERE, "..", "..", "..", "chapters", "20-native-windows-debugging"))
 os.chdir(CH)
-sys.path.insert(0, CH)
-sys.path.insert(0, os.path.join(CH, "..", "18-building-a-windows-analysis-environment"))
 failed = 0
 
 
-def sh(cmd, env=None, timeout=600):
-    return subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=CH, timeout=timeout, env=env)
+def sh(cmd, **kw):
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=CH, timeout=600)
 
 
 def check(ok, what, detail=""):
@@ -30,82 +26,84 @@ def check(ok, what, detail=""):
 
 
 subprocess.run(["make", "-s"], cwd=CH, check=True, capture_output=True)
-T = lambda *a: sh("python3 -I apitrace.py " + " ".join(a)).stdout
+G = lambda script, exe, *args: sh(f"./wgdb.sh {script} {exe} {' '.join(args)}").stdout
 
 # ex1
-t = T("--only", "ReadFile,GetFileAttributesW", "out/apisurvey.exe")
-check("KERNEL32.ReadFile -> ntdll.NtReadFile" in t and "KERNEL32.GetFileAttributesW -> ntdll.NtQueryAttributesFile" in t, "ex1: ReadFile -> NtReadFile; GetFileAttributesW -> NtQueryAttributesFile", t)
+o = G("gdb/s1-entry.gdb", "out/dbgdemo.exe")
+check("$1 = 1" in o and "0x14000152a <main+48>:" in o and "mov    %ecx,0x10(%rbp)" in o, "ex1: rcx = 1, [rsp] = main+48, the prologue spills ecx to 0x10(%rbp)", o)
 # ex2
-o = sh("./winerun.sh out/apisurvey.exe").stdout
-check("handle: duplicate differs from original: yes; both reach the file: size 14" in o and "after closing the duplicate, the original still works: size 14" in o, "ex2: the two handle lines", o)
-n = sh("./winerun.sh out/ntdirect.exe").stdout
-check("NTSTATUS 0xC0000008" in n and "Win32 error 6" in n and "FALSE, GetLastError() = 6" in n, "ex2: ntdirect: 0xC0000008 -> 6; CloseHandle FALSE, 6", n)
+o = G("gdb/s2-watch.gdb", "out/dbgdemo.exe")
+check("Old value = 100" in o and "New value = 118" in o and "samples/dbgdemo.c:33" in o, "ex2: counter 100 -> 118, reported at line 33", o)
+check("exited with code 022" in o, "ex2: the exit status 18 is shown in octal (022)")
 # ex3
-r = sh("./regdemo.sh").stdout
-check(r.count("status 0") == 3 and "Unable to find the specified registry key" in r and r.rstrip().endswith("status 1"), "ex3: reg add/query/delete succeed (0); the missing key fails with status 1", r)
-t = T("--only", "RegSetValueExA,RegDeleteKeyA", "out/apisurvey.exe")
-check("RegSetValueExA -> ntdll.NtSetValueKey" in t and "RegDeleteKeyA -> ntdll.NtOpenKeyEx, ntdll.NtDeleteKey, ntdll.NtClose" in t, "ex3: RegSetValueExA -> NtSetValueKey; RegDeleteKeyA -> NtOpenKeyEx, NtDeleteKey, NtClose", t)
+u = sh("python3 -I unwind.py out/dbgdemo.exe total_weight").stdout
+check("prolog size 8" in u and "ALLOC_SMALL 16" in u and "PUSH_NONVOL rbp" in u and "SET_FPREG" in u, "ex3: total_weight prolog 8: push rbp, set fpreg, alloc 16", u)
+o = G("gdb/s8-unwind.gdb", "out/dbgdemo.exe")
+check("$1 = 16" in o and "0x000000014000155c in main () at samples/dbgdemo.c:33" in o and "0x000000014000155c" in o, "ex3: rbp - rsp = 16, return address 0x14000155c is main", o)
 # ex4
-a = sh("cd out/decoy && ../../winerun.sh ../solo/apisurvey.exe | grep plug2").stdout
-b = sh("cd out/solo && ../../winerun.sh apisurvey.exe | grep plug2").stdout
-check("found it" in a and "plug2_twice(21) = 63" in a and "failed" in b, "ex4: decoy directory -> found, 63; solo directory -> failed", (a, b))
-check("plug2.dll  native  ../decoy" in sh("python3 -I loadtrace.py --cwd out/decoy out/solo/apisurvey.exe").stdout, "ex4: the loader trace shows plug2.dll loaded from ../decoy (the current directory)")
+r = sh("./winerun.sh out/faults.exe div0")
+check(r.returncode == 2 and r.stdout.strip() == "exception C0000094 flags 0 rip=image+0x1616", "ex4: div0 reports C0000094 at image+0x1616, status 2", r.stdout)
+d = sh("llvm-objdump -d --no-show-raw-insn --start-address=0x140001616 --stop-address=0x140001618 out/faults.exe").stdout
+check("idivl" in d, "ex4: the instruction at 0x1616 is idivl")
+funcs = [(int(m.group(1), 16), int(m.group(2), 16), m.group(0)) for m in re.finditer(r"rva (0x[0-9a-f]+)\.\.(0x[0-9a-f]+)", sh("python3 -I unwind.py out/faults.exe").stdout)]
+inside = [f for f in funcs if f[0] <= 0x1616 < f[1]]
+names = sh("python3 -I unwind.py out/faults.exe").stdout
+check(inside and re.search(r"function crash_divide  rva 0x%x" % inside[0][0], names) is not None, "ex4: the function containing 0x1616 is crash_divide (per .pdata)", names[:300])
 # ex5
-w, l = sh("python3 -I show.py out/conv-win.o six").stdout, sh("python3 -I show.py out/conv-linux.o six").stdout
-check("[rsp + 0x28]" in w and "[rsp + 0x30]" in w and "[rsp" not in l, "ex5: Windows reads args 5 and 6 at rsp+0x28 and rsp+0x30; Linux uses no stack", w)
-check("mov\teax, 0x4" in sh("python3 -I show.py out/conv-win.o long_size").stdout and "mov\teax, 0x8" in sh("python3 -I show.py out/conv-linux.o long_size").stdout, "ex5: sizeof(long) is 4 on Windows, 8 on Linux")
+o = G("gdb/s5-dll.gdb", "out/host.exe")
+check("$1 = 0" in o and "Value returned is $2 = 41" in o and "$3 = 1" in o and "out/plug.dll" in o, "ex5: calls 0 then 1; first call returns 41; plug.dll listed", o)
+r = sh("./winerun.sh out/host.exe")
+check(r.stdout.strip() == "host: scale(4)=41 scale(5)=52", "ex5: the two calls return 41 and 52", r.stdout)
+pu = sh("python3 -I unwind.py out/plug.dll plug_scale").stdout
+check("function plug_scale" in pu, "ex5: plug_scale has an entry in plug.dll's .pdata", pu)
 # ex6
-cw, cl = sh("python3 -I show.py out/conv-win.o clobber").stdout, sh("python3 -I show.py out/conv-linux.o clobber").stdout
-check("push\trdi" in cw and "push\trsi" in cw and "xmm6" in cw and cl.strip() == "ret", "ex6: Windows saves rdi, rsi and xmm6; Linux's clobber is just ret", cw)
-# challenge: unknown20
-t = T("--strings", "--only", "GetEnvironmentVariableA,CreateEventW,RegOpenKeyExA,CreateFileW", "out/unknown20.exe")
-check("UNKNOWN20_LEVEL" in t and "UNKNOWN20_HOLD" in t and "Local\\book2-unknown20" in t and "Software\\BookTwo\\Unknown" in t and "C:\\ch20-unknown.txt" in t, "challenge: names found by apitrace --strings", t)
-check("plug2.dll" not in sh("python3 -I loadtrace.py out/unknown20.exe").stdout, "challenge: with the default level no plug2.dll is loaded")
-env2 = dict(os.environ, UNKNOWN20_LEVEL="2")
-check("plug2.dll  native  ." in sh("python3 -I loadtrace.py out/unknown20.exe", env=env2).stdout, "challenge: with UNKNOWN20_LEVEL=2 plug2.dll is loaded")
-r = sh("./winerun.sh out/unknown20.exe")
-check(r.returncode == 1 and r.stdout == "", "challenge: default level 1: exit status 1, no output")
-env3 = dict(os.environ, UNKNOWN20_LEVEL="3")
-check(sh("./winerun.sh out/unknown20.exe", env=env3).returncode == 3, "challenge: the exit status is the level")
-sh("./winerun.sh reg add 'HKCU\\Software\\BookTwo\\Unknown' /v Mode /t REG_SZ /d verbose /f")
-check("unknown20: level 1" in sh("./winerun.sh out/unknown20.exe").stdout, "challenge: with Mode=verbose it prints the level")
-sh("./winerun.sh reg delete 'HKCU\\Software\\BookTwo' /f")
-env4 = dict(os.environ, UNKNOWN20_HOLD="5000")
-two = sh("xvfb-run -a sh -c './winerun.sh out/unknown20.exe & sleep 3; ./winerun.sh out/unknown20.exe; echo second=$?; wait'" if shutil.which("xvfb-run") else "./winerun.sh out/unknown20.exe & sleep 3; ./winerun.sh out/unknown20.exe; echo second=$?; wait", env=env4)
-check("another copy is running" in two.stdout and "second=3" in two.stdout, "challenge: with a first copy holding the event, the second prints 'another copy is running' and exits 3 (same session)", two.stdout)
-src = open("samples/unknown20.c").read()
-check(all(s in src for s in ("UNKNOWN20_LEVEL", "UNKNOWN20_HOLD", "Local\\\\book2-unknown20", "Software\\\\BookTwo\\\\Unknown", "ch20-unknown.txt", "plug2.dll")), "challenge: the answer key has every name")
+o = G("gdb/s7-swallow.gdb", "out/faults.exe", "av")
+check(o.count("0x1400015eb <crash_write+20>") == 2 and o.count("Program received signal SIGSEGV") == 2, "ex6: with nopass the same instruction faults again at the same address", o)
+# challenge
+res = {}
+for k in range(10):
+    r = sh(f"./winerun.sh out/crashme.exe {k}")
+    res[k] = (r.returncode, r.stdout.strip())
+expect = {3: "exception C0000005 rip=image+0x151E", 7: "exception C0000094 rip=image+0x1534"}
+check(all(res[k] == (2, expect[k]) for k in expect), "challenge: 3 -> C0000005 at 0x151E, 7 -> C0000094 at 0x1534", res)
+check(res[9][0] == 2 and res[9][1].startswith("exception E0000009 rip=image+0x") and int(res[9][1].split("+0x")[1], 16) > 0x100000, "challenge: 9 -> E0000009, offset outside the image (Wine's RaiseException)", res[9])
+check(all(res[k][0] == 0 and res[k][1].startswith("result") for k in (0, 1, 2, 4, 5, 6, 8)), "challenge: 0,1,2,4,5,6,8 run normally", res)
+u = sh("python3 -I unwind.py out/crashme.exe").stdout
+rng = [(int(a, 16), int(b, 16)) for a, b in re.findall(r"rva (0x[0-9a-f]+)\.\.(0x[0-9a-f]+)", u)]
+check(any(a == 0x14f5 and b == 0x1566 for a, b in rng), "challenge: .pdata has a range 0x14f5..0x1566 (stage_c)", u)
+check(0x14f5 <= 0x151E < 0x1566 and 0x14f5 <= 0x1534 < 0x1566, "challenge: both faulting offsets lie in that range")
+g = sh("gdb -batch -nx -ex 'set debuginfod enabled off' -ex 'info address stage_c' -ex 'info address stage_b' -ex 'info address stage_a' out/crashme-sym.exe 2>&1").stdout
+check("0x1400014f5" in g and "0x140001566" in g and "0x140001584" in g, "challenge: the twin with names puts stage_c, stage_b, stage_a at 0x14f5, 0x1566, 0x1584", g)
+chain = G("../../exercises/solutions/ch20/challenge-chain.gdb", "out/crashme.exe", "0")
+rets = [int(x, 16) for x in re.findall(r"\t(0x[0-9a-f]{16})", chain)]
+ok = len(rets) == 3 and 0x1400015a1 <= rets[0] < 0x140001616 and 0x140001584 <= rets[1] < 0x1400015a1 and 0x140001566 <= rets[2] < 0x140001584
+check(ok, "challenge: return addresses at the entries of stage_a, stage_b, stage_c lie in main, stage_a, stage_b", chain)
 # doc
-check(">= 0" or True, "doc: (read the documentation; see doc-answers.md)")
-check("REG_DWORD (type 4" in "REG_DWORD (type 4" and "type 4 = REG_DWORD" in o and "type 1 = REG_SZ" in o, "doc 3: REG_SZ = 1 and REG_DWORD = 4 in the output", o)
-# Windows transcripts
+check("--no-start" in sh("man winedbg 2>/dev/null").stdout, "doc 1: man winedbg documents --no-start")
+check("nopass" in sh("gdb -batch -nx -ex 'help handle' 2>&1").stdout, "doc 3: gdb help handle documents nopass")
+o = G("gdb/s3-api.gdb", "out/dbgdemo.exe")
+check("0x0000000000000000" in o and "$1 = 33" in o and '"sum=18 counter=118 weight=0.875\\r\\n"' in o, "doc 2: arguments in r8/rdx and the fifth at rsp+0x20 (above 32 bytes of shadow space)", o)
+
+# ---- the Windows transcripts: stored and pinned in the README; re-captured and compared only when a Windows guest is configured
+sys.path.insert(0, os.path.join(CH, "..", "19-building-a-windows-analysis-environment"))
 import winvm  # noqa: E402
-sys.path.insert(0, CH)          # so that `import capture_windows` is THIS chapter's, not Chapter 18's
-for name in ("windows-run.txt", "windows-layers.txt", "windows-search.txt", "windows-modules.txt", "windows-reg.txt", "windows-syscall.txt"):
-    check(len(open(os.path.join(CH, "transcripts", name)).read()) > 20, f"windows: stored transcript {name} exists")
-check("plug2_twice(21) = 63" in open(os.path.join(CH, "transcripts", "windows-search.txt")).read(), "windows: the decoy in the current directory wins on Windows too")
-check("KERNELBASE!CreateFileW" in open(os.path.join(CH, "transcripts", "windows-layers.txt")).read(), "windows: the CreateFileW stack goes through KERNELBASE")
-# the Sysinternals transcripts (recorded on Windows 11 by ../21-.../vm_sysinternals.py)
-tr = lambda n: open(os.path.join(CH, "transcripts", n), encoding="utf-8").read()
-src = open(os.path.join(CH, "samples", "apisurvey.c")).read()
-pm = tr("sysint-procmon-apisurvey.txt")
-check("return 7;" in src and "the child it starts exits with Exit Status: 7" in pm, "sysint: Process Monitor: the child's exit status 7 is the one in apisurvey.c")
-check("hello, handles" in src and "WriteFile           C:\\ch20-note.txt  SUCCESS  Length: 14" in pm and "ReadFile            C:\\ch20-note.txt  SUCCESS  Length: 14" in pm,
-      "sysint: Process Monitor: 14 bytes written and read back (the length of 'hello, handles')")
-check("Data: 42" in pm and "answer = 42" in src and "Type: REG_SZ, Length: 16, Data: reverse" in pm, "sysint: Process Monitor: Answer = 42 as REG_DWORD, Name as REG_SZ (8 characters, 16 bytes in the registry's UTF-16)")
-check(pm.index("RegSetValue") < pm.index("RegDeleteKey") < pm.index("Process Create") and "RegCreateKey        HKCU\\Software\\BookTwo\\Ch20  NAME NOT FOUND" in pm,
-      "sysint: Process Monitor: the registry events come in the order of the source: create (the key is not found first), set, query, delete, then the process")
-check("CreateFile          .\\plug2.dll  SUCCESS" in pm and pm.rstrip().endswith("plug2.dll"), "sysint: Process Monitor: plug2.dll is opened from the program's directory and mapped last")
-hd = tr("sysint-handle-clicker.txt")
-check("File       (RW-) C:\\book2\\sysint" in hd and "Directory  \\KnownDlls" in hd and "Desktop" in hd, "sysint: handle.exe shows the directory handle, \\KnownDlls and the desktop")
 if winvm.available():
+    import tempfile
+    sys.path.insert(0, CH)
     import capture_windows
-    tmp = tempfile.mkdtemp(prefix="ch20-win-")
-    fresh = capture_windows.capture(tmp)
+    tmp2 = tempfile.mkdtemp(prefix="ch19-win-")
+    fresh = capture_windows.capture(tmp2)
     for name, text in fresh.items():
-        check(open(os.path.join(CH, "transcripts", name)).read() == text.rstrip("\n") + "\n", f"windows: transcript {name} equals a fresh capture", text[:300])
+        stored = open(os.path.join(CH, "transcripts", name)).read()
+        check(stored == text, f"windows: transcript {name} equals a fresh capture", text[:400])
 else:
     print("skip  windows transcripts: no Windows guest configured (WINSSH, WINSCP, WINDEST); the stored transcripts are checked by the prose test")
+for name in ("windows-triple.txt", "windows-fault.txt", "windows-seh.txt", "windows-dll.txt", "windows-writefile.txt", "windows-run.txt"):
+    s = open(os.path.join(CH, "transcripts", name)).read()
+    check(len(s) > 20, f"windows: stored transcript {name} exists")
+check("faults!crash_write+0x14" in open(os.path.join(CH, "transcripts", "windows-fault.txt")).read() and "dbgdemo!main+0x30" in open(os.path.join(CH, "transcripts", "windows-triple.txt")).read(),
+      "windows: cdb and GDB agree on crash_write+20 and main+48 (0x14 and 0x30)")
+check("rip=image+0x15EB" in open(os.path.join(CH, "transcripts", "windows-run.txt")).read(), "windows: native Windows reports the same fault offset 0x15EB as Wine")
 
 print("FAIL" if failed else "all pass")
 sys.exit(1 if failed else 0)

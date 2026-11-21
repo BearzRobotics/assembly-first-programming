@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
 """check_ch24.py - re-derive the Chapter 24 exercise answers (run `make` in the chapter directory first)."""
 import os
+import re
+import struct
 import subprocess
 import sys
+import tempfile
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CH = os.path.join(HERE, "..", "..", "..", "chapters", "24-reverse-engineering-network-protocols")
+CH = os.path.join(HERE, "..", "..", "..", "chapters", "24-reverse-engineering-binary-file-formats")
 os.chdir(CH)
 sys.path.insert(0, CH)
 sys.path.insert(0, HERE)
-import kvp
-import kvp2_scan
-import probe
+import qsb_parse
+import zpk
 failed = 0
+
+
+def sh(cmd):
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=CH, timeout=300)
 
 
 def check(ok, what, detail=""):
@@ -20,72 +27,99 @@ def check(ok, what, detail=""):
     print(("pass  " if ok else "FAIL  ") + what)
     if not ok:
         failed += 1
-        print("      " + str(detail)[:500])
-
-
-def sh(cmd):
-    return subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=CH, timeout=120).stdout
+        print("      " + str(detail)[:400])
 
 
 subprocess.run(["make", "-s"], cwd=CH, check=True, capture_output=True)
 
-# ex1 / ex2
-hexl = sh("./demos.sh capture_hex").splitlines()
-check(hexl[0] == "> 01 01 00 07 4b 56 50 01 6b 76 63 3f" and kvp.checksum(bytes.fromhex(hexl[0][2:])[:-1]) == 0x3f
-      and sum(bytes.fromhex("01010007 4b565001 6b7663")) == 0x23f, "ex1: the HELLO frame, and its checksum 0x23f -> 0x3f")
-check(kvp.encode(3, 9, b"ab").hex(" ") == "03 09 00 02 61 62 d1", "ex2: GET 'ab' seq 9 = 03 09 00 02 61 62 d1")
+# ex1
+heads = {f: open(f"out/demo/unknown/{f}", "rb").read(6).hex() for f in ("a.bin", "b.bin", "c.bin", "d.bin")}
+fb = {f: sh(f"file -b out/demo/unknown/{f}").stdout for f in heads}
+check(heads == {"a.bin": "5a504b020100", "b.bin": "d75153420d0a", "c.bin": "1f8b08000000", "d.bin": "7f454c460201"}
+      and fb["a.bin"].strip() == "data" and fb["b.bin"].strip() == "data" and "gzip" in fb["c.bin"] and "ELF 64-bit" in fb["d.bin"],
+      "ex1: a=ZPK v2, b=data (QSB), c=gzip, d=ELF", (heads, fb))
+
+# ex2
+one = open("out/demo/one.zpk", "rb").read()
+i = one.index(b"\x08tiny.txt")
+nl = one[i]
+meth = one[i + 1 + nl]
+rl, sl = struct.unpack(">II", one[i + 2 + nl:i + 10 + nl])
+crc = struct.unpack("<I", one[i + 10 + nl:i + 14 + nl])[0]
+check((nl, meth, rl, sl, crc) == (8, 0, 3, 3, 0xed6f7a7a) and zlib.crc32(b"hi\n") == crc, "ex2: tiny.txt entry: name 8, stored, raw 3, stored 3, CRC 0xed6f7a7a")
 
 # ex3
-r = probe.run("./out/kvd", "seq-echo")
-check("seq 200: NOTFOUND" in r[1], "ex3: the server echoes seq 200", r)
-two = probe.show(probe.batch("./out/kvd", [probe.HELLO, kvp.encode(3, 5, b"a"), kvp.encode(3, 5, b"a")]))
-check(two[0].count("seq 5: NOTFOUND") == 2, "ex3: the same seq twice is answered twice (not checked)", two)
-
-# ex3: the C client's counter wraps modulo 256
-subprocess.run(["./kvsession.sh", "./out/kvd", "./out/kvc", "out/demo/wrap.log"] + ["get a"] * 300, cwd=CH, capture_output=True, timeout=120)
-import ast
-seqs = []
-for line in open("out/demo/wrap.log"):
-    tag, _n, rest = line.split(" ", 2)
-    if tag == "C>S":
-        seqs += [s for _t, s, _p in kvp.frames(ast.literal_eval(rest.strip()))]
-check(seqs[:3] == [1, 2, 3] and 255 in seqs and 0 in seqs and seqs[255] == 0, "ex3: kvc's sequence numbers wrap modulo 256 (the 256th request has seq 0)", seqs[250:260])
+t = bytearray(open("out/demo/tiny.zpk", "rb").read())
+t[-1] ^= 1
+try:
+    zpk.parse(bytes(t)); r1 = "accepted"
+except zpk.ZpkError as e:
+    r1 = str(e)
+t2 = bytearray(t)
+t2[-7:-3] = struct.pack("<I", zlib.crc32(bytes(t2[-3:])))   # the entry's own CRC, recomputed for the changed data
+try:
+    zpk.parse(bytes(t2)); r2 = "accepted"
+except zpk.ZpkError as e:
+    r2 = str(e)
+check(r1 == "file checksum mismatch" and r2 == "file checksum mismatch", "ex3: a changed stored byte, and a changed byte plus fixed entry CRC, both fail the file checksum", (r1, r2))
+t3 = bytearray(t2)
+t3[12:16] = struct.pack("<I", zlib.crc32(bytes(t3[16:])))
+try:
+    v, es = zpk.parse(bytes(t3)); r3 = es[0]["data"]
+except zpk.ZpkError as e:
+    r3 = str(e)
+check(isinstance(r3, bytes) and r3 != b"hi\n", "ex3: with both checksums recomputed the altered archive is valid (a checksum is not a signature)", r3)
 
 # ex4
-p = probe.run("./out/kvd", "pipelined")
-check(p == ["seq 1: WELCOME: session 0x00001000, max value 64; seq 2: OK; seq 3: VALUE: 'v'"], "ex4: three requests in one send, three answers", p)
-tr = sh("./demos.sh tcp_strace")
-check('read(3, "\\201\\1\\0\\6", 4)' in tr and "read(3, " in tr and ", 7)" in tr, "ex4: the client reads a 4-byte header, then the rest (7 bytes for WELCOME)", tr)
+def packed(n):
+    with tempfile.TemporaryDirectory() as d:
+        open(f"{d}/x", "wb").write(b"a" * n)
+        subprocess.run(["./out/zpkw", f"{d}/x.zpk", f"{d}/x"], check=True)
+        b = open(f"{d}/x.zpk", "rb").read()
+        return b[18], b[31:]
+m256, d256 = packed(256)
+m255, d255 = packed(255)
+check((m256, d256) == (1, bytes([255, 0x61, 1, 0x61])) and (m255, d255) == (1, bytes([255, 0x61])), "ex4: 256 identical bytes -> ff 61 01 61; 255 -> ff 61")
 
 # ex5
-k = probe.run("./out/kvd", "keys-64")
-sf = probe.run("./out/kvd", "store-full")
-check("seq 3: ERROR: code 3, 'value too long'" in k and "seq 10: ERROR: code 7, 'store full'" in sf and sf[-1] == "seq 20: OK",
-      "ex5: 64 bytes fit, 65 do not; the ninth key does not, an update does", (k, sf))
-check(kvp.describe(0x81, bytes.fromhex("000010000040")).endswith("max value 64"), "ex5: WELCOME announces the 64-byte limit")
+def mt(env):
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(f"{env} ./out/zpkw -2 {d}/t.zpk out/inputs/tiny.txt", shell=True, check=True)
+        return open(f"{d}/t.zpk", "rb").read()[26:30]
+check(mt("") == bytes.fromhex("00f15365") and mt("ZPK_MTIME=1") == bytes.fromhex("01000000") and "ZPK_MTIME" in sh("strings -n 5 out/zpkw").stdout,
+      "ex5: ZPK_MTIME (found by strings) sets the four bytes at offset 26; default 1700000000")
 
 # ex6
-u = sh("./demos.sh udp_strace")
-check('sendto(3, "KVP?", 4, 0' in u and 'recvfrom(3, "KVP1 tcp=18401\\n"' in u and "connect(" not in u, "ex6: UDP: sendto and recvfrom, no connect, text answer", u)
-check(probe.run("./out/kvd", "udp-junk") == ["udp reply: (none within 1 s)"], "ex6: a datagram that is not 'KVP?' gets no answer")
+check(sh("objdump -d -M intel out/zpkw | grep -c edb88320").stdout.strip() == "1" and sh("strings -n 5 out/zpkw | grep -cx ZPK").stdout.strip() == "0"
+      and sh("strings -n 3 out/zpkw | grep -cx ZPK").stdout.strip() == "1", "ex6: one 0xedb88320 immediate; ZPK is invisible to strings -n 5, found with -n 3")
+
+# ex7
+v, es = zpk.parse(open("out/wild.zpk", "rb").read())
+blob = open("out/wild.zpk", "rb").read()
+stored = blob[blob.index(b"\x0areadme.txt") + 1 + 10 + 1 + 4 + 12:][:es[0]["stored_len"]]
+text = es[0]["data"]
+check(stored[:2].hex() == "78da" and (es[0]["raw_len"], es[0]["stored_len"]) == (318, 63) and zlib.compress(text, 9)[:2].hex() == "78da"
+      and zlib.compress(text, 6)[:2].hex() == "789c" and zlib.compress(text, 1)[:2].hex() == "7801", "ex7: wild.zpk entry 1: 318 -> 63 bytes, header 78 da (level 9); levels 6 and 1 give 78 9c, 78 01")
+
+# doc
+check(sh("file --mime-type -b out/demo/unknown/a.bin").stdout.strip() == "application/octet-stream"
+      and sh("file --mime-type -b out/demo/unknown/c.bin").stdout.strip() == "application/gzip"
+      and open("out/demo/unknown/c.bin", "rb").read()[:8].hex() == "1f8b080000000000", "doc: --mime-type; gzip -n header has no name and time 0")
 
 # challenge
-v1 = kvp2_scan.accepted(kvp2_scan.scan("./out/kvd2", 1))
-v2 = kvp2_scan.accepted(kvp2_scan.scan("./out/kvd2", 2))
-check(sorted(v1) == [2, 3, 4, 5] and sorted(v2) == [2, 3, 4, 5, 6, 7], "challenge: the scan finds 0x06 and 0x07, and only in a version 2 session", (sorted(v1), sorted(v2)))
-check(v2[6][0] == 0x85 and len(v2[6][1]) == 2, "challenge: 0x06 is answered by response type 0x85 with 2 bytes", v2[6])
-h2 = kvp.encode(1, 1, b"KVP\x02probe")
-reqs = [h2, kvp.encode(6, 2), kvp.encode(2, 3, b"\x04blue" + b"ish"[:0] + b"b"), kvp.encode(2, 4, b"\x01xy"), kvp.encode(6, 5),
-        kvp.encode(7, 6, b"\x04blue" + b"ish"), kvp.encode(3, 7, b"blue"), kvp.encode(7, 8, b"\x04nope" + b"z"),
-        kvp.encode(7, 9, b"\x04blue" + b"z" * 70), kvp.encode(4, 10, b"x"), kvp.encode(6, 11), kvp.encode(6, 12, b"ignored")]
-(_, data, _), = probe.batch("./out/kvd2", reqs)
-got = {s: (t, pl) for t, s, pl in kvp.frames(data)}
-check(got[2] == (0x85, b"\x00\x00") and got[5] == (0x85, b"\x00\x02") and got[11] == (0x85, b"\x00\x01") and got[12] == (0x85, b"\x00\x01"),
-      "challenge: COUNT answers 0, 2, 1 keys (and ignores a payload)", got)
-check(got[6] == (0x80, b"") and got[7] == (0x82, b"b" + b"ish"[:0] + b"ish"), "challenge: APPEND adds to the end of the value ('b' + 'ish' = 'bish')", got)
-check(got[8] == (0x83, b"") and got[9][0] == 0x8F and got[9][1][0] == 3, "challenge: APPEND on a missing key is NOTFOUND; too long is ERROR 3", got)
-disc = sh("./out/kvd2 18401 > out/demo/d2.out & sp=$!; for i in $(seq 1 100); do grep -q ready out/demo/d2.out && break; sleep 0.05; done; ./out/kvc udp 18401; kill $sp; wait $sp 2>/dev/null")
-check(disc == "KVP2 tcp=18401\n", "challenge: kvd2's discovery answer says KVP2", disc)
-v1h = probe.show(probe.batch("./out/kvd2", [probe.HELLO, kvp.encode(6, 2)]))
-check("unknown request" in v1h[0], "challenge: in a version 1 session 0x06 is an unknown request", v1h)
+for n in (1, 2):
+    exp = open(os.path.join(HERE, f"challenge-expected-{n}.txt")).read().rstrip("\n")
+    got = "\n".join(qsb_parse.parse(open(f"out/mystery{n}.qsb", "rb").read()))
+    check(got == exp, f"challenge: parser output for mystery{n}.qsb equals the expected tree")
+m2 = open("out/mystery2.qsb", "rb").read()
+bad = 0
+for i in range(len(m2)):
+    for bit in range(8):
+        x = bytearray(m2); x[i] ^= 1 << bit
+        try:
+            qsb_parse.parse(bytes(x))
+            bad += 1
+        except Exception:
+            pass
+check(bad == 0, f"challenge: every single-bit change to mystery2.qsb is rejected ({8 * len(m2)} changes)", bad)
 sys.exit(1 if failed else 0)

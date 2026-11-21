@@ -1,15 +1,14 @@
-# Chapter 14, exercise 6: a survey script
+# Chapter 14, exercise 6: the cost of `malloc`
 
-`ex6-survey.py DIR` prints one line per ELF file in `DIR`: kind (the `kind` command of `elfparse.py`), the `NEEDED` libraries, the `RUNPATH` or `RPATH`, and whether the stack is executable (the `GNU_STACK` program header has the `X` flag). On `out/`:
+```console
+$ strace -e trace=brk,mmap,munmap ./out/memuser 2>&1 >/dev/null
+$ ltrace -e malloc+free+mmap+munmap ./out/memuser
+```
 
-    python3 ex6-survey.py ../../../chapters/14-elf-internals/out
+- `malloc(100)` is the first allocation, so the library **creates the heap**: `brk(NULL)` (where does the data segment end?) and a second
+  `brk` that moves the end up by **135168 bytes** (132 KiB). The 100 bytes come out of that area; the kernel is not asked again for
+  small requests.
+- `malloc(1048576)` is above the library's mapping threshold, so it is its own **`mmap` of 1052672 bytes**: the request plus **4096**
+  (one page, for the allocator's bookkeeping), and `free` of it is an immediate `munmap`.
 
-The lines that matter (checked by `check_ch14.py`):
-
-- `elfdemo` and `elfdemo_stripped`: `DYN interp=yes ... needed=libgreet.so,libc.so.6 rpath=$ORIGIN execstack=no`.
-- `elfdemo_static`: `EXEC interp=no dynamic=no`, needed `-`, rpath `-`.
-- `libgreet.so`: `DYN interp=no ... DF_1_PIE=no needed=libc.so.6`.
-- `plugin` and `plugin_key`: `rpath=/opt/plug/lib`, needed `libm.so.6,libc.so.6`.
-- `libgreet.o`: `REL` (an object file has no program headers, so the survey says `n/a`).
-
-A missing `GNU_STACK` header is itself a finding: for old binaries the kernel then assumes an *executable* stack.
+`check_ch14.py` reads the two `brk` results and the `mmap` size from a real run.

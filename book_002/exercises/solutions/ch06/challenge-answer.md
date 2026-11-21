@@ -1,9 +1,36 @@
-# Chapter 6, independent challenge - c1, c2, c3
+# Chapter 6, independent challenge - the vault (investigation report)
 
-Reports in the style of Chapter 5's investigation reports.
+**TARGET** `vault`, stripped x86-64 ELF built from `samples/vault.c` (answer key). **QUESTION** What makes a key valid? **ENVIRONMENT** Ghidra 12.2 headless, `gh.sh`, gdb.
 
-**c1** (`unsigned c1(unsigned)`). *Saw:* a shift right by 16 and an `xor` with the original; an `imul` by the constant `0x45d9f3b`; the same shift-and-`xor` again. *Concluded:* a hash "finalizer" that mixes the high bits into the low bits, multiplies, and mixes again. *Checked:* [`challenge-solutions.c`](challenge-solutions.c) agrees with the original for all 2^32 inputs.
+**FINDINGS**
 
-**c2** (`int c2(const int *a, int n)`). *Saw:* a load of the first element; a loop from index 1 with a signed comparison (`cmovg` or a `jle` over a move); gcc at `-O3` and clang at `-O2` use `pcmpgtd` and `pand`/`pandn` (an SSE2 maximum: SSE2 has no signed 32-bit `max`) on four elements at a time. *Concluded:* the maximum of the array, `n >= 1`. *Checked:* equal on 200,000 random arrays of length 1 to 50 with values from `INT_MIN` to `INT_MAX`.
+| address | finding | evidence |
+|---|---|---|
+| 0x4011a5 | `main`: takes `argc` and `argv`; with `argc == 2` it passes `argv[1]` to the checker and prints `Access granted` (exit 0) or `Access denied` (exit 1); otherwise it prints `usage: vault KEY` (exit 2) | the three `puts` strings and the three constants returned; found from the strings with cross-references (§6.8) |
+| 0x401140 | `check_key(key)`: returns 1 only when all four rules below hold, else 0 | the decompilation of this function (below) |
+| rule 1 | `strlen(key) == 8` | `sVar2 == 8` after a call to `strlen` |
+| rule 2 | `key[0] == 'K'` | `*param_1 == 0x4b` (0x4b is `K`: **convert the hexadecimal constants**) |
+| rule 3 | the sum of the 8 bytes is `3` modulo `7` | the `do ... while (pbVar4 != param_1 + 8)` loop adds the bytes; then `uVar1 % 7` is compared with 3 |
+| rule 4 | `key[1] ^ key[6] == 0x1f` | `(param_1[1] ^ param_1[6]) == 0x1f` |
 
-**c3** (`unsigned c3(unsigned)`). *Saw:* a loop that runs while the value is not zero: shift the result left, `and` the value with 1, `or`, shift the value right. *Concluded:* the bits of `x` reversed within its own length (for `x = 6 = 0b110` the result is `0b011 = 3`); not a 32-bit bit reversal, since the loop stops when `x` is zero. *Checked:* equal on 2^26 pseudo-random values and the edges `0`, `1`, `0x80000000`, `0xffffffff`.
+```text
+  uint FUN_00401140(byte *param_1)
+  {
+    sVar2 = strlen((char *)param_1);
+    uVar1 = 0;
+    if ((sVar2 == 8) && (*param_1 == 0x4b)) {
+      pbVar4 = param_1;
+      do { uVar1 = uVar1 + *pbVar4; pbVar4 = pbVar4 + 1; } while (pbVar4 != param_1 + 8);
+      uVar3 = uVar1 % 7;
+      uVar1 = 0;
+      if (uVar3 == 3) { uVar1 = (uint)((param_1[1] ^ param_1[6]) == 0x1f); }
+    }
+    return uVar1;
+  }
+```
+
+**A valid key.** Start with `K`; pick `key[1] = 'I'` (0x49), so `key[6] = 0x49 ^ 0x1f = 0x56 = 'V'`; choose the other four characters and adjust one of them until the byte sum is 3 modulo 7: **`KIgKpaVn`**. `./vault KIgKpaVn` prints `Access granted`; changing the last byte (`KIgKpaVx`) prints `Access denied`. (Other valid keys: `KkWZeitN`, `Ku9mI4jO`.)
+
+**OPEN** The checker only looks at eight bytes; nothing in the binary says where the key rules come from. **REPRODUCE** `make -C book_002/chapters/06-working-in-ghidra && ./gh.sh run vault ReDecompile 0x401140`.
+
+`check_ch06.py` runs the vault with the key (granted), with one byte changed (denied), and checks that the decompilation of the biggest function contains `0x4b`.

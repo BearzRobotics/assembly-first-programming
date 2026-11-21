@@ -1,6 +1,18 @@
-# Chapter 17, exercise 4: who compiled `Hot.step`?
+# Chapter 17, exercise 4: static against dynamic
 
-`./jit.sh`: by default `Hot::step` is compiled at tiers 3 and 4 (the C1 compiler with full profiling, then the C2 compiler); with `-Xint` (interpreter only) there is no
-compilation line for it at all; with `-XX:TieredStopAtLevel=1` only tier 1 (C1 without profiling). The program prints the same number in every mode
-(294343786); only the speed differs. Consequence for analysis: a tracer or debugger attached to the JVM sees machine code that was generated in memory a few
-milliseconds earlier and has no file on disk; the stable artifact is the class file.
+| measurement (same `lazy.c`)         | `lazy` (dynamic) | `lazy_static`   |
+|-------------------------------------|------------------|-----------------|
+| `file`                              | dynamically linked | statically linked |
+| size in bytes (this toolchain)      | 12,480           | 816,880         |
+| `NEEDED` entries                    | 1 (`libc.so.6`)  | 0               |
+| `R_X86_64_JUMP_SLOT` relocations    | 1 (`puts`)       | 0               |
+| `R_X86_64_IRELATIVE` relocations    | 0                | 22              |
+| symbols in `nm` (not stripped)      | see check        | 1,925           |
+
+`IRELATIVE` relocations are the static program's version of lazy resolution: the symbol is an `STT_GNU_IFUNC` (for example `memcpy`, which has an
+implementation per CPU feature level), and the start-up code calls its resolver function to choose the implementation, so even a static program has
+a small loader inside it (`apply_irel`).
+
+`LD_PRELOAD=./out/libshim_time.so ./out/clock` prints `year 1970`; the same on `clock_static` prints `year 2026`: nothing is loaded before a static
+program's libc, because its libc is inside it. For analysis, the lesson is the other half: a static stripped program has no import table, so its libc
+functions have to be recognized by their bodies (Chapter 11).

@@ -35,7 +35,7 @@ All 91 stored files: 172.7 MB. Each entry states its licence status in one line.
 - source: <https://sourceware.org/gdb/current/onlinedocs/gdb.pdf>
 - licence status: **permissive licence: GFDL-1.3**
 - evidence: The PDF's own copyright page: 'Permission is granted to copy, distribute and/or modify this document under the terms of the GNU Free Documentation License, Version 1.3 or any later version'. Stored verbatim, which keeps the Invariant Sections and cover texts the gdb, gcc and make manuals carry.
-- cited by: Book 1 Ch 02, Book 1 Ch 03, Book 1 Ch 07, Book 1 Ch 09, Book 1 Ch 23, Book 1 E (appendix), Book 2 Ch 11, Book 2 appendix H, resources.md
+- cited by: Book 1 Ch 02, Book 1 Ch 03, Book 1 Ch 07, Book 1 Ch 09, Book 1 Ch 23, Book 1 E (appendix), Book 2 Ch 12, Book 2 appendix H, resources.md
 - fetch status: ok
 
 ### GNU gcc manual (PDF, current release)
@@ -67,7 +67,7 @@ All 91 stored files: 172.7 MB. Each entry states its licence status in one line.
 - source: <https://www.rfc-editor.org/rfc/rfc768.txt>
 - licence status: **permissive licence: IETF Trust Legal Provisions 5 (TLP-5)**
 - evidence: https://trustee.ietf.org/documents/trust-legal-provisions/tlp-5/ : the Trust grants a worldwide right 'to copy, publish, display and distribute IETF Contributions and IETF Documents in full and without modification'. Stored unmodified.
-- cited by: Book 2 Ch 24, Book 3 Ch 13
+- cited by: Book 2 Ch 25, Book 3 Ch 13
 - fetch status: ok
 
 ### RFC 1950 (zlib)
@@ -75,7 +75,7 @@ All 91 stored files: 172.7 MB. Each entry states its licence status in one line.
 - source: <https://www.rfc-editor.org/rfc/rfc1950.txt>
 - licence status: **permissive licence: IETF Trust Legal Provisions 5 (TLP-5)**
 - evidence: https://trustee.ietf.org/documents/trust-legal-provisions/tlp-5/ : the Trust grants a worldwide right 'to copy, publish, display and distribute IETF Contributions and IETF Documents in full and without modification'. Stored unmodified.
-- cited by: Book 2 Ch 23, Book 2 Ch 33
+- cited by: Book 2 Ch 24, Book 2 Ch 34
 - fetch status: ok
 
 ### RFC 1951 (deflate)
@@ -83,7 +83,7 @@ All 91 stored files: 172.7 MB. Each entry states its licence status in one line.
 - source: <https://www.rfc-editor.org/rfc/rfc1951.txt>
 - licence status: **permissive licence: IETF Trust Legal Provisions 5 (TLP-5)**
 - evidence: https://trustee.ietf.org/documents/trust-legal-provisions/tlp-5/ : the Trust grants a worldwide right 'to copy, publish, display and distribute IETF Contributions and IETF Documents in full and without modification'. Stored unmodified.
-- cited by: Book 2 Ch 23
+- cited by: Book 2 Ch 24
 - fetch status: ok
 
 ### RFC 1952 (gzip)
@@ -91,7 +91,7 @@ All 91 stored files: 172.7 MB. Each entry states its licence status in one line.
 - source: <https://www.rfc-editor.org/rfc/rfc1952.txt>
 - licence status: **permissive licence: IETF Trust Legal Provisions 5 (TLP-5)**
 - evidence: https://trustee.ietf.org/documents/trust-legal-provisions/tlp-5/ : the Trust grants a worldwide right 'to copy, publish, display and distribute IETF Contributions and IETF Documents in full and without modification'. Stored unmodified.
-- cited by: Book 2 Ch 23, Book 2 Ch 27, Book 2 Ch 33, Book 2 Ch 35
+- cited by: Book 2 Ch 24, Book 2 Ch 28, Book 2 Ch 34, Book 2 Ch 36
 - fetch status: ok
 
 ### RFC 3629 (UTF-8)
@@ -107,7 +107,7 @@ All 91 stored files: 172.7 MB. Each entry states its licence status in one line.
 - source: <https://www.rfc-editor.org/rfc/rfc9112.txt>
 - licence status: **permissive licence: IETF Trust Legal Provisions 5 (TLP-5)**
 - evidence: https://trustee.ietf.org/documents/trust-legal-provisions/tlp-5/ : the Trust grants a worldwide right 'to copy, publish, display and distribute IETF Contributions and IETF Documents in full and without modification'. Stored unmodified.
-- cited by: Book 2 Ch 24
+- cited by: Book 2 Ch 25
 - fetch status: ok
 
 ### RFC 9293 (TCP)
@@ -115,7 +115,7 @@ All 91 stored files: 172.7 MB. Each entry states its licence status in one line.
 - source: <https://www.rfc-editor.org/rfc/rfc9293.txt>
 - licence status: **permissive licence: IETF Trust Legal Provisions 5 (TLP-5)**
 - evidence: https://trustee.ietf.org/documents/trust-legal-provisions/tlp-5/ : the Trust grants a worldwide right 'to copy, publish, display and distribute IETF Contributions and IETF Documents in full and without modification'. Stored unmodified.
-- cited by: Book 2 Ch 24, Book 3 Ch 13
+- cited by: Book 2 Ch 25, Book 3 Ch 13
 - fetch status: ok
 
 ### RISC-V ISA manual, release riscv-isa-release-5f1104a-2026-11-17 (unprivileged + privileged, PDF)
@@ -187,7 +187,7 @@ All 91 stored files: 172.7 MB. Each entry states its licence status in one line.
 - source: <https://raw.githubusercontent.com/MicrosoftDocs/win32/docs/desktop-src/Debug/pe-format.md>
 - licence status: **permissive licence: CC-BY-4.0**
 - evidence: The repository's LICENSE is Creative Commons Attribution 4.0 International (code samples: LICENSE-CODE, MIT). https://github.com/MicrosoftDocs/win32/blob/docs/LICENSE. Markdown source, not the rendered page.
-- cited by: Book 1 Ch 25, Book 2 Ch 03
+- cited by: Book 1 Ch 25, Book 2 Ch 3
 - fetch status: ok
 
 ### Microsoft Learn source: docs/build/x64-calling-convention.md (cpp-docs)
@@ -403,7 +403,7 @@ All 91 stored files: 172.7 MB. Each entry states its licence status in one line.
 - source: <https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip>
 - licence status: **permissive licence: Apache-2.0**
 - evidence: The release's LICENSE file is the Apache License 2.0 (copied below). Copied from the unpacked release.
-- cited by: Book 2 Ch 02, Book 2 Ch 05, Book 2 appendix B
+- cited by: Book 2 Ch 02, Book 2 Ch 06, Book 2 appendix B
 - fetch status: ok
 
 ### Ghidra 12.2 CheatSheet.html (from the PUBLIC release)
@@ -411,7 +411,7 @@ All 91 stored files: 172.7 MB. Each entry states its licence status in one line.
 - source: <https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip>
 - licence status: **permissive licence: Apache-2.0**
 - evidence: As above.
-- cited by: Book 2 Ch 05, Book 2 appendix B
+- cited by: Book 2 Ch 06, Book 2 appendix B
 - fetch status: ok
 
 ### Ghidra LICENSE (Apache-2.0)
@@ -525,7 +525,7 @@ All 91 stored files: 172.7 MB. Each entry states its licence status in one line.
 - source: <https://cdrdv2.intel.com/v1/dl/getContent/671200>
 - licence status: **free download from vendor; redistribution not explicitly granted (committed on the repository owner's decision)** (Intel copyright, redistribution not explicitly granted)
 - note: Free to download from the vendor's site; redistribution not explicitly granted. Landing page: https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html. The combined file is under 50 MB, so the per-volume files are not needed.
-- cited by: Book 1 B (appendix), Book 1 C (appendix), Book 1 Ch 01, Book 1 Ch 02, Book 1 Ch 03, Book 1 Ch 04, Book 1 Ch 05, Book 1 Ch 06, Book 1 Ch 07, Book 1 Ch 08, Book 1 Ch 09, Book 1 Ch 10, Book 1 Ch 11, Book 1 Ch 12, Book 1 Ch 16, Book 1 Ch 23, Book 1 Ch 31, Book 2 Ch 04, Book 2 Ch 09, Book 2 appendix C, Book 3 Ch 02, Book 3 Ch 06, Book 3 Ch 16, Book 3 Ch 17, Book 3 Ch 18, Book 3 Ch 19, Book 3 Ch 35, resources.md
+- cited by: Book 1 B (appendix), Book 1 C (appendix), Book 1 Ch 01, Book 1 Ch 02, Book 1 Ch 03, Book 1 Ch 04, Book 1 Ch 05, Book 1 Ch 06, Book 1 Ch 07, Book 1 Ch 08, Book 1 Ch 09, Book 1 Ch 10, Book 1 Ch 11, Book 1 Ch 12, Book 1 Ch 16, Book 1 Ch 23, Book 1 Ch 31, Book 2 Ch 04, Book 2 Ch 10, Book 2 appendix C, Book 3 Ch 02, Book 3 Ch 06, Book 3 Ch 16, Book 3 Ch 17, Book 3 Ch 18, Book 3 Ch 19, Book 3 Ch 35, resources.md
 - fetch status: ok
 
 ### Intel 64 and IA-32 Architectures Optimization Reference Manual, Volume 1 (248966)
@@ -581,7 +581,7 @@ All 91 stored files: 172.7 MB. Each entry states its licence status in one line.
 - source: <https://refspecs.linuxfoundation.org/elf/elf.pdf>
 - licence status: **free download from vendor; redistribution not explicitly granted (committed on the repository owner's decision)** (TIS Committee / Intel copyright, redistribution not explicitly granted)
 - note: Free to download from the vendor's site; redistribution not explicitly granted. The PDF carries trademark notices and no licence grant.
-- cited by: Book 1 Ch 23, Book 1 Ch 24, Book 2 Ch 03, Book 2 Ch 14
+- cited by: Book 1 Ch 23, Book 1 Ch 24, Book 2 Ch 03, Book 2 Ch 15
 - fetch status: ok
 
 ### System V ABI, Intel386 architecture processor supplement 1.1 (hjl-tools wiki)
@@ -738,7 +738,7 @@ All 91 stored files: 172.7 MB. Each entry states its licence status in one line.
 
 ## C. Cited but not stored
 
-- **Project Zero vulnerability disclosure policy; CERT Guide to Coordinated Vulnerability Disclosure; ISO/IEC 29147**: Fetched or cited by Book 2 Chapter 31 (the first two were fetched on 2026-11-17 from googleprojectzero.blogspot.com and certcc.github.io/CERT-Guide-to-CVD; ISO/IEC 29147 is a paid standard and was not read). Their licences were not checked, so nothing is stored.
+- **Project Zero vulnerability disclosure policy; CERT Guide to Coordinated Vulnerability Disclosure; ISO/IEC 29147**: Fetched or cited by Book 2 Chapter 32 (the first two were fetched on 2026-11-17 from googleprojectzero.blogspot.com and certcc.github.io/CERT-Guide-to-CVD; ISO/IEC 29147 is a paid standard and was not read). Their licences were not checked, so nothing is stored.
 - **man pages (man7.org, 45 links)**: Shipped with Ubuntu: `man 2 write` etc. The text cites man7.org for a stable URL.
 - **sourceware.org / gcc.gnu.org HTML pages**: Covered by the cached GNU PDFs above (same text).
 - **Arm Architecture Reference Manual (developer.arm.com ddi0487)**: Arm's terms do not allow redistribution; the page is a moving 'latest' HTML target, so there is nothing stable to hash.

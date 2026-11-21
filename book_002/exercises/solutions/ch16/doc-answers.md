@@ -1,9 +1,5 @@
-# Chapter 16, documentation exercise: `man ld.so`
+# Chapter 16, documentation exercise
 
-1. `LD_BIND_NOW` ("since glibc 2.1.1"): "If set to a nonempty string, causes the dynamic linker to resolve all symbols at program startup instead of deferring
-   function call resolution to the point when they are first referenced. This is useful when using a debugger."
-2. Experiment: `python3 ldorder.py out/lazy` says `puts` is bound AFTER the loader hands control to the program; with `LD_BIND_NOW=1` in the environment
-   the same command says BEFORE. (`ldorder.py` reads the loader's own `LD_DEBUG=bindings,files` log.)
-3. The search order for a dependency without a slash is `DT_RPATH` (if no `DT_RUNPATH`), `LD_LIBRARY_PATH`, `DT_RUNPATH`, the cache `/etc/ld.so.cache`, the default
-   directories: this is what exercise 1 tested.
-4. `LD_PRELOAD` and `LD_LIBRARY_PATH` are ignored in secure-execution mode (set-user-ID programs): not run here, said from the manual.
+1. **RVA to file offset** (PE Format, "Section Table" and the description of `VirtualAddress` and `PointerToRawData`): `offset = RVA - section.VirtualAddress + section.PointerToRawData`, for an RVA inside a section's raw data; an RVA below `SizeOfHeaders` is its own offset. `check_ch16.py` applies it to five RVAs of `pedemo.exe` (in `.text`, `.rdata`, `.idata`, `.rsrc`) and compares the bytes with `objdump -s --start-address=<ImageBase+RVA>`.
+2. **Base relocation types** (PE Format, "The .reloc Section (Image Only)"): the 4-bit type is in the top of each 16-bit entry. `0` is `IMAGE_REL_BASED_ABSOLUTE`: "skipped; used to pad a block"; `3` is `HIGHLOW` (32-bit, in 32-bit images); `10` is **`DIR64`** (add the delta to the 64-bit field). In `widget.dll` the types **10 and 0** occur, in `mystery.dll` only **10** (checked). Each block is padded to a 32-bit boundary (checked: every block size is a multiple of 4), and the padding entry is type 0, so a block with an odd number of real entries ends with one: `widget.dll` has 31 real entries and one padding entry, `mystery.dll`'s 28 need none.
+3. **DllCharacteristics** (PE Format, "DLL Characteristics"): `0x0020` `HIGH_ENTROPY_VA` ("image can handle a high entropy 64-bit virtual address space"), `0x0040` `DYNAMIC_BASE` ("DLL can be relocated at load time"), `0x0100` `NX_COMPAT`. `widget.dll` has `0x160` = all three; `mystery.dll` has `0x100`, so it **lacks** `HIGH_ENTROPY_VA` and `DYNAMIC_BASE`.

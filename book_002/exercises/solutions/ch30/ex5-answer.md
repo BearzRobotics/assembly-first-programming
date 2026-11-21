@@ -1,11 +1,8 @@
-# Chapter 30, exercise 5: fuzz version 1
+# Chapter 30, exercise 5: a protocol case
 
-`python3 fuzz.py --impl impl/tabfmt_v1.py` finds two kinds of crash (the original has none):
+`ex5-kvp-cases.jsonl` has the two cases (add them to `cases/kvp.jsonl` or run them with `python3 -I kvpcases.py ex5-kvp-cases.jsonl` from the chapter directory):
 
-| crash | smallest input | arguments | status of version 1 | the original |
-|---|---|---|---|---|
-| `UnicodeDecodeError` | the single byte `\xff` on standard input | none | 1, traceback | prints `\xff` and a newline, status 0 |
-| `ValueError` | empty standard input | `-w abc` | 1, traceback | status 0 (it reads `abc` as 0) |
+- **K13, LIST with two keys**: after `SET a 1`, `SET b 2` and `LIST`, the reply is `LISTING` (0x84) with count 2 and the keys in the order they were set (`00 02 01 'a' 01 'b'`); after `DEL a` the next `LIST` has count 1 and holds `b`.
+- **K14, sequence numbers**: requests carrying sequence 255, 0, 1 and 254 are answered with the same numbers: **there is no wrap rule to find**, because the server only echoes; the case pins the echo (rule K10) at the edges of the byte.
 
-Both are implementation bugs, not specification gaps: a program must not end with a traceback on the user's input, whatever the specification says.
-The first follows from decoding (version 1's specification says "characters"); the second from `int()` on text that is not a number (the original uses `atoi`; version 2 reports `bad width`, deviation D1).
+Both servers (the C one of Chapter 25 and the Python one) pass both cases, so there is no disagreement to resolve: the specification may state the order of `LIST` (set order) as OBSERVED on two independent implementations, which is a stronger statement than one implementation alone.

@@ -1,13 +1,9 @@
-# Chapter 23, exercise 2: decoding an entry by hand
+# Chapter 23, exercise 2 — a nine-argument call
 
-In `xxd out/demo/one.zpk` the second entry starts at offset 0x9f (the byte `08` after the first entry's data):
+`ex2-sum9.c` (nine `int64_t` arguments, argument *k* multiplied by *k*), compiled with `-O1 -fno-asynchronous-unwind-tables -fcf-protection=none -c` for both targets.
 
-```text
-08 74 69 6e 79 2e 74 78 74 | 00 | 00 00 00 03 | 00 00 00 03 | 7a 7a 6f ed | 68 69 0a
-nl  t  i  n  y  .  t  x  t   meth  raw (BE)=3   stored (BE)=3  CRC (LE)      data
-```
+Prediction, from the two conventions: System V passes six in registers (`rdi`, `rsi`, `rdx`, `rcx`, `r8`, `r9`), so `g`, `h`, `i` are on the stack at `[rsp + 8]`, `[rsp + 0x10]`, `[rsp + 0x18]` (`[rsp]` is the return address). Microsoft x64 passes four in registers (`rcx`, `rdx`, `r8`, `r9`) and puts the shadow space (32 bytes) between the return address and the first stack argument: `e` at `[rsp + 0x28]`, `f` at `[rsp + 0x30]`, `g` at `[rsp + 0x38]`, `h` at `[rsp + 0x40]`, `i` at `[rsp + 0x48]`.
 
-- name length 8, name `tiny.txt`; method 0 (stored); raw length 3 and stored length 3 (**big endian**: `00 00 00 03`);
-- CRC bytes `7a 7a 6f ed`, **little endian** = `0xed6f7a7a`, which is `zlib.crc32(b"hi\n")`.
+Check: the checker compiles the file for both targets. On Linux the operands are exactly `[rsp + 0x8]`, `[rsp + 0x10]`, `[rsp + 0x18]`. On Windows the offsets I predicted (`0x28` to `0x48`) are **not** what appears: the function begins with `push rdi` and `push rsi` (callee-saved on Windows, and needed for the arithmetic), which move `rsp` down by 16 bytes, so the arguments are read at `[rsp + 0x38]` (`e`), `[rsp + 0x40]` (`f`), `[rsp + 0x48]` (`g`), `[rsp + 0x50]` (`h`) and `[rsp + 0x58]` (`i`). The lesson: the offset in the instruction is relative to the *current* `rsp`; add what the prologue has pushed (here 16) before you subtract the shadow space.
 
-(The checker recomputes it and finds the entry at that offset.)
+The `sum6`, `make_pair`, `take_triple`, `keep`, `long_bits` and `stats_size` functions of `abi.c`, compiled **on the Windows 11 machine** by its own clang 23.1.5 (`windows/abi.txt`), have the same instructions as the clang 21 cross-compiled ones; `leaf` reserves `0x20` bytes there against `0x28`.

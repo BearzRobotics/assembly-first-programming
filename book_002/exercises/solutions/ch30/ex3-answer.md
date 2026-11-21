@@ -1,8 +1,12 @@
-# Chapter 30, exercise 3: minimise a big case
+# Chapter 30, exercise 3: name the status
 
-`python3 ddmin.py < out/big.in` (version 1 against the original, no arguments) reduces the 300-line table (5,491 bytes) to **one byte**, `\x00`.
-`mkbig.py` hid one NUL byte in line 217; every other line is ordinary. The original ends a line's content at a NUL byte (R9), so a line that
-starts with NUL is blank and prints as an empty line; version 1 prints the NUL.
+| | statement | status | why |
+|---|---|---|---|
+| (a) | the `Range:` line comes right after `Host:` | INCIDENTAL (R10) | seen in every http case; no client depends on header order |
+| (b) | `-r 0-9` sends `bytes=0-9` | OBSERVED (R1, R2) | cases C01 and the others; this is the rule an implementer must get right |
+| (c) | a user header named `range:` in lower case replaces the generated one | **ASSUMED** in version 1 (R11): no case. It is a question, and it can be answered: `-r 1-2 -H 'range: bytes=7-8'` sends exactly one Range line, `range: bytes=7-8`, and so does `RANGE:`. Version 1.1 marks R11 OBSERVED with two new cases |
+| (d) | `file://` ranges with 25-digit numbers give status 33 | UNSPECIFIED (R18): seen on two inputs, not a promise, and skipped by the random tests |
+| (e) | `-r 5abc` sends `bytes=5-` | INCIDENTAL (R21): observed, but the dropping of "abc" is an accident of how the number is read, not something a program should depend on |
+| (f) | the help text lists `-r, --range <range>` | DOCUMENTED (R7): `curl --help all` prints it; the cases confirm that both spellings do the same |
 
-The reduction is only as good as its predicate: it keeps any input on which the two programs differ. Here only one feature was planted, so
-the minimum is the feature. In real files, minimise, name the difference you are after, and minimise again with a predicate that tests *that*.
+An ASSUMED rule is a to-do list for the analyst: row (c) is the best example, because the experiment that settles it takes ten seconds.

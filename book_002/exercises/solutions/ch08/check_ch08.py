@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""check_ch08.py - check the Chapter 8 exercise answers against the programs. Run after `make` in chapters/08-dynamic-analysis-with-gdb."""
+"""check_ch08.py - check the Chapter 8 exercise answers against the programs. Run after `make` in chapters/08-static-analysis (it needs the Ghidra project)."""
 import os
 import re
 import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CH = os.path.join(HERE, "..", "..", "..", "chapters", "08-dynamic-analysis-with-gdb")
+CH = os.path.join(HERE, "..", "..", "..", "chapters", "08-static-analysis")
 bad = 0
 
 
-def sh(cmd):
-    return subprocess.run(cmd, shell=True, cwd=CH, capture_output=True, text=True, timeout=300)
+def sh(cmd, **kw):
+    return subprocess.run(cmd, shell=True, cwd=CH, capture_output=True, text=True, timeout=600, **kw)
 
 
 def check(ok, what):
@@ -20,45 +20,47 @@ def check(ok, what):
     bad += not ok
 
 
-SC = "../07-static-analysis/samples/scores.txt"
-# ex1
-o = sh(f"./gdbb.sh gdb/s2-compare.gdb out/tally-stripped -q {SC}").stdout
-check("by_score(grace 97, linus 78)" in o and "eax = -19  (the value returned)" in o, "ex1: the first comparison is grace 97 against linus 78 and returns -19")
+# ex1: TALLY_AUDIT, on standard error only, only when set
+base = sh("out/tally-stripped -q -t 1 samples/scores.txt")
+aud = sh("TALLY_AUDIT=1 out/tally-stripped -q -t 1 samples/scores.txt")
+check(base.stderr == "" and aud.stdout == base.stdout and aud.stderr == "audit: read 6, skipped 1\n",
+      "ex1: TALLY_AUDIT adds 'audit: read 6, skipped 1' on standard error and changes nothing else")
+check("getenv" in sh("python3 -I imports.py out/tally-stripped").stdout and "TALLY_AUDIT" in sh("strings -a out/tally-stripped").stdout,
+      "ex1: the evidence (getenv imported, TALLY_AUDIT in the strings) is there")
 # ex2
-check("month_end" in sh("python3 -I whichfunc.py out/balance 0x4011a5").stdout, "ex2: 0x4011a5 is in month_end")
-dis = sh("objdump -d -M intel --no-show-raw-insn out/balance --start-address=0x401189 --stop-address=0x4011a6").stdout
-check("cmp    eax,0x7cf" in dis and "sub    eax,0x5" in dis, "ex2: the fee is 'balance < 2000: balance -= 5'")
-# ex3
-o = sh(f"./labserver.sh ./gdbb.sh {HERE}/ex3-bytes.gdb out/curl-stripped -s http://127.0.0.1:18087/hello.txt").stdout
-check(re.search(r"0x02\s+0x00\s+0x46\s+0xa7\s+0x7f\s+0x00\s+0x00\s+0x01", o) is not None and 0x46a7 == 18087, "ex3: the bytes are 02 00 46 a7 7f 00 00 01: AF_INET, port 18087, 127.0.0.1")
-# ex4
-o = sh("./labserver.sh ./gdbb.sh gdb/s5-callback.gdb out/curl-stripped -s -o /dev/null http://127.0.0.1:18087/big.bin").stdout
-sizes = [int(x) for x in re.findall(r", (\d+) bytes", o)]
-check(sizes == [16384] * 6 + [1696] and sum(sizes) == 100000, "ex4: seven calls: six of 16384 bytes and one of 1696")
-check("#define CURL_MAX_WRITE_SIZE 16384" in open(os.path.join(CH, "..", "..", "case-study", "src", "curl-8.23.0", "include", "curl", "curl.h")).read(),
-      "ex4: CURL_MAX_WRITE_SIZE is 16384 in curl.h")
-# ex5
-o = sh(f"./gdbb.sh {HERE}/ex5-writes.gdb ../07-static-analysis/out/tally-stripped -q {SC} | cat").stdout
-check("write calls: 1" in o, "ex5: one write call when the output is a pipe")
-st = sh(f"strace -e trace=write ../07-static-analysis/out/tally-stripped -q {SC} 2>&1 >/dev/null | grep -c '^write('").stdout.strip()
-check(st == "1", "ex5: strace agrees (one write)")
+check(sh("out/tally-stripped -t 2 samples/scores.txt").stdout == "best 2 of 6 scores:\n1. margaret 99\n2. grace 97\n", "ex2: the predicted output is the real output")
+# ex3 .. ex5 use the Ghidra project
+sh("./gh.sh run curl-stripped ReDefineFunction 0x10dda0 main")
+f = sh("./gh.sh run curl-stripped ReFuncForString Protocols: | sort -u").stdout.strip()
+check(f == "0011e5b0 656 FUN_0011e5b0", "ex3: 'Protocols:' is used by exactly one function, at 0x11e5b0, 656 bytes")
+check("tool_version_info" in sh("python3 -I keymap.py 0x11e5b0").stdout, "ex3: the answer key calls it tool_version_info")
+g = sh("./gh.sh run curl-stripped ReCallGraph 0x10dda0 1").stdout.splitlines()[1:]
+callees = [(l.split()[0], l.split()[1]) for l in g if "[import]" not in l]
+check(sorted(l.split()[2] for l in g if "[import]" in l) == ["fcntl", "open", "signal"], "ex4: main also calls three library functions: fcntl, open and signal")
+check(callees == [("00113e30", "196"), ("00113f00", "243"), ("0011f7e0", "226"), ("00122550", "2357"), ("001273d0", "19")],
+      "ex4: main has exactly the five callees of its own listed in the table")
+names = sh("python3 -I keymap.py 0x113e30 0x113f00 0x11f7e0 0x122550 0x1273d0").stdout
+check(all(n in names for n in ("globalconf_init", "globalconf_free", "errorf", "operate", "tool_init_stderr")), "ex4: the answer-key names match the table")
+top = sh("./gh.sh run curl-stripped ReListFunctions | sort -k2 -n -r | head -3").stdout.split("\n")
+check([(l.split()[0], l.split()[1]) for l in top if l] == [("00119410", "18785"), ("0010e1c0", "11240"), ("00176470", "6795")],
+      "ex5: the three largest functions are 0x119410, 0x10e1c0 and 0x176470")
+keys = sh("python3 -I keymap.py 0x119410 0x10e1c0 0x176470").stdout
+check("getparameter" in keys and "config2setopts" in keys and "http_rw_hd" in keys, "ex5: the answer-key names match")
 # ex6
-o = sh("./gdbb.sh gdb/s7-hypotheses.gdb out/curl-stripped -V | grep -c 'already hit 1 time'").stdout.strip()
-check(o == "3", "ex6: curl -V hits main, operate and the version printer once each")
+imp = sh("python3 -I imports.py out/curl-stripped network processes environment").stdout
+check("socket" in imp and "connect" in imp and "getpwuid" in imp and re.search(r"processes\s+sigaction signal$", imp, re.M) is not None
+      and not re.search(r"\b(fork|execve|system|popen)\b", imp), "ex6: sockets and getpwuid imported; no fork/exec/system/popen")
 # challenge
-open(os.path.join(CH, "lab", "clean-status"), "w").write("Name:\tguard2\nTracerPid:\t0\n")
-plain = sh("out/guard2-stripped")
-dbg = sh("./gdbb.sh gdb/s9-detect.gdb out/guard2-stripped").stdout
-done = sh(f"./gdbb.sh {HERE}/challenge-guard2.gdb out/guard2-stripped | grep -v -E '^Catchpoint|^warning|^[0-9]'").stdout
-check(plain.stdout == "access code: 2718\n" and "debugger detected (proc)" in dbg and done.strip() == "access code: 2718",
-      "challenge: guard2 prints its code on its own, detects GDB (proc check) and prints it again after the bypass")
-imp = sh("python3 -I ../07-static-analysis/imports.py out/guard2-stripped").stdout
-check(re.search(r"processes\s+.*ptrace", imp) is not None, "challenge: the imports show ptrace")
-check("/proc/self/status" in sh("strings -a out/guard2-stripped").stdout and "TracerPid:" in sh("strings -a out/guard2-stripped").stdout, "challenge: the strings name the second check")
+plain = sh("printf 'sweep\\nquit\\n' | out/relay-stripped").stdout
+maint = sh("printf 'sweep\\nquit\\n' | out/relay-stripped --maintenance").stdout
+check(plain == "relay ready (ping, echo TEXT, quit)\n?\nbye\n" and maint == "relay ready (ping, echo TEXT, quit)\nsweep complete: 7 files removed\nbye\n",
+      "challenge: 'sweep' is unknown normally and works with --maintenance")
+imps = sh("python3 -I imports.py out/relay-stripped").stdout
+check(not re.search(r"\b(unlink|remove|rmdir)\b", imps), "challenge: relay imports nothing that could delete files")
+dec = sh("./gh.sh run relay-stripped ReDecompile 0x1011e9").stdout
+check('"--maintenance"' in dec and '"sweep"' in dec, "challenge: the decompiler shows both strings in main")
 # doc
-doc = "catch syscall group:network\nrun\nprintf \"first network syscall: number %d, family %d\\n\", $orig_rax, $rdi\nkill\n"
-open("/tmp/ch08-doc.gdb", "w").write(doc)
-o = sh("./labserver.sh ./gdbb.sh /tmp/ch08-doc.gdb out/curl-stripped -s http://127.0.0.1:18087/hello.txt").stdout
-check("first network syscall: number 41, family 1" in o and "__GI_socket" in o, "doc: the first network syscall is socket (41), family 1 (AF_UNIX), made inside the C library")
+check("no symbols" in sh("nm out/tally-stripped").stderr + sh("nm out/tally-stripped").stdout and "U fgets@GLIBC" in sh("nm -D out/tally-stripped").stdout,
+      "doc: nm says no symbols for the stripped file, and nm -D lists the imports")
 print("pass" if not bad else f"{bad} FAILED")
 sys.exit(1 if bad else 0)

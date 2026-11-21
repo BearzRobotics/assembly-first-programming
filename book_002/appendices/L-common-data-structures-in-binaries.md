@@ -1,6 +1,6 @@
 # Appendix L — Common Data Structures as They Appear in Binaries
 
-A binary has no types: a structure is a size, some offsets, and the habit of the code that uses them. This appendix lists the structures a reverse engineer meets, the *access pattern* that gives each one away, and how big and how padded it is. The layouts below were printed by the program itself (`samples/out/appdemo layout`, `gcc` 15.2.0, x86-64 Linux) and the access patterns are disassembly of the same program (`samples/dis.sh`), re-checked by `make test`. Alignment and padding rules are those of the System V ABI ([Appendix D](D-system-v-amd64-calling-convention.md)); the Windows rules for the same types differ in the size of `long` ([Appendix E](E-microsoft-x64-calling-convention.md)). The method for recovering structures from a real program is [Chapter 11](../chapters/11-reconstructing-data-structures/README.md) (where Ghidra's structure editor is used); [Appendix K](K-compiler-generated-code-patterns.md) shows the code around them.
+A binary has no types: a structure is a size, some offsets, and the habit of the code that uses them. This appendix lists the structures a reverse engineer meets, the *access pattern* that gives each one away, and how big and how padded it is. The layouts below were printed by the program itself (`samples/out/appdemo layout`, `gcc` 15.2.0, x86-64 Linux) and the access patterns are disassembly of the same program (`samples/dis.sh`), re-checked by `make test`. Alignment and padding rules are those of the System V ABI ([Appendix D](D-system-v-amd64-calling-convention.md)); the Windows rules for the same types differ in the size of `long` ([Appendix E](E-microsoft-x64-calling-convention.md)). The method for recovering structures from a real program is [Chapter 12](../chapters/12-reconstructing-data-structures/README.md) (where Ghidra's structure editor is used); [Appendix K](K-compiler-generated-code-patterns.md) shows the code around them.
 
 ## L.1 Sizes, alignment and padding
 
@@ -116,7 +116,7 @@ In memory, the table at `0x402060` holds, in order, `apply` and `label` for each
 0x4020f0: "neg"
 ```
 
-A C++ object with virtual functions begins with a pointer to a table like this one (the *vtable*); a call through it has the same two-step shape: load the table from `[object]`, then `call [table + 8*n]`. [Chapter 11](../chapters/11-reconstructing-data-structures/README.md) reports what the compilers did on the labs; the MSVC layout of vtables and run-time type information is from the documentation and was not tested.
+A C++ object with virtual functions begins with a pointer to a table like this one (the *vtable*); a call through it has the same two-step shape: load the table from `[object]`, then `call [table + 8*n]`. [Chapter 12](../chapters/12-reconstructing-data-structures/README.md) reports what the compilers did on the labs; the MSVC layout of vtables and run-time type information is from the documentation and was not tested.
 
 ## L.5 What the decompiler gets wrong about them
 

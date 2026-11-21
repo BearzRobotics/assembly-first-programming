@@ -1,11 +1,10 @@
-# Chapter 7, exercise 1: the hidden control
+# Chapter 7, exercise 1 - the four mystery functions
 
-**Answer.** `TALLY_AUDIT`. When it is set (to anything), `tally` writes one more line to **standard error**: `audit: read N, skipped M`, where N is the number of score lines it parsed and M the number of lines it could not parse.
+| function | what the code says | the C |
+|---|---|---|
+| `m1` | `lea eax,[rdi+0xf]`; `test edi,edi`; `cmovns eax,edi`; `sar eax,0x4` (both compilers): a bias of 15 is added to *negative* numbers only, then an arithmetic shift right by 4 | `x / 16` (rounded toward zero, so that negative numbers are right: -1 / 16 is 0, not -1) |
+| `m2` | `lea eax,[rdi+rdi*4]` is `5x`; `movzx eax,al` keeps the low byte | `(x * 5) & 0xff` |
+| `m3` | `mov eax,edi`; `neg eax`; `cmovs eax,edi` (both compilers): take `-x`, but if that is negative (so `x` was positive) keep `x` | the absolute value; `INT_MIN` stays `INT_MIN` |
+| `m4` | a test for zero (`test edi,edi` / `je`), then `lea eax,[rdi-0x1]`, `test eax,edi`, `sete al` | `x != 0 && (x & (x - 1)) == 0`: x is a power of two |
 
-**Evidence, without running the program** (commands run from `chapters/07-static-analysis`):
-
-1. `python3 -I imports.py out/tally-stripped` lists `getenv` under *environment*: the program reads at least one environment variable.
-2. `strings -a out/tally-stripped | grep -n TALLY` finds `TALLY_AUDIT`, and the next string is `audit: read %d, skipped %d`. A string that looks like a variable name, next to a message with two numbers, is the variable and what it enables.
-3. The decompiler agrees: `./gh.sh run tally-stripped ReDecompile 0x1012f4 | grep -E 'getenv|fprintf'` shows `getenv("TALLY_AUDIT")` and a `fprintf` to `stderr`.
-
-`check_ch07.py` runs the program with and without the variable and checks that the extra line appears only with it, and only on standard error.
+The solution file is [`ex1-mystery-solutions.c`](ex1-mystery-solutions.c). `check_ch07.py` compiles it with `mystery.c` and compares the two for all 4,294,967,296 inputs: no input differs.

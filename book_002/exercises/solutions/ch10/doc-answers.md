@@ -1,9 +1,14 @@
-# Chapter 10, documentation exercise
+# Chapter 10, documentation exercise - how many hardware watchpoints?
 
-**In the System V AMD64 ABI** (section 3.2, *Function Calling Sequence*: the parts called *Passing of Arguments*, *Returning of Values* and the variable-argument-list material):
+- **Intel SDM, volume 3 (System Programming Guide), the chapter on debug and performance monitoring:** the processor has **four** debug address registers, `DR0` to `DR3`; each holds one linear address and, through `DR7`, a length (1, 2, 4 or 8 bytes) and a condition (execute, write, read or write). So **four** hardware watchpoints (or breakpoints, they share the registers) at a time.
+- **gdb manual, section Setting Watchpoints:** gdb uses the hardware when it can (`show can-use-hw-watchpoints` is 1 by default) and says it cannot insert more than the hardware holds.
+- **The experiment** (`doc-watchpoints.gdb`): stop in `main`, set five access watchpoints on five addresses, `continue`. The first four are fine. gdb numbers them from 2 (breakpoint 1 is the one in `main`), so the fifth is number 6, and the program refuses to run:
 
-- A function that returns a **structure larger than 16 bytes** (classified `MEMORY`) is called with **the address of storage for the result in `rdi`, as a hidden first argument**; every real argument moves one register along (`rsi` for the first real one), and on return **`rax` holds that same address**.
-- For a **call to a variadic function** `al` holds an **upper bound on the number of vector registers (`xmm0`..`xmm7`) used** by the call; the callee's prologue tests it to decide whether to spill them.
-(I cite the sections by topic, not number: the ABI document was not available when this was written.)
+```text
+Warning:
+Could not insert hardware watchpoint 6.
+Could not insert hardware breakpoints:
+You may have requested too many hardware breakpoints/watchpoints.
+```
 
-**By experiment** (`gcc -O1 -S -masm=intel doc-sret.c`): `make` begins with `mov rax, rdi`, then stores its three results through `rdi` (`mov QWORD PTR [rdi], rsi` and so on), and returns: the hidden pointer is `rdi`, the real argument arrives in `esi`, and `rax` returns the pointer. In `main`, just before `call printf`: `mov eax, 1`: one vector register (`xmm0`, the `double`) is used. `check_ch10.py` compiles the file and checks both instructions.
+A `watch` (not `awatch`) on a *register-dependent* expression would silently become a **software** watchpoint (gdb single-steps and compares): thousands of times slower. `awatch` and `rwatch` refuse instead, with the message `Expression cannot be implemented with read/access watchpoint`, which is also why `watchlog.py` evaluates the address first with `eval`.

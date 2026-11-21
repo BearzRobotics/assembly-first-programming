@@ -2,7 +2,7 @@
 
 <!-- diagrams: 3 -->
 
-**Prerequisites:** [Book 1, Chapter 21](../../../book_001/chapters/21-files/README.md) (files and standard input and output in assembly), [Book 2, Chapter 13](../../../book_002/chapters/13-system-and-library-interfaces/README.md) (watching the system-call boundary with `strace`), and in this book Chapters 2 (the system-call interface), 3 (Zig), 5 (processes: `fork`, `wait`, pipes) and 10 (files). Everything is Zig 0.17.1 on Linux x86-64, compared against GNU coreutils 9.7 and GNU grep 3.12 as installed on the author's Ubuntu.
+**Prerequisites:** [Book 1, Chapter 21](../../../book_001/chapters/21-files/README.md) (files and standard input and output in assembly), [Book 2, Chapter 14](../../../book_002/chapters/14-system-and-library-interfaces/README.md) (watching the system-call boundary with `strace`), and in this book Chapters 2 (the system-call interface), 3 (Zig), 5 (processes: `fork`, `wait`, pipes) and 10 (files). Everything is Zig 0.17.1 on Linux x86-64, compared against GNU coreutils 9.7 and GNU grep 3.12 as installed on the author's Ubuntu.
 
 **By the end of this chapter you can:**
 - State the rules a Unix utility follows (standard streams, exit status, `tool: file: reason` diagnostics, options and operands) and write a small option parser that obeys them.

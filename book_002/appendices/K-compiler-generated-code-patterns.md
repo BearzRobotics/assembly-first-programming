@@ -1,6 +1,6 @@
 # Appendix K — Compiler-Generated Code Patterns
 
-A catalogue of the shapes ordinary C turns into, so that you can read them back. Every listing below is real output: `gcc` 15.2.0 compiling `samples/appdemo.c` (or the small files named) with the flags in `samples/Makefile` (mostly `-O1 -fno-pie`), disassembled by `objdump -M intel` through `samples/dis.sh` (addresses and raw bytes removed), and re-checked by `make test`. The *meaning* of each pattern is the explanation next to it; the **general** claims ("compilers usually...") are from [Chapter 6](../chapters/06-recognizing-compiler-output/README.md), which compares gcc and clang at five optimization levels. Different compilers, versions and flags give different instructions for the same source: use these as a vocabulary, not as a lookup table. The instructions themselves are in [Appendix C](C-x86-64-instruction-reference.md); the argument registers are in [Appendix D](D-system-v-amd64-calling-convention.md).
+A catalogue of the shapes ordinary C turns into, so that you can read them back. Every listing below is real output: `gcc` 15.2.0 compiling `samples/appdemo.c` (or the small files named) with the flags in `samples/Makefile` (mostly `-O1 -fno-pie`), disassembled by `objdump -M intel` through `samples/dis.sh` (addresses and raw bytes removed), and re-checked by `make test`. The *meaning* of each pattern is the explanation next to it; the **general** claims ("compilers usually...") are from [Chapter 7](../chapters/07-recognizing-compiler-output/README.md), which compares gcc and clang at five optimization levels. Different compilers, versions and flags give different instructions for the same source: use these as a vocabulary, not as a lookup table. The instructions themselves are in [Appendix C](C-x86-64-instruction-reference.md); the argument registers are in [Appendix D](D-system-v-amd64-calling-convention.md).
 
 ## K.1 Multiplication and division by constants
 
@@ -31,7 +31,7 @@ The constant is checked, not assumed: `samples/magic.py` confirms that `0xcccccc
 x*M >> 35 equals x // 10 for 2000012 values (edges and random): all agree
 ```
 
-Any large odd-looking constant followed by `imul` and a `shr` is a division by a constant; the divisor is about 2^shift / constant. [Chapter 6](../chapters/06-recognizing-compiler-output/README.md) checks the signed versions on all 2^32 inputs.
+Any large odd-looking constant followed by `imul` and a `shr` is a division by a constant; the divisor is about 2^shift / constant. [Chapter 7](../chapters/07-recognizing-compiler-output/README.md) checks the signed versions on all 2^32 inputs.
 
 ## K.2 Branch-free selection
 
@@ -233,7 +233,7 @@ The three lines that load `fs:0x28`, store it at `[rsp+0x18]`, and later compare
 
 ## K.6 Names the compiler invents
 
-A symbol such as `foo.constprop.0`, `foo.isra.0`, `foo.part.0` or `foo.cold` is a compiler-made variant of `foo` (constant propagation, argument elimination, a split-out piece, a rarely-run part moved away). They appear in the symbol table of an unstripped optimized binary; [Chapter 6](../chapters/06-recognizing-compiler-output/README.md) names them from the GCC manual and found `.constprop.0` in practice (the others are from the manual, not reproduced). Small functions may disappear entirely (inlined), merge (identical code folding in some linkers), or become a jump instead of a call and a return (a *tail call*, at `-O2`).
+A symbol such as `foo.constprop.0`, `foo.isra.0`, `foo.part.0` or `foo.cold` is a compiler-made variant of `foo` (constant propagation, argument elimination, a split-out piece, a rarely-run part moved away). They appear in the symbol table of an unstripped optimized binary; [Chapter 7](../chapters/07-recognizing-compiler-output/README.md) names them from the GCC manual and found `.constprop.0` in practice (the others are from the manual, not reproduced). Small functions may disappear entirely (inlined), merge (identical code folding in some linkers), or become a jump instead of a call and a return (a *tail call*, at `-O2`).
 
 ## K.7 A reading checklist
 

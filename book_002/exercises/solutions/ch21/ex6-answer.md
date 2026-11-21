@@ -1,5 +1,3 @@
-# Chapter 21, exercise 6 — check the reader
+# Chapter 21, exercise 6: callee-saved
 
-For all six files (`greeter.exe`, `clicker.exe`, `host.exe`, `plugin.dll`, `helper.dll`, `badge.exe`) `pe.py imports` and `llvm-readobj --coff-imports` list the same DLLs with the same number of functions (`check_ch21.py` compares them): for `clicker.exe` three DLLs (KERNEL32 17, msvcrt 27, USER32 19), 63 functions in all.
-
-What differs: `llvm-readobj` prints for each function its **hint** (an index into the DLL's name table that the loader tries first) and the IAT address, and it understands bound and delay-load imports (`--coff-imports` prints delay-load tables separately); `pe.py` prints names only, and only the ordinary table (none of these programs has a delay-load table). `pe.py` marks an import by ordinal as `#N`; `llvm-readobj` prints `Ordinal`. Neither of them tells you which imports the code actually calls.
+`clobber` on Windows: `push rdi`, `push rsi`, `sub rsp, 0x18`, `movups [rsp], xmm6` ... restore ... `ret`: `rdi`, `rsi` and `xmm6` (in fact `xmm6` to `xmm15`) must be preserved by the callee. On Linux `clobber` is just `ret`: `rdi`, `rsi` and every `xmm` register are caller-saved there.

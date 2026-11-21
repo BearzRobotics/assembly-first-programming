@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""check_ch17.py: re-derives the answers of the Chapter 17 exercises from the samples. Needs the chapter built (make in chapters/17-managed-and-vm-programs)."""
-import os, subprocess, sys
+"""check_ch17.py: re-derives the answers of the Chapter 17 exercises from the samples and compares them with the solution files.
+Needs the chapter built (make -C book_002/chapters/17-linking-and-runtime-resolution)."""
+import os, re, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CH = os.path.join(HERE, "..", "..", "..", "chapters", "17-managed-and-vm-programs")
+CH = os.path.join(HERE, "..", "..", "..", "chapters", "17-linking-and-runtime-resolution")
 fails = 0
 
 
-def sh(cmd, cwd=CH, inp=None):
-    p = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True, timeout=300, input=inp)
+def sh(cmd, env=None, cwd=CH):
+    e = dict(os.environ, **(env or {}))
+    p = subprocess.run(cmd, shell=True, cwd=cwd, env=e, capture_output=True, text=True, timeout=120)
     return (p.stdout + p.stderr).strip()
 
 
@@ -25,34 +27,49 @@ def md(name):
     return open(os.path.join(HERE, name)).read()
 
 
-for args, want in [("5 -7 20", "39 small"), ("150", "150 medium"), ("600 450", "1000 large"), ("-300", "600 large")]:
-    check("ex1: Tally " + args, sh("java -cp out Tally " + args), want)
-check("ex1: Ghidra's decompilation of weight", sh("../../tools/ghidra.sh out/Tally.class decompile weight_int_int | grep -E 'param1 (<|=)'").replace("\n", "|").replace("|    ", "|"),
-      "if (param1 < 0) {|param1 = param1 * -2;")
-check("ex2: the header", sh("python3 pycdump.py out/ledger.pyc | head -2"), "magic  2b0e0d0a (this interpreter here)\nflags  1 (hash of the source, not checked)")
-check("ex2: LIMIT", sh("python3 pycdump.py out/ledger.pyc --consts | head -1 | grep -c ' 500,'"), "1")
-check("ex2: 800 bob", sh("python3 out/ledger.pyc", inp="ann 100\nbob 700\n"), "800 bob")
-check("ex2: the limit is exclusive", sh("python3 out/ledger.pyc", inp="ann 500\n"), "500 -")
-check("ex3: gcd", sh("node run_wasm.js out/calc.wasm gcd 48 18"), "6")
-check("ex3: steps", sh("node run_wasm.js out/calc.wasm steps 6 | tr '\\n' ' '"), "import report(6) import report(3) import report(10) import report(5) import report(16) import report(8) import report(4) import report(2) 8")
-check("ex3: calls in a fresh instance", sh("node run_wasm.js out/calc.wasm calls"), "0")
-check("ex3: the data segment", sh("wasm-objdump -s out/calc.wasm | grep 'calc v1' | wc -l"), "1")
-check("ex4: jit tiers", sh("./jit.sh"), "default:             tiers [3 4 ]\n-Xint (no JIT):      tiers []\nstop at level 1:     tiers [1 ]")
-check("ex4: same output in every mode", sh("java -Xint -cp out Hot") + " " + sh("java -cp out Hot"), "294343786 294343786")
-check("challenge: Vault", sh("java -cp out Vault falcon"), "open")
-check("challenge: Vault, a wrong code", sh("java -cp out Vault falcom"), "closed")
-check("challenge: the gate codes", sh("python3 " + os.path.join(HERE, "solve_gate.py")), "nnpplc nnppls")
-check("challenge: gate", sh("python3 out/gate.pyc nnpplc; python3 out/gate.pyc nnppls; python3 out/gate.pyc nnpplx"), "granted\ngranted\ndenied")
-code = sh("python3 " + os.path.join(HERE, "solve_lock.py"))
-check("challenge: the lock code", code, "1702809823")
-check("challenge: lock", sh("node run_wasm.js out/lock.wasm check %s; node run_wasm.js out/lock.wasm check 1" % code).replace("\n", " "), "1 0")
-check("doc: Tally header", sh("python3 classdump.py out/Tally.class | head -1"), "magic cafebabe   version 69.0   constant pool: 75 entries")
-check("doc: weight bytes", sh("python3 classdump.py out/Tally.class --code weight"), "1a 9c 00 0a 05 1a 74 68 a7 00 04 1a ac")
-check("doc: javap agrees (ireturn at 12)", sh("javap -c -p -cp out Tally | grep -c '12: ireturn'"), "1")
-check("doc: magic number of this Python", sh("python3 -c 'import importlib.util as u; print(u.MAGIC_NUMBER.hex())'"), "2b0e0d0a")
-check("javap and classdump agree on the constant pool", sh("javap -v -p -cp out Tally | grep -c '^ *#[0-9]* = '"), "75")
-for name, words in [("ex1-answer.md", ["39 small", "1000 large"]), ("ex2-answer.md", ["800 bob", "500 -"]), ("ex3-answer.md", ["6, 3, 10, 5, 16, 8, 4, 2"]),
-                    ("ex4-answer.md", ["294343786"]), ("challenge-findings.md", ["falcon", "nnpplc", "1702809823"]), ("doc-answers.md", ["0xac", "69"])]:
+# ex1
+check("ex1: libuser (RUNPATH) is overridden by LD_LIBRARY_PATH", sh("LD_LIBRARY_PATH=out/alt ./out/libuser"), "63")
+check("ex1: libuser_old (RPATH) is not", sh("LD_LIBRARY_PATH=out/alt ./out/libuser_old"), "42")
+check("ex1: the entries", sh("readelf -d out/libuser out/libuser_old | grep -E 'R(UN)?PATH' | awk '{print $2, $3}'"), "(RUNPATH) Library\n(RPATH) Library")
+# ex2
+slot = re.search(r"^0*([0-9a-f]+)\s+\S+\s+R_X86_64_JUMP_SLO.*puts", sh("readelf -r out/lazy_now"), re.M).group(1)
+check("ex2: lazy_now slot address", slot, "403fe8")
+with tempfile.NamedTemporaryFile("w", suffix=".gdb", delete=False) as f:
+    f.write("break *main\ncommands\nsilent\nend\nrun\ninfo symbol *(long*)0x%s\nkill\n" % slot)
+    path = f.name
+out = sh("./gdbb.sh %s out/lazy_now | grep -v '^Breakpoint'" % path)
+os.unlink(path)
+check("ex2: at main the slot already points into libc", out, "puts in section .text of /usr/lib/x86_64-linux-gnu/libc.so.6")
+check("ex2: pie_hello relocation types", sh("readelf -r out/pie_hello | awk '/R_X86/ {print $3}' | sort | uniq -c | tr -s ' ' | tr '\\n' ';'"),
+      "5 R_X86_64_GLOB_DAT; 1 R_X86_64_JUMP_SLO; 3 R_X86_64_RELATIVE;")
+check("ex2: pie_hello is bind-now", sh("readelf -d out/pie_hello | grep -c 'FLAGS_1.*NOW PIE'"), "1")
+# ex3
+check("ex3: the shim sees both variables, in order", sh("LD_PRELOAD=./out/libshim_getenv.so ./out/greeter 2>&1 >/dev/null"), 'getenv("GREET_MODE")\ngetenv("GREET_NAME")')
+for env, want in [("", "hello world"), ("GREET_MODE=loud", "HELLO, world!"), ("GREET_MODE=quiet", "hello, world"),
+                  ("GREET_MODE=other", "hello world"), ("GREET_MODE=loud GREET_NAME=Ada", "HELLO, Ada!")]:
+    check("ex3: " + (env or "no variables"), sh("env %s ./out/greeter" % env), want)
+# ex4
+check("ex4: sizes", sh("stat -c %s out/lazy out/lazy_static | tr '\\n' ' '"), "12480 816880")
+check("ex4: IRELATIVE and JUMP_SLOT counts", sh("for f in lazy lazy_static; do readelf -r out/$f | grep -c IRELATIV; readelf -r out/$f | grep -c JUMP_SLO; done | tr '\\n' ' '"), "0 1 22 0")
+check("ex4: NEEDED", sh("for f in lazy lazy_static; do readelf -d out/$f 2>/dev/null | grep -c NEEDED; done | tr '\\n' ' '"), "1 0")
+check("ex4: nm symbols of the static program", sh("nm out/lazy_static | wc -l"), "1925")
+check("ex4: shim on the dynamic program", sh("LD_PRELOAD=./out/libshim_time.so ./out/clock"), "year 1970")
+check("ex4: shim on the static program", sh("LD_PRELOAD=./out/libshim_time.so ./out/clock_static"), "year 2026")
+# challenge
+check("challenge: greet", sh("./out/plughost greet 5"), "16")
+check("challenge: shout", sh("./out/plughost shout 5"), "25")
+check("challenge: unknown", sh("./out/plughost foo 1"), "no plugin foo")
+with tempfile.TemporaryDirectory() as d:
+    sh("gcc -O1 -fPIC -shared -o %s/libdouble.so %s/libdouble.c" % (d, HERE))
+    check("challenge: the reader's own plugin", sh("PLUG_DIR=%s ./out/plughost double 21" % d), "42")
+    open(d + "/nosym.c", "w").write("int other(int x) { return x; }\n")
+    sh("gcc -fPIC -shared -o %s/libnosym.so %s/nosym.c" % (d, d))
+    check("challenge: a library without the symbol", sh("PLUG_DIR=%s ./out/plughost nosym 1" % d), "plugin nosym has no nosym_apply")
+# documentation exercise
+check("doc: lazy", sh("python3 ldorder.py out/lazy"), "puts is bound AFTER the loader hands control to the program")
+check("doc: LD_BIND_NOW", sh("python3 ldorder.py out/lazy", env={"LD_BIND_NOW": "1"}), "puts is bound BEFORE the loader hands control to the program")
+for name, words in [("ex1-answer.md", ["63", "42", "DT_RUNPATH"]), ("ex2-answer.md", ["0x403fe8", "0x401036"]), ("ex4-answer.md", ["12,480", "816,880", "1,925"]),
+                    ("challenge-findings.md", ["greet_apply", "PLUG_DIR"]), ("doc-answers.md", ["LD_BIND_NOW"])]:
     for w in words:
         if w not in md(name):
             fails += 1

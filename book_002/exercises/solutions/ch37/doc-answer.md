@@ -1,0 +1,5 @@
+# Chapter 37, documentation exercise — why does `printf("%.2f", 2.675)` not agree with the tool?
+
+Sources read: `man 3 printf` on this machine: for `f, F` "The double argument is rounded and converted to decimal notation in the style [-]ddd.ddd", and the precision is "the number of digits to appear after the radix character for a, A, e, E, f, and F conversions" (the page says the *double* argument is rounded; it does not say how ties are broken: the experiment does); and the Python `decimal` documentation (`ROUND_HALF_EVEN`; a `Decimal` holds decimal digits exactly). The C library rounds the **binary** value: 2.675 is stored as 2.67499999999999982236431605997495353221893310546875,
+which is below the tie, so `"%.2f" % 2.675` is `2.67`. The tool works on the **decimal digits** it was given: 2.675 is exactly a tie and it goes to the even digit: `2.68` (experiment E09 in `provenance.tsv`). `decimal.Decimal("2.675").quantize(Decimal("0.01"), ROUND_HALF_EVEN)` is `2.68` too.
+Consequence for a reimplementation: using the C library's `printf` for rounding would be a different program. `check_ch37.py` runs all three and compares.

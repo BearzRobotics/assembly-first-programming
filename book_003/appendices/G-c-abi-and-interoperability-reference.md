@@ -86,5 +86,5 @@ The padding after `tag` (3 bytes), after `flags` (6 bytes) and the 8-byte alignm
 | strings | `[*:0]const u8` for C strings; length-prefixed slices (`ptr`, `len`) for everything else |
 | callbacks | `*const fn (...) callconv(.c) void` plus a `void *` user-data pointer |
 | unwinding | a Zig error or panic must not cross a C frame |
-| `long` | 64 bits on Linux x86-64, 32 bits on 64-bit Windows: use fixed-width types in an ABI (the difference is demonstrated in Book 2, [Chapter 22](../../book_002/chapters/22-comparing-linux-and-windows-builds/README.md)) |
+| `long` | 64 bits on Linux x86-64, 32 bits on 64-bit Windows: use fixed-width types in an ABI (the difference is demonstrated in Book 2, [Chapter 23](../../book_002/chapters/23-comparing-linux-and-windows-builds/README.md)) |
 | other targets | register sets differ ([aapcs64.rst](../../reference/manuals/arm/aapcs64.rst), [riscv-cc.adoc](../../reference/manuals/riscv/riscv-cc.adoc)); `extern struct` follows the *target's* C rules |

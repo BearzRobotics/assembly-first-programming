@@ -100,7 +100,17 @@ Chapter 4: Reading Disassembly
 - Common compiler-generated patterns.
 - Recognizing familiar assembly structures.
 - Relating disassembly to source-level concepts.
-Chapter 5: Working in Ghidra
+Chapter 5: Reading C and C++
+- Why the decompiler's output is C, and why it is a hypothesis about the assembly.
+- Types, sizes and signedness: how the instructions show them; Ghidra's type names.
+- Declarations, operators, and short-circuit logic as control flow.
+- Pointers, arrays, strings and pointer arithmetic: recovering element sizes from scales.
+- Structures, unions and enums: fields as pointer-plus-offset expressions.
+- Decisions, loops and switch statements; the shapes the decompiler writes for them.
+- Functions, calls, recursion and function pointers.
+- A routine for reading a decompiled function; Ghidra's C notation in one table.
+- C++ in a binary: mangled names, this, constructors, new and delete, vtables and virtual calls.
+Chapter 6: Working in Ghidra
 - Creating a project.
 - Importing binaries.
 - Understanding automatic analysis.
@@ -112,7 +122,7 @@ Chapter 5: Working in Ghidra
 - Cross-references.
 - Function graphs.
 - Managing and documenting an investigation.
-Chapter 6: Recognizing Compiler Output
+Chapter 7: Recognizing Compiler Output
 - How compilers transform source code.
 - GCC and Clang output patterns.
 - MSVC output patterns.
@@ -125,7 +135,7 @@ Chapter 6: Recognizing Compiler Output
 - Why decompiled output does not necessarily resemble the original source.
 
 Part II — Understanding Program Behavior
-Chapter 7: Static Analysis
+Chapter 8: Static Analysis
 - Examining a program without executing it.
 - Identifying strings and constants.
 - Finding imported and exported symbols.
@@ -134,7 +144,7 @@ Chapter 7: Static Analysis
 - Identifying library dependencies.
 - Recognizing common programming patterns.
 - Building an initial hypothesis about program behavior.
-Chapter 8: Dynamic Analysis with GDB
+Chapter 9: Dynamic Analysis with GDB
 - Starting and controlling a program.
 - Breakpoints and watchpoints.
 - Stepping through instructions.
@@ -144,7 +154,7 @@ Chapter 8: Dynamic Analysis with GDB
 - Following function calls.
 - Observing program state.
 - Comparing runtime behavior with static analysis.
-Chapter 9: Following Data Through a Program
+Chapter 10: Following Data Through a Program
 - Tracking values between functions.
 - Understanding parameters and return values.
 - Following pointers.
@@ -153,7 +163,7 @@ Chapter 9: Following Data Through a Program
 - Recognizing input-processing pipelines.
 - Tracking data transformations.
 - Identifying where data originates and where it is consumed.
-Chapter 10: Recovering Functions and Interfaces
+Chapter 11: Recovering Functions and Interfaces
 - Recognizing function boundaries.
 - Identifying calling conventions.
 - Recovering function parameters.
@@ -163,7 +173,7 @@ Chapter 10: Recovering Functions and Interfaces
 - Understanding indirect calls.
 - Reconstructing likely function prototypes.
 - Documenting recovered interfaces.
-Chapter 11: Reconstructing Data Structures
+Chapter 12: Reconstructing Data Structures
 - Recognizing arrays and structures.
 - Identifying linked lists.
 - Understanding trees and hash tables.
@@ -172,7 +182,7 @@ Chapter 11: Reconstructing Data Structures
 - Understanding alignment and padding.
 - Identifying object-like layouts.
 - Using Ghidra data types to improve analysis.
-Chapter 12: Control Flow and Program State
+Chapter 13: Control Flow and Program State
 - Understanding control-flow graphs.
 - Identifying state machines.
 - Recognizing loops and branches.
@@ -181,7 +191,7 @@ Chapter 12: Control Flow and Program State
 - Understanding global state.
 - Recognizing dispatch tables.
 - Reconstructing program logic from machine instructions.
-Chapter 13: System and Library Interfaces
+Chapter 14: System and Library Interfaces
 - Understanding system calls.
 - Identifying library calls.
 - Using strace to observe system interactions.
@@ -193,7 +203,7 @@ Chapter 13: System and Library Interfaces
 - Connecting runtime observations to static analysis.
 
 Part III — Executable Formats and Runtime Behavior
-Chapter 14: ELF Internals
+Chapter 15: ELF Internals
 - ELF file structure.
 - ELF headers.
 - Program headers.
@@ -204,7 +214,7 @@ Chapter 14: ELF Internals
 - Shared objects.
 - Position-independent executables.
 - Examining ELF files with Binutils.
-Chapter 15: PE/COFF Internals
+Chapter 16: PE/COFF Internals
 - PE file structure.
 - DOS and PE headers.
 - Sections.
@@ -214,7 +224,7 @@ Chapter 15: PE/COFF Internals
 - Debug information.
 - DLL structure.
 - Examining PE files with Windows tools and Ghidra.
-Chapter 16: Linking and Runtime Resolution
+Chapter 17: Linking and Runtime Resolution
 - Static linking.
 - Dynamic linking.
 - Symbol resolution.
@@ -224,7 +234,7 @@ Chapter 16: Linking and Runtime Resolution
 - Runtime library behavior.
 - Environment-dependent execution.
 - Understanding what happens before main or the equivalent entry point.
-Chapter 17: Managed and Virtual-Machine Programs
+Chapter 18: Managed and Virtual-Machine Programs
 - Native versus managed execution.
 - .NET assemblies and IL.
 - Java class files and JVM bytecode.
@@ -236,7 +246,7 @@ Chapter 17: Managed and Virtual-Machine Programs
 - Understanding the additional layers introduced by runtimes.
 
 Part IV — Native Windows Investigation
-Chapter 18: Building a Windows Analysis Environment
+Chapter 19: Building a Windows Analysis Environment
 - Installing Windows in a virtual machine.
 - Configuring debugging tools.
 - Installing Sysinternals.
@@ -245,7 +255,7 @@ Chapter 18: Building a Windows Analysis Environment
 - Working with symbols.
 - Examining Windows executables.
 - Preparing safe test environments.
-Chapter 19: Native Windows Debugging
+Chapter 20: Native Windows Debugging
 - Starting and attaching to processes.
 - Breakpoints.
 - Stepping through instructions.
@@ -255,7 +265,7 @@ Chapter 19: Native Windows Debugging
 - Debugging DLLs.
 - Following Windows API calls.
 - Comparing debugging workflows with GDB.
-Chapter 20: Understanding Windows APIs and Runtime Behavior
+Chapter 21: Understanding Windows APIs and Runtime Behavior
 - Windows API fundamentals.
 - Win32.
 - Kernel32 and KernelBase.
@@ -267,7 +277,7 @@ Chapter 20: Understanding Windows APIs and Runtime Behavior
 - DLL loading.
 - Windows calling conventions.
 - Observing API interactions.
-Chapter 21: Investigating Windows Applications
+Chapter 22: Investigating Windows Applications
 - Console applications.
 - GUI applications.
 - Windows message loops.
@@ -277,7 +287,7 @@ Chapter 21: Investigating Windows Applications
 - Common application patterns.
 - Identifying dependencies.
 - Following execution through Windows libraries.
-Chapter 22: Comparing Linux and Windows Builds
+Chapter 23: Comparing Linux and Windows Builds
 - Comparing program architectures.
 - System V AMD64 ABI versus Microsoft x64 ABI.
 - ELF versus PE.
@@ -288,7 +298,7 @@ Chapter 22: Comparing Linux and Windows Builds
 - Understanding portability at the binary level.
 
 Part V — Files, Protocols, and Firmware
-Chapter 23: Reverse Engineering Binary File Formats
+Chapter 24: Reverse Engineering Binary File Formats
 - Recognizing file headers.
 - Identifying fields and structures.
 - Endianness.
@@ -299,7 +309,7 @@ Chapter 23: Reverse Engineering Binary File Formats
 - Recovering undocumented formats.
 - Creating a format specification.
 - Building a parser to verify the specification.
-Chapter 24: Reverse Engineering Network Protocols
+Chapter 25: Reverse Engineering Network Protocols
 - Understanding network communication.
 - TCP and UDP behavior.
 - Capturing traffic with Wireshark.
@@ -310,7 +320,7 @@ Chapter 24: Reverse Engineering Network Protocols
 - Reconstructing undocumented protocols.
 - Building a protocol specification.
 - Testing an independent implementation.
-Chapter 25: Firmware and Embedded Reverse Engineering
+Chapter 26: Firmware and Embedded Reverse Engineering
 - Understanding firmware images.
 - Identifying architectures.
 - Recognizing bootloaders.
@@ -321,7 +331,7 @@ Chapter 25: Firmware and Embedded Reverse Engineering
 - Examining firmware without physical hardware.
 - Using QEMU where appropriate.
 - Limitations of software-only investigation.
-Chapter 26: Difficult Samples
+Chapter 27: Difficult Samples
 - Stripped binaries.
 - Statically linked programs.
 - Packed executables.
@@ -334,7 +344,7 @@ Chapter 26: Difficult Samples
 - Safe handling of suspicious samples.
 
 Part VI — Clean-Room Reverse Engineering
-Chapter 27: Clean-Room Principles
+Chapter 28: Clean-Room Principles
 - What clean-room reverse engineering is.
 - Why independent implementations matter.
 - Separating observation from implementation.
@@ -342,7 +352,7 @@ Chapter 27: Clean-Room Principles
 - Establishing project boundaries.
 - Documenting the source of information.
 - Understanding that clean-room procedures do not automatically guarantee legal compliance.
-Chapter 28: Designing a Clean-Room Workflow
+Chapter 29: Designing a Clean-Room Workflow
 - Defining the behavior to reproduce.
 - Establishing an analysis process.
 - Recording observations.
@@ -350,7 +360,7 @@ Chapter 28: Designing a Clean-Room Workflow
 - Separating analysis and implementation responsibilities where appropriate.
 - Maintaining provenance records.
 - Establishing review procedures.
-Chapter 29: Writing Behavioral Specifications
+Chapter 30: Writing Behavioral Specifications
 - Describing inputs and outputs.
 - Documenting edge cases.
 - Recording error behavior.
@@ -359,7 +369,7 @@ Chapter 29: Writing Behavioral Specifications
 - Identifying observable side effects.
 - Creating test cases from observations.
 - Distinguishing known behavior from assumptions.
-Chapter 30: Building an Independent Implementation
+Chapter 31: Building an Independent Implementation
 - Implementing from a behavioral specification.
 - Reproducing interfaces.
 - Matching file formats.
@@ -369,7 +379,7 @@ Chapter 30: Building an Independent Implementation
 - Fuzzing.
 - Documenting deviations.
 - Maintaining independent implementation records.
-Chapter 31: Legal and Ethical Boundaries
+Chapter 32: Legal and Ethical Boundaries
 - Copyright and software licensing.
 - Reverse-engineering restrictions.
 - Interoperability.

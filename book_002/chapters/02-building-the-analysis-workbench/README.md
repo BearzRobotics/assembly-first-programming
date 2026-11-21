@@ -26,11 +26,11 @@ The first time you are handed an unfamiliar binary is the wrong moment to discov
             keep these apart                           break it, then throw it away
 ```
 
-This book builds its own samples from source it ships, so **nothing in Chapters 1 to 17 is dangerous**: the "hostile file" is one of the book's own programs. The habits are the same ones you will need for software you did not write, and Chapter 2 is where they start, so that they are habits by the time they matter. §2.8 lists them.
+This book builds its own samples from source it ships, so **nothing in Chapters 1 to 18 is dangerous**: the "hostile file" is one of the book's own programs. The habits are the same ones you will need for software you did not write, and Chapter 2 is where they start, so that they are habits by the time they matter. §2.8 lists them.
 
 ## 2.2 Ghidra
 
-**Ghidra** is a software reverse engineering suite released by the U.S. National Security Agency as open source. It has a disassembler, a **decompiler** (which turns machine code back into C-like pseudocode), an analysis engine, a scripting interface and a graphical tool for browsing all of it. The book's primary tool, from Chapter 5. It runs on Linux, Windows and macOS, so the same project can be used on both operating systems of Part IV.
+**Ghidra** is a software reverse engineering suite released by the U.S. National Security Agency as open source. It has a disassembler, a **decompiler** (which turns machine code back into C-like pseudocode), an analysis engine, a scripting interface and a graphical tool for browsing all of it. The book's primary tool, from Chapter 6. It runs on Linux, Windows and macOS, so the same project can be used on both operating systems of Part IV.
 
 [Appendix B](../../appendices/B-ghidra-installation-and-workflow.md) is the full reference: requirements, installing and verifying, the graphical workflow, shortcuts, headless use, and troubleshooting. Here is the short version, so that you can follow Chapter 2's exercises:
 
@@ -78,7 +78,7 @@ $ ghidra.sh hello-secret functions | grep -E ' (main|puts|strcmp)$'
 00405010     1 strcmp
 ```
 
-Ghidra found `main` at `0x401136`, 100 bytes long: the very address and (it is the span from `push rbp` to `ret`) the very function you read in Chapter 1 with `objdump`. It also lists `puts` and `strcmp` twice: once as the small stubs in the program's **PLT** at `0x401030` and `0x401040` (6 bytes each: these are what `call strcmp@plt` jumps to), and once as the 1-byte **imported** symbols at `0x405008` and `0x405010` (the slots the dynamic linker fills in). Chapter 16 explains both. Now the decompiler:
+Ghidra found `main` at `0x401136`, 100 bytes long: the very address and (it is the span from `push rbp` to `ret`) the very function you read in Chapter 1 with `objdump`. It also lists `puts` and `strcmp` twice: once as the small stubs in the program's **PLT** at `0x401030` and `0x401040` (6 bytes each: these are what `call strcmp@plt` jumps to), and once as the 1-byte **imported** symbols at `0x405008` and `0x405010` (the slots the dynamic linker fills in). Chapter 17 explains both. Now the decompiler:
 
 <!-- run: ../../tools/ghidra.sh ../01-what-is-reverse-engineering/hello-secret decompile main | grep -E 'strcmp|puts' -->
 ```console
@@ -89,7 +89,7 @@ $ ghidra.sh hello-secret decompile main | grep -E 'strcmp|puts'
     puts("usage: hello-secret PASSPHRASE");
 ```
 
-That is Chapter 1's investigation, in four lines, with no reading of assembly: the argument `*(param_2 + 8)` (that is `argv[1]`: 8 bytes past the start of `argv`) is compared with `"open-sesame"` and the three outcomes print three messages. And the variable names `param_1`, `param_2` and `iVar1` are **Ghidra's guesses**: nothing in the binary says what the author called them. The decompiler output is a *hypothesis* about the code (Appendix B §B.5), and Chapter 7 is about checking it.
+That is Chapter 1's investigation, in four lines, with no reading of assembly: the argument `*(param_2 + 8)` (that is `argv[1]`: 8 bytes past the start of `argv`) is compared with `"open-sesame"` and the three outcomes print three messages. And the variable names `param_1`, `param_2` and `iVar1` are **Ghidra's guesses**: nothing in the binary says what the author called them. The decompiler output is a *hypothesis* about the code (Appendix B §B.5), and Chapter 8 is about checking it.
 
 A last thing to see: what Ghidra can do when the symbols are gone. The Makefile also builds `hello-secret-stripped`, a copy that has been through `strip` (Chapter 3 explains it):
 
@@ -115,7 +115,7 @@ set print pretty on
 set debuginfod enabled off
 ```
 
-`disassembly-flavor intel` is the notation of the whole series (Book 1's choice: destination first). `pagination off` and `confirm off` stop GDB from pausing for a key or a "yes", which matters in scripts and in `-batch` runs. `print pretty on` lays out structures one field per line (Chapter 11 needs it). `debuginfod enabled off` stops Ubuntu's GDB from asking whether to download debugging information from a server every time it meets a library: reasonable for development, wrong for an analysis where you do not want your machine talking to the network. (Chapter 8 returns to *debug symbols*.)
+`disassembly-flavor intel` is the notation of the whole series (Book 1's choice: destination first). `pagination off` and `confirm off` stop GDB from pausing for a key or a "yes", which matters in scripts and in `-batch` runs. `print pretty on` lays out structures one field per line (Chapter 12 needs it). `debuginfod enabled off` stops Ubuntu's GDB from asking whether to download debugging information from a server every time it meets a library: reasonable for development, wrong for an analysis where you do not want your machine talking to the network. (Chapter 9 returns to *debug symbols*.)
 
 Install the file as `~/.gdbinit`, or load it for one session with `gdb -x`. To check:
 
@@ -133,13 +133,13 @@ Everything below is installed by one `apt` command on Ubuntu (the book's platfor
 
 | Tool | Package | What it does in this book |
 |---|---|---|
-| `file`, `strings`, `readelf`, `objdump`, `nm`, `ar` | `file`, `binutils` | identify a file; print its text; inspect headers, symbols, disassembly, archives (Chapters 3, 4, 14) |
+| `file`, `strings`, `readelf`, `objdump`, `nm`, `ar` | `file`, `binutils` | identify a file; print its text; inspect headers, symbols, disassembly, archives (Chapters 3, 4, 15) |
 | `xxd`, `od`, `hexdump` | `xxd`, `bsdextrautils` (`od` is in the base system) | look at the raw bytes of a file (Chapter 3 onward) |
-| `gdb` | `gdb` | the debugger (Chapter 8) |
+| `gdb` | `gdb` | the debugger (Chapter 9) |
 | `strace`, `ltrace` | `strace`, `ltrace` | trace system calls and library calls |
-| `tshark`, `tcpdump` | `tshark`, `tcpdump` | capture and read network traffic (Chapter 24) |
-| `binwalk`, `upx` | `binwalk`, `upx-ucl` | find embedded files and firmware images; pack and unpack executables (Chapters 3 and 25) |
-| `patchelf` | `patchelf` | change an ELF file's dynamic-loader settings (Chapter 16) |
+| `tshark`, `tcpdump` | `tshark`, `tcpdump` | capture and read network traffic (Chapter 25) |
+| `binwalk`, `upx` | `binwalk`, `upx-ucl` | find embedded files and firmware images; pack and unpack executables (Chapters 3 and 26) |
+| `patchelf` | `patchelf` | change an ELF file's dynamic-loader settings (Chapter 17) |
 | `qemu-img`, `qemu-system-*` | `qemu-utils`, `qemu-system-x86` | disk images and virtual machines |
 | `gcc`, `clang`, `make`, `python3` | `gcc`, `clang`, `make`, `python3` | build the samples and the tests |
 
@@ -200,7 +200,7 @@ A 1 MiB "disk" (`base.img`); an overlay on top of it; 4 KiB written *through* th
 
 ## 2.6 A Windows machine
 
-Part IV investigates Windows programs *on Windows*, because the answers depend on the real loader, the real system libraries and the real debugger. Wine is useful for quick compatibility experiments and is not a substitute. You will need a **Windows virtual machine** for Chapters 18 to 22 and for Project 3. Preparing it is Chapter 18's first section: the debugging tools (WinDbg, the Sysinternals suite, and Windows SDK debugging tools) and the same snapshot habits. **I could not test any of Part IV in this book's development environment** (there is no Windows machine in it), and the chapters say so, and mark every statement about Windows behaviour that comes from documentation rather than from a run. Until then, nothing in this book requires Windows.
+Part IV investigates Windows programs *on Windows*, because the answers depend on the real loader, the real system libraries and the real debugger. Wine is useful for quick compatibility experiments and is not a substitute. You will need a **Windows virtual machine** for Chapters 19 to 23 and for Project 3. Preparing it is Chapter 19's first section: the debugging tools (WinDbg, the Sysinternals suite, and Windows SDK debugging tools) and the same snapshot habits. **I could not test any of Part IV in this book's development environment** (there is no Windows machine in it), and the chapters say so, and mark every statement about Windows behaviour that comes from documentation rather than from a run. Until then, nothing in this book requires Windows.
 
 ## 2.7 Samples, notes, results
 
@@ -226,7 +226,7 @@ Everything above is about convenience. These habits are about safety, and they a
 
 1. **Run unknown code only in a disposable environment** (§2.5): a VM or an overlay you can discard. Not on the machine that holds your files or credentials.
 2. **Snapshot before each experiment**, and restore after. An analysis that changes the machine is an analysis you cannot repeat.
-3. **Restrict the network.** Disconnect the guest, or give it a host-only network, unless the investigation *is* the network traffic (Chapter 24), and then capture it deliberately. A program you are studying must not be able to reach your other machines or the internet unobserved.
+3. **Restrict the network.** Disconnect the guest, or give it a host-only network, unless the investigation *is* the network traffic (Chapter 25), and then capture it deliberately. A program you are studying must not be able to reach your other machines or the internet unobserved.
 4. **Use an unprivileged account** for running samples, not root and not an account in the `sudo` group. A sample can then do less damage and `strace` or `gdb` need no special privileges to watch it (a process you own).
 5. **Keep the analysis environment separate** from your personal one: separate user, separate VM, no shared folders that the guest can write to, no clipboard sharing unless you need it.
 6. **Virtualization is not an absolute security boundary.** Hypervisors have had vulnerabilities that let guest code reach the host, and a hostile program that knows it is in a VM can behave differently (or try). A VM greatly reduces the risk; it does not remove it. For the highest-risk work, use a machine you can wipe, with nothing on it that you need.
@@ -265,11 +265,11 @@ You can only compare your results with the book's if you have the **same binary*
 ```make
 CC := gcc
 # Pinned build: gcc 15.2 on Ubuntu 26.04. Not position independent, no stack protector, no CET markers, no unwind tables:
-# the simplest binary gcc will make, so the first investigation shows the idea and not the compiler's extras (Chapter 6 puts them back).
+# the simplest binary gcc will make, so the first investigation shows the idea and not the compiler's extras (Chapter 7 puts them back).
 CFLAGS := -O0 -no-pie -fno-pie -fcf-protection=none -fno-stack-protector -fno-asynchronous-unwind-tables
 ```
 
-and the compiler it was tested with: <!-- expect: gcc --version | head -1 => gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0 -->`gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0`. If your `gcc --version` is different, your binary may be too. That is not an error: it is the first lesson of Chapter 6, and the tests of this book check the addresses and byte counts they quote against the compiler above, and will tell the author when a new compiler changes one.
+and the compiler it was tested with: <!-- expect: gcc --version | head -1 => gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0 -->`gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0`. If your `gcc --version` is different, your binary may be too. That is not an error: it is the first lesson of Chapter 7, and the tests of this book check the addresses and byte counts they quote against the compiler above, and will tell the author when a new compiler changes one.
 
 ## 2.10 Guided exercises
 

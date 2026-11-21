@@ -1,10 +1,18 @@
-# Chapter 6, exercise 1 - the four mystery functions
+# Chapter 6, exercise 1 - what does the automatic analysis add?
 
-| function | what the code says | the C |
+`ledger-raw` (imported with `-noanalysis`) has **8** functions; `ledger` (analyzed) has **18**. Analysis only *adds* functions: every one of the 8 is also in the 18. The 10 that exist only after analysis:
+
+| address | name in Ghidra | what it is |
 |---|---|---|
-| `m1` | `lea eax,[rdi+0xf]`; `test edi,edi`; `cmovns eax,edi`; `sar eax,0x4` (both compilers): a bias of 15 is added to *negative* numbers only, then an arithmetic shift right by 4 | `x / 16` (rounded toward zero, so that negative numbers are right: -1 / 16 is 0, not -1) |
-| `m2` | `lea eax,[rdi+rdi*4]` is `5x`; `movzx eax,al` keeps the low byte | `(x * 5) & 0xff` |
-| `m3` | `mov eax,edi`; `neg eax`; `cmovs eax,edi` (both compilers): take `-x`, but if that is negative (so `x` was positive) keep `x` | the absolute value; `INT_MIN` stays `INT_MIN` |
-| `m4` | a test for zero (`test edi,edi` / `je`), then `lea eax,[rdi-0x1]`, `test eax,edi`, `sete al` | `x != 0 && (x & (x - 1)) == 0`: x is a power of two |
+| 0x401020 | `FUN_00401020` | the PLT header (the stub that calls the dynamic linker) |
+| 0x401030 | `puts` | the PLT stub for `puts` |
+| 0x401040 | `__printf_chk` | the PLT stub for `__printf_chk` |
+| 0x4010a0 | `FUN_004010a0` | `deregister_tm_clones`, a C runtime start-up routine (`nm` of the unstripped build) |
+| 0x4010d0 | `FUN_004010d0` | `register_tm_clones`, the same |
+| 0x401160 | `FUN_00401160` | the program's own: `checksum` |
+| 0x40119e | `FUN_0040119e` | the program's own: `find_account` |
+| 0x4011cd | `FUN_004011cd` | the program's own: `apply_fee` |
+| 0x401220 | `FUN_00401220` | the program's own: `main` |
+| 0x405010 | `__gmon_start__` | an external (a weak symbol the runtime checks for) |
 
-The solution file is [`ex1-mystery-solutions.c`](ex1-mystery-solutions.c). `check_ch06.py` compiles it with `mystery.c` and compares the two for all 4,294,967,296 inputs: no input differs.
+So four of the ten are the program's own code (the answer comes from `nm ledger-sym`, the unstripped twin). `check_ch06.py` repeats the comparison.

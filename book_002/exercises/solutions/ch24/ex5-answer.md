@@ -1,5 +1,6 @@
-# Chapter 24, exercise 5: limits
+# Chapter 24, exercise 5: the time stamp
 
-`probe.py ./out/kvd keys-64`: a value of 64 bytes is stored (`OK`); 65 bytes gives `ERROR 3 value too long`. `probe.py ./out/kvd store-full`: eight different keys are stored; the **ninth**
-gives `ERROR 7 store full`; but a SET of an existing key still works when the store is full (the probe's last request overwrites `k0`: `OK`). The WELCOME frame already said the first limit: its last two
-payload bytes, `00 40`, are 64 (the "max value" the decoder shows); the second limit is not announced anywhere and was found only by trying. (Evidence: `check_ch24.py`, exercise 5.)
+`strings -n 5 out/zpkw` shows `ZPK_MTIME`. Run `ZPK_MTIME=1 ./out/zpkw -2 t.zpk out/inputs/tiny.txt` and compare with the
+default: the four bytes after the method byte (offsets 26 to 29 in a one-entry archive with the name `tiny.txt`) change from
+`00 f1 53 65` (1,700,000,000) to `01 00 00 00` (1). The variable holds a decimal number of seconds; the default is 1,700,000,000.
+Version 1 archives do not contain the field at all, so the variable has no effect on them. (Evidence: `check_ch24.py`, exercise 5.)

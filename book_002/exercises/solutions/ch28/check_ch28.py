@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 """check_ch28.py - re-derive the Chapter 28 exercise answers (run `make` in the chapter directory first; it is run by `make test`)."""
-import base64
-import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CH = os.path.join(HERE, "..", "..", "..", "chapters", "28-designing-a-clean-room-workflow")
-PROV = os.path.join(CH, "..", "27-clean-room-principles", "provlog.py")
+CH = os.path.join(HERE, "..", "..", "..", "chapters", "28-clean-room-principles")
+CH23 = os.path.join(CH, "..", "24-reverse-engineering-binary-file-formats")
 os.chdir(CH)
 failed = 0
 
 
-def sh(cmd, cwd=None, env=None):
-    return subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=cwd or CH, timeout=600, env=env)
+def sh(cmd, cwd=None):
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=cwd or CH, timeout=600)
 
 
 def check(ok, what, detail=""):
@@ -24,129 +24,119 @@ def check(ok, what, detail=""):
     print(("pass  " if ok else "FAIL  ") + what)
     if not ok:
         failed += 1
-        print("      " + str(detail)[:600])
+        print("      " + str(detail)[:500])
 
 
 subprocess.run(["make", "-s"], cwd=CH, check=True, capture_output=True)
-ENV = dict(os.environ, PROV_DATE="2026-03-03")
+REF = "out/ref/zpkw.decomp.c"
 
-# the story itself
-story = open("out/story.txt").read()
-check("airlock: REFUSED range-spec-leaky.md (5 problem(s))" in story and "airlock: promoted range-spec-v0.md" in story
-      and "NOT exported spec/range-spec-v0.md (promoted=True, reviewed=False" in story and "exported 1 spec file(s) ['range-spec-v0.md']" in story
-      and story.rstrip().endswith("VERDICT: PASS"), "story: leaky draft refused, clean draft promoted, early export empty, signed export sends one, review PASS")
-pk = sorted(os.path.relpath(os.path.join(r, f), "out/package") for r, _, fs in os.walk("out/package") for f in fs)
-check(pk == ["BOUNDARY.md", "public/SOURCES.txt", "public/curl-help-range.txt", "spec/range-spec-v0.md"], "story: the package holds exactly four files", pk)
+
+def sim(path, funcs=False):
+    out = sh(f"python3 -I similarity.py {REF} {path}" + (" --functions" if funcs else "")).stdout
+    row = [l for l in out.split("\n") if l.startswith(os.path.basename(path))][0].split()
+    return float(row[3].rstrip("%")), int(row[4]), out
+
 
 # ex1
-recs = [json.loads(l) for l in open("out/project/provenance.jsonl")]
-seq = [(r["role"], r["action"], r["kind"]) for r in recs]
-check(seq == [("analyst", "observed", "binary"), ("analyst", "observed", "transcript"), ("analyst", "read", "disassembly"), ("analyst", "wrote", "notes"),
-              ("analyst", "read", "public-doc"), ("analyst", "promoted", "spec"), ("reviewer", "reviewed", "spec"), ("implementer", "read", "spec"),
-              ("implementer", "read", "public-doc"), ("implementer", "wrote", "code")], "ex1: the ten records, in order", seq)
-t = tempfile.mkdtemp()
-shutil.copytree("out/project", f"{t}/p")
-lines = open(f"{t}/p/provenance.jsonl").read().split("\n")
-open(f"{t}/p/provenance.jsonl", "w").write("\n".join(l for i, l in enumerate(lines) if i != 6))   # record 7 (the reviewer's)
-r = sh(f"python3 -I review.py {t}/p {t}/p/impl")
-check(r.returncode == 1 and "FAIL  audit" in r.stdout and "FAIL  spec files" in r.stdout and "the implementer read a spec nobody reviewed" in r.stdout,
-      "ex1: without the reviewer's record both the audit and the spec-file checks fail", r.stdout)
+r = sh("python3 -I provlog.py out/prov-bad/log.jsonl audit")
+check(r.returncode == 1 and r.stdout.count("VIOLATION") == 2 and "record 3: the implementer read a spec nobody reviewed" in r.stdout
+      and "record 4: the implementer read a decompilation" in r.stdout, "ex1: the bad log has exactly the two violations", r.stdout)
+tmp = tempfile.mkdtemp()
+r = sh(f"bash ../../exercises/solutions/ch28/ex1-fixed-log.sh {tmp}/fixed")
+a = sh(f"python3 -I provlog.py {tmp}/fixed/log.jsonl audit")
+v = sh(f"python3 -I provlog.py {tmp}/fixed/log.jsonl verify")
+check(r.returncode == 0 and a.returncode == 0 and "5 records, no violations" in a.stdout and v.returncode == 0, "ex1: the corrected log audits and verifies", a.stdout + v.stdout + r.stderr)
+r = sh("python3 -I provlog.py out/prov/log.jsonl audit")
+check(r.returncode == 0 and "6 records, no violations" in r.stdout, "ex1: the good log audits clean", r.stdout)
+t = sh("python3 -I provlog.py out/prov-tamper/log.jsonl verify")
+check(t.returncode == 1 and [l.split()[1] for l in t.stdout.split("\n") if l.startswith("CHANGED")] == ["3", "4", "5"], "ex1: tampering shows as CHANGED on records 3, 4, 5", t.stdout)
+
+# the three candidates all pass (section 28.3)
+r = sh("python3 -I compat.py candidates/clean/zpkw_clean.c candidates/tainted/zpkw_port.c candidates/mixed/zpkw_mixed.c")
+check(r.returncode == 0 and r.stdout.count("12/12") == 3, "27.3: clean, tainted and mixed all pass 12 of 12 scenarios", r.stdout + r.stderr)
+
+# the numbers of 27.4
+pc, ac, _ = sim("candidates/clean/zpkw_clean.c")
+pt, at, _ = sim("candidates/tainted/zpkw_port.c")
+pm, am, out = sim("candidates/mixed/zpkw_mixed.c", True)
+check((pc, ac, pt, at, pm) == (3.9, 0, 33.7, 114, 13.5), "27.4: overlap and artefacts of clean, tainted, mixed", (pc, ac, pt, at, pm))
+fn = {l.split()[0]: l for l in out.split("\n") if "windows" in l}
+check("91%" in fn["crc32_of"] and all(" 0%" in fn[f] for f in ("make_table", "pack_runs", "le", "be32")), "27.4: exactly one function of the mixed file overlaps (the CRC)", fn)
 
 # ex2
-here = "../../exercises/solutions/ch28"
-r = sh(f"python3 -I airlock.py lint {here}/ex2-leak-draft.md")
-check(r.returncode == 0 and "lint: clean" in r.stdout, "ex2: the leaky draft passes the lint", r.stdout)
-r = sh(f"python3 -I {here}/ex2-lintrule.py {here}/ex2-leak-draft.md")
-check(r.returncode == 1 and r.stdout.count("memory layout") == 2, "ex2: the proposed rule triggers twice", r.stdout)
-r = sh(f"python3 -I {here}/ex2-lintrule.py demo/drafts/range-spec-v0.md")
-check(r.returncode == 0, "ex2: and does not trigger on range-spec-v0.md")
+fixed = "../../exercises/solutions/ch28/ex2-zpkw_mixed_fixed.c"
+r = sh(f"python3 -I compat.py {fixed}")
+pf, af, _ = sim(fixed)
+check(r.returncode == 0 and "12/12" in r.stdout and af == 0 and pf < 10.0, "ex2: the fixed mixed file passes, has no artefacts and overlaps < 10%", (r.stdout, pf, af))
 
 # ex3
-shutil.rmtree(f"{t}/p")
-shutil.copytree("out/project", f"{t}/p")
-open(f"{t}/p/spec/range-spec-v0.md", "a").write("| R6 | later -r wins |\n")
-r = sh(f"python3 -I airlock.py export {t}/p {t}/pk1")
-check("NOT exported spec/range-spec-v0.md (promoted=False, reviewed=False" in r.stdout and "exported 0 spec file(s)" in r.stdout, "ex3: export refuses the edited spec", r.stdout)
-r = sh(f"python3 -I review.py {t}/p {t}/p/impl")
-check(r.returncode == 1 and r.stdout.count("CHANGED") >= 3, "ex3: the review fails with CHANGED records", r.stdout)
-shutil.copy("out/project/analysis/drafts/range-spec-v0.md", f"{t}/p/spec/range-spec-v0.md")
-r = sh(f"python3 -I airlock.py export {t}/p {t}/pk2")
-check("exported 1 spec file(s)" in r.stdout, "ex3: restoring the file from the draft makes it exportable again", r.stdout)
-d = open("out/project/analysis/drafts/range-spec-v0.md").read() + "| R6 | If `-r` is given twice, the later one is used (see transcript T2). |\n"
-open(f"{t}/p/analysis/drafts/range-spec-v0.1.md", "w").write(d)
-r1 = sh(f"python3 -I airlock.py promote {t}/p {t}/p/analysis/drafts/range-spec-v0.1.md", env=ENV)
-r2 = sh(f"python3 -I airlock.py sign {t}/p range-spec-v0.1.md read against T2", env=ENV)
-r3 = sh(f"python3 -I airlock.py export {t}/p {t}/pk3")
-check(r1.returncode == 0 and r2.returncode == 0 and "exported 2 spec file(s)" in r3.stdout, "ex3: a new version is a new file: both versions export", r1.stdout + r2.stdout + r3.stdout)
-subprocess.run([sys.executable, "-I", PROV, f"{t}/p/provenance.jsonl", "add", "implementer", "read", "spec", "spec/range-spec-v0.1.md"], env=ENV, check=True, capture_output=True)
-r = sh(f"python3 -I review.py {t}/p {t}/p/impl")
-check(r.returncode == 0 and "VERDICT: PASS" in r.stdout, "ex3: the project with a superseding version reviews PASS", r.stdout)
-
-# implcheck on the five implementations
-for impl, want in (("demo/impl-clean", 0), ("out/variants/impl-copied", 1), ("out/variants/impl-comment", 1), ("demo/impl-ids", 1), ("demo/impl-strings", 1)):
-    r = sh(f"python3 -I implcheck.py out/project {impl}")
-    check(r.returncode == want, f"implcheck: {impl} -> {'clean' if want == 0 else 'findings'}", r.stdout)
-r = sh("python3 -I implcheck.py out/project out/variants/impl-copied")
-check("copy: range.s is identical to analysis/disasm/range.s" in r.stdout and "46 line(s)" in r.stdout, "implcheck: the copied disassembly is found, 46 lines", r.stdout)
-r = sh("python3 -I implcheck.py out/project demo/impl-ids")
-check("FUN_0018ac50" in r.stdout and "subject bytes" in r.stdout, "implcheck: impl-ids has decompiler names and the pasted signature", r.stdout)
-r = sh("python3 -I implcheck.py out/project demo/impl-strings")
-check('"range end/step overflow" occurs in curl' in r.stdout, "implcheck: impl-strings has the message only the binary knows", r.stdout)
+poly = 0xEDB88320
+tab = []
+for n in range(256):
+    c = n
+    for _ in range(8):
+        c = (c >> 1) ^ poly if c & 1 else c >> 1
+    tab.append(c)
+check(zlib.crc32(b"123456789") == 0xCBF43926 and tab[1] == 0x77073096, "ex3: the polynomial reproduces zlib's check value and the first table entry")
+work = tempfile.mkdtemp()
+open(f"{work}/t.txt", "w").write("hi\n")
+env = {k: v for k, v in os.environ.items() if k != "ZPK_MTIME"}
+subprocess.run([f"{CH23}/out/zpkw", "-2", f"{work}/a.zpk", f"{work}/t.txt"], env=env, check=True)
+d = open(f"{work}/a.zpk", "rb").read()
+check(d[16 + 1 + 5 + 1: 16 + 1 + 5 + 1 + 4] == bytes.fromhex("00f15365") and int.from_bytes(d[23:27], "little") == 1700000000,
+      "ex3: the default time stamp bytes are 00 f1 53 65 = 1700000000", d[:30].hex())
 
 # ex4
-r = sh(f"python3 -I implcheck.py out/project {here}/ex4-evasion")
-check(r.returncode == 0, "ex4: the base64 variant passes implcheck.py (the evasion works)", r.stdout)
-sig = base64.b64decode("8w8e+kFWU0iD7Dhk")
-check(sig in open("out/project/analysis/subject/curl", "rb").read() and len(sig) == 12, "ex4: and the decoded 12 bytes occur in the subject binary", sig.hex())
-r = sh(f"python3 -I {here}/ex4-detect.py out/project {here}/ex4-evasion")
-check(r.returncode == 1 and "decodes to 12 bytes" in r.stdout, "ex4: ex4-detect.py catches it", r.stdout)
-r = sh(f"python3 -I {here}/ex4-detect.py out/project demo/impl-clean")
-check(r.returncode == 0, "ex4: and does not flag the clean implementation")
+r = sh("python3 -I compat.py --edge candidates/clean/zpkw_clean.c")
+check(r.returncode == 0 and "18/18" in r.stdout, "ex4: the clean C file agrees on all 18 scenarios", r.stdout)
+r = sh("python3 -I compat.py --edge challenge/cand-c.py")
+fails = re.findall(r"FAIL cand-c.py: ZPK_MTIME=('[^']*')", r.stdout)
+check("13/18" in r.stdout and fails == ["''", "'abc'", "'12abc'", "'-1'", "' 7'"], "ex4: the Python candidate fails on five values", r.stdout)
+got = {}
+for val in ("", "abc", "12abc", "4294967296", "-1", " 7"):
+    e = dict(env, ZPK_MTIME=val)
+    subprocess.run([f"{CH23}/out/zpkw", "-2", f"{work}/b.zpk", f"{work}/t.txt"], env=e, check=True)
+    got[val] = int.from_bytes(open(f"{work}/b.zpk", "rb").read()[23:27], "little")
+check(got == {"": 0, "abc": 0, "12abc": 12, "4294967296": 0, "-1": 4294967295, " 7": 7}, "ex4: what the real writer does with each value", got)
 
 # ex5
-r = sh(f"python3 -I {here}/ex5-pathaudit.py out/challenge/provenance.jsonl")
-check(r.returncode == 1 and "record 11" in r.stdout and "analysis/notes/range-notes.md" in r.stdout, "ex5: pathaudit catches the mislabelled record 11 of the challenge project", r.stdout)
-r = sh(f"python3 -I {here}/ex5-pathaudit.py out/project/provenance.jsonl")
-check(r.returncode == 0, "ex5: and the finished project is clean")
-r = sh("python3 -I ../27-clean-room-principles/provlog.py out/challenge/provenance.jsonl audit")
-check(r.returncode == 1 and "record 11" in r.stdout, "ex5: (provlog audit catches record 11 as well, by hash: the notes were never promoted)", r.stdout)
+r = sh("python3 -I boundary.py ../../exercises/solutions/ch28/ex5-boundary.md")
+check(r.returncode == 0 and "boundary: complete" in r.stdout, "ex5: the boundary statement for ZPK is complete", r.stdout)
+r = sh("python3 -I boundary.py boundary-template.md")
+check(r.returncode == 1 and "8 problem(s)" in r.stdout, "ex5: the template itself is refused (8 problems)", r.stdout)
 
 # challenge
-r = sh("python3 -I review.py out/challenge out/challenge/impl")
-want = ["FAIL  provenance", "CHANGED    6 spec/range-spec-v0.md", "FAIL  audit", "VIOLATION record 11", "FAIL  spec files", "extra-hints.md: promoted=False",
-        "FAIL  impl", 'subject string: range_impl.py:23: "bad range specification"']
-check(r.returncode == 1 and all(w in r.stdout for w in want) and "PASS  boundary" in r.stdout, "challenge: four problems found by the review (boundary passes)", r.stdout)
+p = {c: sim(f"challenge/{c}") for c in ("cand-a.c", "cand-b.c", "cand-c.py", "cand-d.c")}
+check(p["cand-b.c"][0] == 33.7 and p["cand-b.c"][1] == 0 and p["cand-a.c"][0] < 10 and p["cand-a.c"][1] == 0
+      and p["cand-c.py"][0] < 1 and p["cand-d.c"][0] < 10 and p["cand-d.c"][1] >= 5,
+      "challenge: b overlaps 33.7% with no artefacts, d has artefacts with low overlap, a and c are low", {k: v[:2] for k, v in p.items()})
+r = sh("python3 -I compat.py challenge/cand-a.c challenge/cand-b.c challenge/cand-c.py challenge/cand-d.c")
+check(r.returncode == 0 and r.stdout.count("12/12") == 4, "challenge: all four candidates pass the compatibility test", r.stdout)
+_, _, outa = sim("challenge/cand-a.c", True)
+mainline = [l for l in outa.split("\n") if l.strip().startswith("main")][0]
+helpers = [l for l in outa.split("\n") if l.startswith("    ") and not l.strip().startswith("main")]
+check(" 11%" in mainline and all(" 0%" in l for l in helpers), "challenge: candidate a's overlap is all in main(), its helpers are at 0%", outa)
 
-# documentation exercise: chmod
+# documentation exercise
 d = tempfile.mkdtemp()
-os.makedirs(f"{d}/dir")
-open(f"{d}/dir/secret", "w").write("s")
-os.chmod(f"{d}/dir", 0o100)
-ok1 = open(f"{d}/dir/secret").read() == "s"
-try:
-    os.listdir(f"{d}/dir")
-    ok1 = False
-except PermissionError:
-    pass
-os.chmod(f"{d}/dir", 0o400)
-ok2 = os.listdir(f"{d}/dir") == ["secret"]
-try:
-    open(f"{d}/dir/secret")
-    ok2 = False
-except PermissionError:
-    pass
-os.chmod(f"{d}/dir", 0o700)
-check(ok1 and ok2, "doc 2: x lets you open a known name, r lets you list; neither does the other's job (owner bits, one user)")
-os.makedirs(f"{d}/tree/sub")
-open(f"{d}/tree/sub/f.txt", "w").write("x")
-os.chmod(f"{d}/tree/sub/f.txt", 0o600)
-sh("chmod -R a+rX tree", cwd=d)
-m_dir = os.stat(f"{d}/tree/sub").st_mode & 0o777
-m_file = os.stat(f"{d}/tree/sub/f.txt").st_mode & 0o777
-check(m_file == 0o644 and m_dir & 0o111 == 0o111, "doc 1: a+rX makes directories searchable and leaves a plain file non-executable", (oct(m_dir), oct(m_file)))
-sh("chmod -R go-rwx tree", cwd=d)
-check(os.stat(f"{d}/tree/sub/f.txt").st_mode & 0o777 == 0o600 and os.stat(f"{d}/tree").st_mode & 0o077 == 0, "doc 1: go-rwx leaves only the owner's bits")
-shutil.rmtree(t, ignore_errors=True)
+open(f"{d}/a", "w").write("one\n")
+open(f"{d}/b", "w").write("two\n")
+sh("sha256sum a b > sums", cwd=d)
+open(f"{d}/a", "w").write("changed\n")
+r = sh("sha256sum --check sums", cwd=d)
+check(r.returncode == 1 and "a: FAILED" in r.stdout and "b: OK" in r.stdout and "WARNING: 1 computed checksum did NOT match" in r.stderr, "doc 1: --check prints FAILED for the changed file and exits 1", r.stdout + r.stderr)
+open(f"{d}/a", "w").write("one\n")
+os.rename(f"{d}/b", f"{d}/b.gone")
+r = sh("sha256sum --check sums", cwd=d)
+check(r.returncode == 1 and "b: FAILED open or read" in r.stdout, "doc 2: a missing file fails without --ignore-missing", r.stdout + r.stderr)
+r = sh("sha256sum --check --ignore-missing sums", cwd=d)
+check(r.returncode == 0 and r.stdout.strip() == "a: OK", "doc 2: --ignore-missing skips it and exits 0", r.stdout + r.stderr)
+open(f"{d}/a", "w").write("changed\n")
+r = sh("sha256sum --check --status --ignore-missing sums", cwd=d)
+check(r.returncode == 1 and r.stdout == "", "doc 2: --status prints nothing, the exit status says it", r.stdout + r.stderr)
+
+shutil.rmtree(tmp, ignore_errors=True)
+shutil.rmtree(work, ignore_errors=True)
 shutil.rmtree(d, ignore_errors=True)
 print("failed:", failed)
 sys.exit(1 if failed else 0)

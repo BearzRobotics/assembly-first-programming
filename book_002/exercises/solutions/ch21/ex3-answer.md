@@ -1,13 +1,3 @@
-# Chapter 21, exercise 3 — read the resources
+# Chapter 21, exercise 3: the registry from outside
 
-`python3 pe.py resources out/clicker.exe`: MENU 100, DIALOG 300, STRING block 13, RCDATA 310, VERSION 1 (all language 0x0409).
-
-`python3 pe.py raw out/clicker.exe 10 310` (RCDATA, ID 310):
-
-    step=1
-    limit=5
-    note=this block is an RCDATA resource
-
-`python3 pe.py strings out/clicker.exe`: 201 `Clicker`, 202 `Click me`, 203 `Clicks so far: %d`, 204 `clicker 1.0, written for Chapter 21 of Reverse Engineering`.
-
-Where the code asks for them: `WinMain` calls `LoadStringA(hInstance, 0xc9, ...)` (201, the window title); `wnd_proc` on `WM_CREATE` calls `LoadStringA(g_inst, 0xca, ...)` (202, the button's text); `show_count` asks for 0xcb (203, the label's format string, used with `wsprintfA`). ID 204 is never requested by any `LoadStringA` call: it is in the table and nowhere else (it is the banner string that the program does not use). `WinMain` also calls `FindResourceA(hInstance, 0x136, 0xa)` = RCDATA 310 and reads the digit after `limit=`.
+`./regdemo.sh` (Wine's `reg.exe`): add, query and delete succeed (status 0); querying the deleted key prints `Unable to find the specified registry key` and returns status 1 (on Windows: `ERROR: The system was unable to find the specified registry key or value.`, also status 1: `transcripts/windows-reg.txt`). In Wine's trace `RegSetValueExA` reaches `NtSetValueKey`, and `RegDeleteKeyA` reaches `NtOpenKeyEx`, `NtDeleteKey`, `NtClose` (open the key, delete it, close the handle).

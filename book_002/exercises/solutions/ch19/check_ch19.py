@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
-"""check_ch19.py - re-derive the Chapter 19 exercise answers (run `make` in the chapter directory first). GDB sessions go through Wine's
-gdbserver (compatibility layer); the rest is static analysis of the PE files."""
+"""check_ch19.py - re-derive the Chapter 19 exercise answers from the samples (run `make` in the chapter directory first).
+Everything here runs on Linux: cross-built PE files, llvm tools, Ghidra headless, gdb, QEMU paused. Nothing needs Windows."""
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CH = os.path.normpath(os.path.join(HERE, "..", "..", "..", "chapters", "19-native-windows-debugging"))
+CH = os.path.normpath(os.path.join(HERE, "..", "..", "..", "chapters", "19-building-a-windows-analysis-environment"))
 os.chdir(CH)
+sys.path.insert(0, CH)
+from pe_info import PE  # noqa: E402
+
 failed = 0
 
 
 def sh(cmd, **kw):
-    return subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=CH, timeout=600)
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=kw.pop("cwd", CH), timeout=600)
 
 
 def check(ok, what, detail=""):
@@ -22,88 +27,108 @@ def check(ok, what, detail=""):
     if not ok:
         failed += 1
         if detail:
-            print("      " + str(detail)[:500])
+            print("      " + str(detail)[:400])
 
 
 subprocess.run(["make", "-s"], cwd=CH, check=True, capture_output=True)
-G = lambda script, exe, *args: sh(f"./wgdb.sh {script} {exe} {' '.join(args)}").stdout
+sym, mingw, mys = PE("out/symdemo.exe"), PE("out/hello_mingw.exe"), PE("out/mystery18.exe")
 
-# ex1
-o = G("gdb/s1-entry.gdb", "out/dbgdemo.exe")
-check("$1 = 1" in o and "0x14000152a <main+48>:" in o and "mov    %ecx,0x10(%rbp)" in o, "ex1: rcx = 1, [rsp] = main+48, the prologue spills ecx to 0x10(%rbp)", o)
-# ex2
-o = G("gdb/s2-watch.gdb", "out/dbgdemo.exe")
-check("Old value = 100" in o and "New value = 118" in o and "samples/dbgdemo.c:33" in o, "ex2: counter 100 -> 118, reported at line 33", o)
-check("exited with code 022" in o, "ex2: the exit status 18 is shown in octal (022)")
-# ex3
-u = sh("python3 -I unwind.py out/dbgdemo.exe total_weight").stdout
-check("prolog size 8" in u and "ALLOC_SMALL 16" in u and "PUSH_NONVOL rbp" in u and "SET_FPREG" in u, "ex3: total_weight prolog 8: push rbp, set fpreg, alloc 16", u)
-o = G("gdb/s8-unwind.gdb", "out/dbgdemo.exe")
-check("$1 = 16" in o and "0x000000014000155c in main () at samples/dbgdemo.c:33" in o and "0x000000014000155c" in o, "ex3: rbp - rsp = 16, return address 0x14000155c is main", o)
-# ex4
-r = sh("./winerun.sh out/faults.exe div0")
-check(r.returncode == 2 and r.stdout.strip() == "exception C0000094 flags 0 rip=image+0x1616", "ex4: div0 reports C0000094 at image+0x1616, status 2", r.stdout)
-d = sh("llvm-objdump -d --no-show-raw-insn --start-address=0x140001616 --stop-address=0x140001618 out/faults.exe").stdout
-check("idivl" in d, "ex4: the instruction at 0x1616 is idivl")
-funcs = [(int(m.group(1), 16), int(m.group(2), 16), m.group(0)) for m in re.finditer(r"rva (0x[0-9a-f]+)\.\.(0x[0-9a-f]+)", sh("python3 -I unwind.py out/faults.exe").stdout)]
-inside = [f for f in funcs if f[0] <= 0x1616 < f[1]]
-names = sh("python3 -I unwind.py out/faults.exe").stdout
-check(inside and re.search(r"function crash_divide  rva 0x%x" % inside[0][0], names) is not None, "ex4: the function containing 0x1616 is crash_divide (per .pdata)", names[:300])
-# ex5
-o = G("gdb/s5-dll.gdb", "out/host.exe")
-check("$1 = 0" in o and "Value returned is $2 = 41" in o and "$3 = 1" in o and "out/plug.dll" in o, "ex5: calls 0 then 1; first call returns 41; plug.dll listed", o)
-r = sh("./winerun.sh out/host.exe")
-check(r.stdout.strip() == "host: scale(4)=41 scale(5)=52", "ex5: the two calls return 41 and 52", r.stdout)
-pu = sh("python3 -I unwind.py out/plug.dll plug_scale").stdout
-check("function plug_scale" in pu, "ex5: plug_scale has an entry in plug.dll's .pdata", pu)
-# ex6
-o = G("gdb/s7-swallow.gdb", "out/faults.exe", "av")
-check(o.count("0x1400015eb <crash_write+20>") == 2 and o.count("Program received signal SIGSEGV") == 2, "ex6: with nopass the same instruction faults again at the same address", o)
-# challenge
-res = {}
-for k in range(10):
-    r = sh(f"./winerun.sh out/crashme.exe {k}")
-    res[k] = (r.returncode, r.stdout.strip())
-expect = {3: "exception C0000005 rip=image+0x151E", 7: "exception C0000094 rip=image+0x1534"}
-check(all(res[k] == (2, expect[k]) for k in expect), "challenge: 3 -> C0000005 at 0x151E, 7 -> C0000094 at 0x1534", res)
-check(res[9][0] == 2 and res[9][1].startswith("exception E0000009 rip=image+0x") and int(res[9][1].split("+0x")[1], 16) > 0x100000, "challenge: 9 -> E0000009, offset outside the image (Wine's RaiseException)", res[9])
-check(all(res[k][0] == 0 and res[k][1].startswith("result") for k in (0, 1, 2, 4, 5, 6, 8)), "challenge: 0,1,2,4,5,6,8 run normally", res)
-u = sh("python3 -I unwind.py out/crashme.exe").stdout
-rng = [(int(a, 16), int(b, 16)) for a, b in re.findall(r"rva (0x[0-9a-f]+)\.\.(0x[0-9a-f]+)", u)]
-check(any(a == 0x14f5 and b == 0x1566 for a, b in rng), "challenge: .pdata has a range 0x14f5..0x1566 (stage_c)", u)
-check(0x14f5 <= 0x151E < 0x1566 and 0x14f5 <= 0x1534 < 0x1566, "challenge: both faulting offsets lie in that range")
-g = sh("gdb -batch -nx -ex 'set debuginfod enabled off' -ex 'info address stage_c' -ex 'info address stage_b' -ex 'info address stage_a' out/crashme-sym.exe 2>&1").stdout
-check("0x1400014f5" in g and "0x140001566" in g and "0x140001584" in g, "challenge: the twin with names puts stage_c, stage_b, stage_a at 0x14f5, 0x1566, 0x1584", g)
-chain = G("../../exercises/solutions/ch19/challenge-chain.gdb", "out/crashme.exe", "0")
-rets = [int(x, 16) for x in re.findall(r"\t(0x[0-9a-f]{16})", chain)]
-ok = len(rets) == 3 and 0x1400015a1 <= rets[0] < 0x140001616 and 0x140001584 <= rets[1] < 0x1400015a1 and 0x140001566 <= rets[2] < 0x140001584
-check(ok, "challenge: return addresses at the entries of stage_a, stage_b, stage_c lie in main, stage_a, stage_b", chain)
-# doc
-check("--no-start" in sh("man winedbg 2>/dev/null").stdout, "doc 1: man winedbg documents --no-start")
-check("nopass" in sh("gdb -batch -nx -ex 'help handle' 2>&1").stdout, "doc 3: gdb help handle documents nopass")
-o = G("gdb/s3-api.gdb", "out/dbgdemo.exe")
-check("0x0000000000000000" in o and "$1 = 33" in o and '"sum=18 counter=118 weight=0.875\\r\\n"' in o, "doc 2: arguments in r8/rdx and the fifth at rsp+0x20 (above 32 bytes of shadow space)", o)
+# ---- ex1: what is it?
+check([p.summary()["machine"] for p in (sym, mingw, mys)] == ["x64 (AMD64)"] * 3, "ex1: all three are x64 PE32+")
+check([p.summary()["format"] for p in (sym, mingw, mys)] == ["PE32+"] * 3, "ex1: PE32+ for all three")
+check([p.summary()["subsystem"] for p in (sym, mingw, mys)] == ["console", "console", "windows (GUI)"], "ex1: console, console, GUI")
+check([p.summary()["is_dll"] for p in (sym, mingw, mys)] == [False] * 3, "ex1: none is a DLL")
+check([p.imagebase for p in (sym, mingw, mys)] == [0x140000000, 0x140000000, 0x400000], "ex1: image bases 0x140000000, 0x140000000, 0x400000")
+o = sh("llvm-objdump -p out/mystery18.exe").stdout
+check("ImageBase               0000000000400000" in o and "(Windows GUI)" in o, "ex1: llvm-objdump -p agrees for mystery18 (base and subsystem)")
+
+# ---- ex2: mitigation bits
+check([p.dllchars for p in (sym, mingw, mys)] == [0x8160, 0x0160, 0x8000], "ex2: DllCharacteristics 0x8160, 0x0160, 0x8000")
+check(sym.dllchars ^ mingw.dllchars == 0x8000, "ex2: symdemo and hello_mingw differ only in TERMINAL_SERVER_AWARE (0x8000)")
+check(not (mys.dllchars & 0x40) and not (mys.dllchars & 0x100) and not (mys.dllchars & 0x20), "ex2: mystery18 has no DYNAMIC_BASE, NX_COMPAT or HIGH_ENTROPY_VA")
+check("DllCharacteristics      00008160" in sh("llvm-objdump -p out/symdemo.exe").stdout, "ex2: llvm-objdump -p agrees on 0x8160")
+
+# ---- ex3: one byte of difference
+tmp = tempfile.mkdtemp(prefix="ch18-ex3-")
+try:
+    src = open("samples/symdemo.c").read().replace("symdemo: checksum", "symdemo: checksUm")
+    assert src != open("samples/symdemo.c").read()
+    open(os.path.join(tmp, "symdemo.c"), "w").write(src)
+    shutil.copy("out/kernel32.lib", tmp)
+    r = sh("clang --target=x86_64-pc-windows-msvc -O0 -fno-stack-protector -fno-ident -fdebug-compilation-dir=/book2/ch18 -g -gcodeview -c -o symdemo.obj symdemo.c"
+           " && lld-link /nodefaultlib /brepro /subsystem:console /entry:mainCRTStartup /debug /pdbaltpath:symdemo.pdb /out:symdemo.exe symdemo.obj kernel32.lib", cwd=tmp)
+    check(r.returncode == 0, "ex3: the modified program builds", r.stderr)
+    new = PE(os.path.join(tmp, "symdemo.exe"))
+    check(new.debug()[0]["guid"] != sym.debug()[0]["guid"], "ex3: one letter of difference gives a different GUID")
+    check(new.symbol_server_key() != sym.symbol_server_key(), "ex3: and a different symbol-server key")
+    check(sh(f"python3 -I guidmatch.py {tmp}/symdemo.exe out/symdemo.pdb").returncode == 1, "ex3: guidmatch rejects the OLD pdb for the NEW exe")
+    check(sh(f"python3 -I guidmatch.py {tmp}/symdemo.exe {tmp}/symdemo.pdb").returncode == 0, "ex3: and accepts the NEW pdb")
+    # the same source, built twice, gives the same GUID (reproducible)
+    check(sh("make -s clean >/dev/null; make -s >/dev/null 2>&1; python3 -I pe_info.py --debug out/symdemo.exe").stdout ==
+          sh("python3 -I pe_info.py --debug out/symdemo.exe").stdout, "ex3: rebuilding the unchanged source gives the same record")
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+# ---- ex4: three views in Ghidra
+def names(path):
+    out = sh(f"../../tools/ghidra.sh {path} functions").stdout
+    return [l.split()[-1] for l in out.strip().split("\n") if l.strip()]
+
+
+a, b, c = names("out/symdemo.exe"), names("out/nopdb/symdemo.exe"), names("out/symdemo-nodebug.exe")
+check(a == ["add", "checksum", "mainCRTStartup", "to_decimal", "ExitProcess", "GetStdHandle", "WriteFile"], "ex4: with the PDB seven functions, with names", a)
+check(b == ["FUN_140001000", "FUN_140001020", "entry", "FUN_140001130"], "ex4: without the PDB four, named FUN_ or entry", b)
+check(c == b, "ex4: built without /debug is the same as a missing PDB", c)
+check(sym.entry == 0x1080, "ex4: entry survives because AddressOfEntryPoint (0x1080) is in the PE header")
+
+# ---- ex5: where did the names go
+g1 = sh("gdb -batch -nx -ex 'set debuginfod enabled off' -ex 'info line add' out/hello_mingw.exe 2>&1").stdout
+g2 = sh("gdb -batch -nx -ex 'set debuginfod enabled off' -ex 'info line add' out/hello_mingw-stripped.exe 2>&1").stdout
+check('Line 5 of "samples/hello_mingw.c"' in g1, "ex5: gdb finds add and its line in the unstripped file")
+check("No symbol table is loaded" in g2, "ex5: no symbol table in the stripped file")
+s1 = PE("out/hello_mingw.exe")
+s2 = PE("out/hello_mingw-stripped.exe")
+d1 = [s["name"] for s in s1.sections if s["name"].startswith(".debug")]
+check(len(d1) == 9 and not [s for s in s2.sections if s["name"].startswith(".debug")], "ex5: nine .debug_ sections, none after strip")
+check(os.path.getsize("out/hello_mingw.exe") - os.path.getsize("out/hello_mingw-stripped.exe") > 200000, "ex5: the stripped file is over 200,000 bytes smaller")
+
+# ---- ex6: networks
+r1, r2 = sh("./netcheck.sh restricted").stdout, sh("./netcheck.sh none").stdout
+check("type=user" in r1 and "restrict=on" in r1, "ex6: -nic user,restrict=on creates a user-mode network with restrict=on")
+check("type=user" not in r2 and "type=nic" not in r2, "ex6: -nic none creates no network device")
+
+# ---- challenge
+check(sorted(mys.imports()) == [("KERNEL32.dll", ["ExitProcess", "GetTickCount"]), ("USER32.dll", ["MessageBoxA"])], "challenge: imports KERNEL32 ExitProcess and GetTickCount, USER32 MessageBoxA", mys.imports())
+check(mys.debug()[0]["pdb"] == "C:\\build\\vault\\release\\mystery18.pdb", "challenge: the recorded PDB path is C:\\build\\vault\\release\\mystery18.pdb")
+check(mys.symbol_server_key().startswith("mystery18.pdb/") and mys.symbol_server_key().endswith("1/mystery18.pdb"), "challenge: key mystery18.pdb/<GUID>1/mystery18.pdb")
+check(sh("python3 -I guidmatch.py out/mystery18.exe out/mystery18.pdb").returncode == 0, "challenge: the PDB built beside it matches")
+srcs = open("samples/mystery18.c").read()
+check("MessageBoxA" in srcs and "GetTickCount" in srcs and "ExitProcess" in srcs, "challenge: the source (answer key) uses the same three functions")
+
+# ---- documentation exercise
+data = sym.data
+raw = sym.debug()[0]["raw_ptr"]
+check(data[raw:raw + 4] == b"RSDS", "doc: the RSDS signature is at the raw pointer of the CodeView entry")
+import struct  # noqa: E402
+check(struct.unpack_from("<I", data, raw + 20)[0] == 1 and data[raw + 24:raw + 35] == b"symdemo.pdb", "doc: age (1) at +20 and the NUL-terminated path at +24")
+check([bool(p.dllchars & 0x8000) for p in (sym, mingw, mys)] == [True, False, True], "doc: 0x8000 (TERMINAL_SERVER_AWARE) is set in symdemo and mystery18, not in hello_mingw")
 
 # ---- the Windows transcripts: stored and pinned in the README; re-captured and compared only when a Windows guest is configured
-sys.path.insert(0, os.path.join(CH, "..", "18-building-a-windows-analysis-environment"))
 import winvm  # noqa: E402
 if winvm.available():
-    import tempfile
-    sys.path.insert(0, CH)
     import capture_windows
-    tmp2 = tempfile.mkdtemp(prefix="ch19-win-")
+    tmp2 = tempfile.mkdtemp(prefix="ch18-win-")
     fresh = capture_windows.capture(tmp2)
     for name, text in fresh.items():
-        stored = open(os.path.join(CH, "transcripts", name)).read()
-        check(stored == text, f"windows: transcript {name} equals a fresh capture", text[:400])
+        check(open(os.path.join(CH, "transcripts", name)).read() == text, f"windows: transcript {name} equals a fresh capture", text[:300])
 else:
     print("skip  windows transcripts: no Windows guest configured (WINSSH, WINSCP, WINDEST); the stored transcripts are checked by the prose test")
-for name in ("windows-triple.txt", "windows-fault.txt", "windows-seh.txt", "windows-dll.txt", "windows-writefile.txt", "windows-run.txt"):
-    s = open(os.path.join(CH, "transcripts", name)).read()
-    check(len(s) > 20, f"windows: stored transcript {name} exists")
-check("faults!crash_write+0x14" in open(os.path.join(CH, "transcripts", "windows-fault.txt")).read() and "dbgdemo!main+0x30" in open(os.path.join(CH, "transcripts", "windows-triple.txt")).read(),
-      "windows: cdb and GDB agree on crash_write+20 and main+48 (0x14 and 0x30)")
-check("rip=image+0x15EB" in open(os.path.join(CH, "transcripts", "windows-run.txt")).read(), "windows: native Windows reports the same fault offset 0x15EB as Wine")
+check("the two keys are identical: yes" in open(os.path.join(CH, "transcripts", "windows-symkey.txt")).read(), "windows: cdb's symbol cache key equals the key pe_info.py computes")
+check("(private pdb symbols)" in open(os.path.join(CH, "transcripts", "windows-symbols.txt")).read() and "(no symbols)" in open(os.path.join(CH, "transcripts", "windows-nopdb.txt")).read(), "windows: with the PDB private symbols, without it no symbols")
+check(open(os.path.join(CH, "transcripts", "windows-version.txt")).read().strip() == "10.0.22631", "windows: the transcripts come from build 10.0.22631")
 
+su = open(os.path.join(CH, "transcripts", "sysint-suite.txt"), encoding="utf-8").read()
+check("verified: Signed Signed Signed Signed Signed\n" in su and "files in C:\\Tools\\Sysinternals: 164\n" in su, "sysint: the tools of the suite verify as Signed; 164 files in the folder")
+check("columns: Time,Entry Location,Entry,Enabled,Category,Profile,Description,Company,Image Path,Version,Launch String\n" in su and "entries from C:\\book2: 0\n" in su, "sysint: Autoruns' CSV columns; nothing of ours starts at logon")
 print("FAIL" if failed else "all pass")
 sys.exit(1 if failed else 0)

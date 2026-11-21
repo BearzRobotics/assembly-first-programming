@@ -1,5 +1,11 @@
-# Chapter 36, independent challenge — the complete package
+# Chapter 36, independent challenge — the interoperability report
 
-The reference package, all in this directory and tested by `check_ch36.py`: the scope statement (`ex1-answer.md`), the analyst's provenance log (`provenance.tsv`, 45 rows), the specification (`spec.md`), the vectors (`vectors.tsv`), the implementer's log (`implementer-log.tsv`) and clone (`implementer/`),
-the compatibility report (`compat-report.md`), the provenance review (`review-record.md`) with its disclosure, and the deviation list (none). A package like this is good when a reviewer who was not there can answer the seven checklist questions from the documents alone.
-Extension for two people: swap roles. You analyse, your partner implements from your spec only; the differential test is the verdict on your specification.
+The reference deliverable is `spec.md` plus the interoperability matrix tested by `check_ch36.py`:
+
+| | C server (`qtpd`) | Python server (`qtp.py`) |
+|---|---|---|
+| C client (`qtpc`) | reference behaviour | the same four transcripts |
+| Python client (`qtp.py`) | the same four transcripts | the same four transcripts |
+
+(four transcripts = scripts 1 and 2, each as guest and as admin), the differential result (27 sessions, 0 differences), and the list of deviations: **none known** for the probed behaviour. What was not compared: timing, concurrent connections, behaviour when the client sends data
+after a closing error (kernel dependent), words longer than 15 characters (the C server's token buffer truncates them; the spec does not describe this and `qtp.py` does not emulate it), user names of 32 or more characters.

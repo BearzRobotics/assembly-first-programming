@@ -1,14 +1,8 @@
-# Chapter 30, documentation exercise: `column(1)` against `tabfmt`
+# Chapter 30, documentation exercise
 
-Tested with `column from util-linux 2.41.3` (the checker prints the version it finds and skips the comparison if `column` is missing). Command: `column -t -s "$(printf '\t')"`.
-
-| what | the manual (`man 1 column`) | experiment | `tabfmt` |
-|---|---|---|---|
-| empty lines | "Empty lines are ignored" (`-L, --keep-empty-lines` keeps them) | `a<TAB>b`, an empty line, `ccc<TAB>d` gives two lines | keeps the empty line (R10) |
-| with `-L` | the empty line is kept | the kept line is not empty: it is padded with spaces to the table width | prints an empty line |
-| invalid multibyte sequence | "encoded with the x<hex> convention" | the byte `\xff` is written as the four characters `\xff` (a backslash is included: the manual's "x<hex>" omits it) | copies the byte unchanged (R12) |
-| separator between columns | "`-o, --output-separator`: default is two spaces" | two spaces | two spaces (R15) |
-| trailing spaces | not mentioned | `column` keeps the padding after the last cell | removes them (R15) |
-| right alignment | `-R columns`: by column number | `-R 1` right-aligns column 1 including its header | `-r`: every numeric column automatically (R16) |
-
-So `column` is a different program with a similar purpose, and a replacement of one by the other would need a deviations log of its own. The manual and the behaviour disagree on one small point (the backslash in the `\x<hex>` convention).
+1. `curl --help all` has the lines `-r, --range <range>               Retrieve only the bytes within RANGE` and (for `-C`) `-C, --continue-at <offset>` with "Resumed transfer offset". The help promises the two spellings and that **some bytes** are retrieved; it says
+   nothing of the three forms of RANGE, of the rewriting of a lone number, of `file://`, of the error messages or the statuses. **Everything the specification says beyond the help is observation.** (`check_ch30.py` runs `--help all` and compares the two lines.)
+2. RFC 9110, section 15.1.2 (byte ranges: the forms `first-last`, `first-` and `-suffix`, with `first` and `last` decimal numbers and `suffix-length` a decimal number): of the strings `-r` sends unchanged, **not valid** by that grammar are, for example, `abc` (C08), `9-0` (C09, last below first: the RFC makes
+   the spec *unsatisfiable* or invalid; the server decides), `1-2-3` (C10), `0-4, 6-8` with the space (C11: the RFC's range-set uses commas with optional whitespace in the *header*, so this may in fact be acceptable to some servers: a reason to check before listing it as "invalid"), ` 5` and `+5` (C28, C29).
+   A server receiving an invalid or unsatisfiable range is required by RFC 9110 to either ignore the field or answer `416 Range Not Satisfiable`; it is the server's decision, which is why R4 (no validation by the client) is a rule about the *client* only. (From memory of the RFC; the numbers and the exact wording should be checked against the text.)
+3. With the recording server: the generated header is `Range: bytes=VALUE`, the unit is the literal `bytes` followed by a single `=`, as in the grammar (`byte-ranges-specifier = bytes-unit "=" byte-range-set`); `check_ch30.py` confirms the exact text from case C01.

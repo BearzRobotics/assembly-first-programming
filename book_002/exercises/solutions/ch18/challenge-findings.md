@@ -1,10 +1,16 @@
-# Chapter 18, independent challenge: `mystery18.exe`
+# Chapter 18, independent challenge: three locks
 
-- **Machine, subsystem:** x64, PE32+, `windows (GUI)`, an EXE.
-- **Imports:** `KERNEL32.dll`: `ExitProcess`, `GetTickCount`; `USER32.dll`: `MessageBoxA`. So it shows a message box, reads a millisecond tick counter and exits.
-- **DllCharacteristics 0x8000:** only `TERMINAL_SERVER_AWARE`. No `DYNAMIC_BASE`, `HIGH_ENTROPY_VA` or `NX_COMPAT`; with the fixed image base 0x400000 that means the linker was told not to relocate or mark data non-executable. Built on purpose that way, or by an old or unusual toolchain.
-- **PDB name as recorded:** `C:\build\vault\release\mystery18.pdb`. From it: a Windows build machine (a drive letter and backslashes), a build directory `C:\build`, a project called `vault` and a `release` configuration. (In this sample the path was set by `/pdbaltpath`; in your own work the linker writes the path it used, so a path like `C:\Users\<name>\...` can even leak a user name.)
-- **Symbol-server key:** `mystery18.pdb/<GUID without dashes>1/mystery18.pdb` (age 1; the GUID is printed by `pe_info.py --debug`).
-- **A matching PDB beside it?** Yes: `out/mystery18.pdb` has the same GUID and age (`guidmatch.py` prints `match`). The *recorded* path points to a directory that does not exist here, so a debugger would find the PDB beside the executable, not at the recorded path.
+All three were solved from the files alone; the sources (`samples/Vault.java`, `gate.py`, `lock.wat`) are the answer key.
 
-Answer key: `samples/mystery18.c`. `check_ch18.py` re-derives every item.
+**`Vault.class`** (Java). `javap -c -p` of `<clinit>` builds the array `DATA` = {0x49, 0x4d, 0x45, 0x45, 0x4c, 0x4e} and the constant `KEY` = 0x2f; `check` requires length 6 and
+`(s.charAt(i) ^ KEY ^ (i * 3)) == DATA[i]`. Inverting: `s[i] = DATA[i] ^ 0x2f ^ (3 * i)`, which is the word **`falcon`**. `java -cp out Vault falcon` prints `open`.
+
+**`gate.pyc`** (Python). `pycdump.py out/gate.pyc --consts` shows the tuple `(7, 12, 3, 9, 14, 1)` and the numbers 17, 31, 251 and 16 in the disassembly of `_ok`: the check keeps an
+accumulator that starts at 17, becomes `(acc * 31 + ord(c)) % 251` for each character, and requires `acc % 16` to equal the tuple's entry. A search letter by letter (`solve_gate.py`)
+finds exactly two lowercase codes of length 6: **`nnpplc`** and **`nnppls`**. `python3 out/gate.pyc nnpplc` prints `granted`.
+
+**`lock.wasm`** (WebAssembly). `wasm-objdump -d out/lock.wasm` shows `(code + 12345) * 2654435761 ^ 0x5bd1e995 == 0x1badf00d` in 32-bit arithmetic. Multiplication by an odd number is
+invertible modulo 2^32: `code = ((0x1badf00d ^ 0x5bd1e995) * inverse(2654435761) - 12345) mod 2^32`, which is **1702809823** (0x657ed0df) (`solve_lock.py`).
+`node run_wasm.js out/lock.wasm check 1702809823` prints 1.
+
+Confidence: high for all three (each answer was run through the real program). Not investigated: whether `gate.pyc` accepts other characters (digits, capitals): the search covered lowercase letters only.

@@ -1,7 +1,8 @@
-# Chapter 35, exercise 1 — capture a session and find the message boundaries (milestone M1)
+# Chapter 35, exercise 1 — identify the program and its dependencies (milestone M1)
 
-`./capture.sh` (chapter directory) records session 1: `S>C` 15 bytes `QTP/1 c0de0000\n`, `C>S` 20 bytes `AUTH guest edc04de1\n`, and so on. What the recording shows:
-- TCP carries a byte stream; the proxy joins consecutive chunks in one direction, so a recorded "message" is a *burst*, not necessarily one protocol message. The 26-byte burst `PUT jobs 14\nbuild the docs` is **two** things: a header line (`PUT jobs 14\n`, 12 bytes) and 14 payload bytes (12 + 14 = 26).
-- Boundaries: a command or reply is a text line ending in LF (0x0A); `PUT` and `MSG` are followed by a payload whose length is the number in the header (14 and 14); after a `MSG` payload there is one more LF.
-- The server speaks first; the client's first line is an `AUTH`; the two sides alternate strictly (every client line gets one reply line), except `PUT` and `GET` which carry a payload.
-This is the reading of the log; the rules are numbered R1-R7 in `spec.md` and tested by `check_ch35.py`. Not done: a pcap read by tshark (it cannot capture on loopback here; `mkpcap.py` rebuilds a capture from the log).
+Commands (in `book_002/chapters/35-project-windows-application`): `file out/stockroom.exe`, `python3 pe.py headers out/stockroom.exe`, `python3 pe.py imports out/stockroom.exe`, `x86_64-w64-mingw32-nm out/stockroom.exe`.
+
+- PE32+ (`file`: `PE32+ executable for MS Windows 5.02 (console), x86-64 (stripped to external PDB), 9 sections`), machine AMD64, subsystem 3 (console), image base `0x140000000`, entry point `0x140001420` (the C runtime's `mainCRTStartup`, not the program's `main`).
+- Built by MinGW-w64 (the C runtime start-up code and the `.pdata` / `.xdata` / `.rdata` layout say so; an `__mingw_invalidParameterHandler` is in the unstripped build); stripped: `nm` says `no symbols`.
+- Dependencies (import table): `KERNEL32.dll`, `ADVAPI32.dll`, `msvcrt.dll`. Named imports that matter: `GetPrivateProfileStringA`, `GetPrivateProfileIntA`, `CreateFileA`, `ReadFile`, `WriteFile`, `GetEnvironmentVariableA`, `LoadLibraryA`, `GetProcAddress`, `GetStdHandle` from KERNEL32; `RegGetValueA` from ADVAPI32. These nine names already predict the program: an ini file, a data file read with `ReadFile`, an environment variable, a registry value, and a plug-in loaded by name.
+- Nothing of this was run on Windows: `pe.py` and `llvm-readobj` read the file, Ghidra 12.2 read it, and the program ran under Wine 10.0. Checked by `check_ch35.py` (claims C1-C3).

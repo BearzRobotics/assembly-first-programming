@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
-"""check_ch09.py - rebuild and check every solution of Chapter 9 (run `make` in the chapter first)."""
-import os, re, subprocess, sys
+"""check_ch09.py - check the Chapter 9 exercise answers against the programs. Run after `make` in chapters/09-dynamic-analysis-with-gdb."""
+import os
+import re
+import subprocess
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CH = os.path.join(HERE, "..", "..", "..", "chapters", "09-following-data-through-a-program")
-os.chdir(CH)
-sys.path.insert(0, CH)
-import curlkey
-sys.path.insert(0, HERE)
-import importlib.util
-spec = importlib.util.spec_from_file_location("decode", os.path.join(HERE, "challenge-decode.py"))
-decode = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(decode)
+CH = os.path.join(HERE, "..", "..", "..", "chapters", "09-dynamic-analysis-with-gdb")
 bad = 0
+
+
+def sh(cmd):
+    return subprocess.run(cmd, shell=True, cwd=CH, capture_output=True, text=True, timeout=300)
 
 
 def check(ok, what):
@@ -21,73 +20,45 @@ def check(ok, what):
     bad += not ok
 
 
-def run(cmd, **kw):
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=300, **kw)
-
-
-def dis(binary, lo, hi):
-    return run(["objdump", "-d", "-M", "intel", "--no-show-raw-insn", f"--start-address={lo:#x}", f"--stop-address={hi:#x}", binary]).stdout
-
-
-# ex1: the 128-byte buffer ------------------------------------------------------------------------------------------
-main = dis("out/recfilter", 0x4013F7, 0x40143E)
-check("mov    esi,0x80" in main and "sub    rsp,0x88" in main and "mov    rbp,rsp" in main and "fgets@plt" in main,
-      "ex1: main has sub rsp,0x88, rbp = rsp, and fgets(rbp, 0x80, stdin)")
-
-# ex2: the longest name ---------------------------------------------------------------------------------------------
-out = run(["./out/recfilter"], input="abcdefghijklmnopqrstuvwxyzabcd 5 ff\n").stdout
-check(out.startswith("OK ABCDEFGHIJKLMNO ") and out.split()[1] == "ABCDEFGHIJKLMNO", "ex2: a 30-character name comes out as 15 upper-case characters")
-hl = dis("out/recfilter", 0x4012CD, 0x401400)
-check("mov    edx,0x10" in hl, "ex2: handle_line passes 0x10 as copy_name's third argument")
-cn = dis("out/recfilter", 0x40121B, 0x401272)
-check("lea    r10d,[rdx-0x1]" in cn, "ex2: copy_name bounds the loop at n - 1")
-
-# ex3: the first byte of the line -----------------------------------------------------------------------------------
-out = run([sys.executable, "-I", "watchlog.py", "out/recfilter", "out/recfilter_key", "0x4012cd", "samples/records.txt", "5"]).stdout
-rows = [l.split() for l in out.splitlines()[1:]]
-check([(r[1], r[-1]) for r in rows] == [("read", "handle_line"), ("read", "handle_line"), ("read", "copy_name"), ("write", "libc"), ("read", "handle_line")],
-      "ex3: line[0] is read twice by handle_line, read by copy_name, overwritten by the next fgets (libc), read again")
-
-# ex4: from the output back to the input -----------------------------------------------------------------------------
-name = b"SPROCKET-WITH-A"
-h = 7
-for c in name:
-    h = (h * 31 + c) & 0xFFFFFFFF
-qty = (10 - 1) // 3
-code = (0x83EE705B - (((h ^ qty) * 33) & 0xFFFFFFFF)) & 0xFFFFFFFF
-check(qty == 3 and code == 0xBEEF, f"ex4: qty = {qty}, code = {code:#x}")
-check(run([sys.executable, "-I", "model_recfilter.py"], input="sprocket-with-a 3 beef\n").stdout.strip() == "OK SPROCKET-WITH-A 10 83ee705b",
-      "ex4: the model prints OK SPROCKET-WITH-A 10 83ee705b for sprocket-with-a 3 beef")
-
-# ex5: a longer chain --------------------------------------------------------------------------------------------------
-a = run([sys.executable, "-I", "urlflow.py", "url", "file:///tmp/book2-ch9/hello.txt"]).stdout
-b = run([sys.executable, "-I", "urlflow.py", "url", "http://127.0.0.1:18097/hello.txt"]).stdout
-fa = re.findall(r"^  (\w+)\s+\+0x\w+\s+\(function starts at (0x[0-9a-f]+), (\d+) bytes", a, re.M)
-fb = re.findall(r"^  (\w+)\s+\+0x\w+\s+\(function starts at (0x[0-9a-f]+), (\d+) bytes", b, re.M)
-check(fa == fb and max(fa, key=lambda t: int(t[2]))[:1] == ("config2setopts",) and max(int(t[2]) for t in fa) == 11346,
-      "ex5: the http:// chain equals the file:// chain; the largest function is config2setopts (11346 bytes)")
-
-# ex6: a header on the wire -----------------------------------------------------------------------------------------------
-a = run([sys.executable, "-I", "urlflow.py", "send"]).stdout
-b = run([sys.executable, "-I", "urlflow.py", "send", "-H", "X-Lab: 1"]).stdout
-la = int(re.search(r"asked to send (\d+) bytes", a).group(1))
-lb = int(re.search(r"asked to send (\d+) bytes", b).group(1))
-check((la, lb) == (88, 98) and lb - la == len("X-Lab: 1") + 2 and 'Accept: */*\\r\\nX-Lab: 1\\r\\n\\r\\n' in b, "ex6: 88 -> 98 bytes, the header after Accept")
-
-# challenge ----------------------------------------------------------------------------------------------------------------
-cipher = open("samples/cipher.hex").read().strip()
-plain = decode.decode(cipher)
-check(plain == "the key is under the third stone", f"challenge: the secret is {plain!r}")
-enc = run(["./out/mystery_pipe"], input=plain + "\n").stdout.strip()
-check(enc == cipher, "challenge: the real (stripped) program encodes the answer to samples/cipher.hex")
-table = bytes.fromhex(run(["objdump", "-s", "-j", ".rodata", "out/mystery_pipe"]).stdout.split("402010 ")[1][:19].replace(" ", ""))
-check(table == bytes([0x5A, 0x11, 0xC3, 0x7E, 0x08, 0xF2, 0x39, 0xA4]), "challenge: the eight table bytes at 0x402010 are the ones in challenge-decode.py")
-
-# doc: the fifth watchpoint -------------------------------------------------------------------------------------------------
-out = run(["gdb", "-batch", "-x", os.path.join(HERE, "doc-watchpoints.gdb"), "out/recfilter"])
-msg = out.stdout + out.stderr
-check("Could not insert hardware watchpoint 6." in msg and "too many hardware breakpoints/watchpoints" in msg,
-      "doc: the fifth access watchpoint (number 6) cannot be inserted")
-
+SC = "../08-static-analysis/samples/scores.txt"
+# ex1
+o = sh(f"./gdbb.sh gdb/s2-compare.gdb out/tally-stripped -q {SC}").stdout
+check("by_score(grace 97, linus 78)" in o and "eax = -19  (the value returned)" in o, "ex1: the first comparison is grace 97 against linus 78 and returns -19")
+# ex2
+check("month_end" in sh("python3 -I whichfunc.py out/balance 0x4011a5").stdout, "ex2: 0x4011a5 is in month_end")
+dis = sh("objdump -d -M intel --no-show-raw-insn out/balance --start-address=0x401189 --stop-address=0x4011a6").stdout
+check("cmp    eax,0x7cf" in dis and "sub    eax,0x5" in dis, "ex2: the fee is 'balance < 2000: balance -= 5'")
+# ex3
+o = sh(f"./labserver.sh ./gdbb.sh {HERE}/ex3-bytes.gdb out/curl-stripped -s http://127.0.0.1:18087/hello.txt").stdout
+check(re.search(r"0x02\s+0x00\s+0x46\s+0xa7\s+0x7f\s+0x00\s+0x00\s+0x01", o) is not None and 0x46a7 == 18087, "ex3: the bytes are 02 00 46 a7 7f 00 00 01: AF_INET, port 18087, 127.0.0.1")
+# ex4
+o = sh("./labserver.sh ./gdbb.sh gdb/s5-callback.gdb out/curl-stripped -s -o /dev/null http://127.0.0.1:18087/big.bin").stdout
+sizes = [int(x) for x in re.findall(r", (\d+) bytes", o)]
+check(sizes == [16384] * 6 + [1696] and sum(sizes) == 100000, "ex4: seven calls: six of 16384 bytes and one of 1696")
+check("#define CURL_MAX_WRITE_SIZE 16384" in open(os.path.join(CH, "..", "..", "case-study", "src", "curl-8.23.0", "include", "curl", "curl.h")).read(),
+      "ex4: CURL_MAX_WRITE_SIZE is 16384 in curl.h")
+# ex5
+o = sh(f"./gdbb.sh {HERE}/ex5-writes.gdb ../08-static-analysis/out/tally-stripped -q {SC} | cat").stdout
+check("write calls: 1" in o, "ex5: one write call when the output is a pipe")
+st = sh(f"strace -e trace=write ../08-static-analysis/out/tally-stripped -q {SC} 2>&1 >/dev/null | grep -c '^write('").stdout.strip()
+check(st == "1", "ex5: strace agrees (one write)")
+# ex6
+o = sh("./gdbb.sh gdb/s7-hypotheses.gdb out/curl-stripped -V | grep -c 'already hit 1 time'").stdout.strip()
+check(o == "3", "ex6: curl -V hits main, operate and the version printer once each")
+# challenge
+open(os.path.join(CH, "lab", "clean-status"), "w").write("Name:\tguard2\nTracerPid:\t0\n")
+plain = sh("out/guard2-stripped")
+dbg = sh("./gdbb.sh gdb/s9-detect.gdb out/guard2-stripped").stdout
+done = sh(f"./gdbb.sh {HERE}/challenge-guard2.gdb out/guard2-stripped | grep -v -E '^Catchpoint|^warning|^[0-9]'").stdout
+check(plain.stdout == "access code: 2718\n" and "debugger detected (proc)" in dbg and done.strip() == "access code: 2718",
+      "challenge: guard2 prints its code on its own, detects GDB (proc check) and prints it again after the bypass")
+imp = sh("python3 -I ../08-static-analysis/imports.py out/guard2-stripped").stdout
+check(re.search(r"processes\s+.*ptrace", imp) is not None, "challenge: the imports show ptrace")
+check("/proc/self/status" in sh("strings -a out/guard2-stripped").stdout and "TracerPid:" in sh("strings -a out/guard2-stripped").stdout, "challenge: the strings name the second check")
+# doc
+doc = "catch syscall group:network\nrun\nprintf \"first network syscall: number %d, family %d\\n\", $orig_rax, $rdi\nkill\n"
+open("/tmp/ch08-doc.gdb", "w").write(doc)
+o = sh("./labserver.sh ./gdbb.sh /tmp/ch08-doc.gdb out/curl-stripped -s http://127.0.0.1:18087/hello.txt").stdout
+check("first network syscall: number 41, family 1" in o and "__GI_socket" in o, "doc: the first network syscall is socket (41), family 1 (AF_UNIX), made inside the C library")
 print("pass" if not bad else f"{bad} FAILED")
 sys.exit(1 if bad else 0)

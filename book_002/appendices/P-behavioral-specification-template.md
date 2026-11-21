@@ -1,6 +1,6 @@
 # Appendix P — Behavioral Specification Template
 
-A skeleton for a behavioral specification: a description of what a program does, written so that someone who has never seen the program or its code can implement the same behavior. Chapter 29 explains how to write one and Chapter 30 how to build from it. The two ideas to hold on to are in the header of the template: every statement cites an observation or a public source, and every requirement is marked **Verified**, **Observed** or **Assumed**, so that the implementer knows which parts to trust.
+A skeleton for a behavioral specification: a description of what a program does, written so that someone who has never seen the program or its code can implement the same behavior. Chapter 30 explains how to write one and Chapter 31 how to build from it. The two ideas to hold on to are in the header of the template: every statement cites an observation or a public source, and every requirement is marked **Verified**, **Observed** or **Assumed**, so that the implementer knows which parts to trust.
 
 The template below is also kept as a plain file, [templates/behavioral-specification-template.md](../templates/behavioral-specification-template.md), to copy into your own project; the two are identical (the test compares them). Fill the blanks (`____`) and delete rows you do not need; do not delete a section, write "none" instead, so that a reader can tell a section that was considered from one that was forgotten.
 

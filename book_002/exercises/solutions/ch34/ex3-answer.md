@@ -1,7 +1,5 @@
-# Chapter 34, exercise 3 — recover the program's own functions (milestone M3)
+# Exercise 3: what the CRC covers (spoilers)
 
-`../../tools/ghidra.sh out/stockroom.exe functions` lists 163 functions (Ghidra 12.2). The entry point `0x140001420` (34 bytes) is `mainCRTStartup`; the first function after the C start-up stubs, `0x140001509`, 1984 bytes,
-is the program's `main` (its decompilation contains the usage string and the command comparisons): found by following the entry point, or by asking which function uses the string `usage: stockroom ...`.
-Two small helpers come before it: `0x140001480` (53 bytes, `strlen` + `WriteFile`: `put`) and `0x1400014b5` (84 bytes, formats into a 0x200-byte buffer and calls `put`: `putf`).
-Everything else in the user code is inlined into `main`, which is why it is large (the compiler built with `-O1`). Rename them in Ghidra (`put`, `putf`, `main`). Claims C4, C5.
-The decompiler shows `RegGetValueA((HKEY)0xffffffff80000001, ...)`: `0x80000001` is `HKEY_CURRENT_USER` (`winreg.h`), sign-extended.
+The last four bytes of `greenhouse_v2.sgl`, read as a little-endian 32-bit number, equal `zlib.crc32` of **every byte before them**, from offset 0 (the magic included) to the end of the last record [C10]. Method: compute `zlib.crc32(data[a:b])` for the plausible starts (0, 4, 16, the start of the records) and the plausible ends (the end of the records, the end minus 4); only `a = 0` with `b = len - 4` matches.
+
+`corrupt_v2.sgl` is the same file with one bit flipped: comparing the two byte by byte (`cmp -l`) gives a single differing position, offset 100 (decimal; 0x64), whose bytes differ by `0x01`: bit 0. Its stored CRC is unchanged and no longer matches the content, which is what a reader must report [C11]. In version 3 the CRCS chunk follows the same rule: it covers everything before its own tag [C16].

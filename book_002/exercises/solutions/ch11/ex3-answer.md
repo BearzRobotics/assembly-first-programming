@@ -1,17 +1,9 @@
-# Chapter 11, exercise 3 - another list in curl
+# Chapter 11, exercise 3 - count the calls
 
-`curl_slist_free_all` is at file address `0x4b9d0` (size 0x51) in the stripped curl. Its loop:
-
-```
-4b9f0:  mov rbp,rbx                  ; rbp = the current node
-4b9f3:  mov rbx,QWORD PTR [rbx+0x8]  ; rbx = node->next, read BEFORE the node is freed (the +8 pointer of section 11.5)
-4b9f7:  mov rdi,QWORD PTR [rbp+0x0]  ; rdi = node->data (the first word: the string)
-4b9fb:  call QWORD PTR [r12]         ; free(data)       (r12 points at curl's replaceable free)
-4b9ff:  mov QWORD PTR [rbp+0x0],0x0
-4ba07:  mov rdi,rbp
-4ba0a:  call QWORD PTR [r12]         ; free(node)
-4ba0e:  test rbx,rbx
-4ba11:  jne 4b9f0                    ; until next == NULL
+```console
+$ python3 ex3-callsites.py
+45 direct calls of curl_url_set, in 16 functions:
+  Curl_connect, Curl_getinfo, Curl_http, Curl_http_follow, Curl_peer_from_url, add_file_name_to_url, config2setopts, create_single, fwrite_xattr, get_url_file_name, glob_url, ipfs_url_rewrite, parse_proxy, start_req, tool_header_cb, writeString
 ```
 
-It confirms the layout of 11.5: a pointer to the string at `+0` (freed first) and the `next` pointer at `+8` (saved before the node is freed, the classic order), and a null `next` ends the list. Two frees per node: the node owns its string, which is why `slist_append` made a copy with `strdup`.
+**45 call sites in 16 functions** (the answer key's names; in the stripped program they are `FUN_...`). None is reached through a pointer: `addrtaken.py` shows that `curl_url_set`'s address is never loaded with `lea` and is in no relocation, so every use is a direct call. A function that is only ever called directly is the easy case; it is also a **hub** (a function used from many places is usually a library-style helper, and finding all its callers is how you see what a program uses it for: here, the URL being rewritten, a redirect being followed, a filename being extracted). Two of the callers, `Curl_http_follow` and `Curl_http`, are the HTTP protocol's own functions: even the code that builds the request parses URLs.

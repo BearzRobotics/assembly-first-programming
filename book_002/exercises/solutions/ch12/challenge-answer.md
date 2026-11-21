@@ -1,18 +1,29 @@
-# Chapter 12, independent challenge - the stack machine
+# Chapter 12, independent challenge - `inventory`
 
-`switches.py out/vm 5` finds one switch: ten cases, table at `0x2030`; `reltable.py` gives each case's address. Each handler, read from the code, and the instruction set:
+Three structures, recovered from the stripped `out/inventory` (functions at `0x401150`, `0x4011a0`, `0x40122b`):
 
-| opcode | name | operand | effect on the stack and the program counter |
-|---|---|---|---|
-| 0 | HALT | - | stop; the result is the top of the stack (0 if it is empty) |
-| 1 | PUSH | 1 byte | push the operand (0 to 255) |
-| 2 | ADD | - | pop b, pop a, push a + b |
-| 3 | SUB | - | pop b, pop a, push a - b |
-| 4 | MUL | - | pop b, pop a, push a * b |
-| 5 | DUP | - | push a copy of the top |
-| 6 | SWAP | - | exchange the top two |
-| 7 | JNZ | 1 byte, signed | pop; if it is not zero, jump by the operand, counted from the instruction after JNZ; always skip the operand |
-| 8 | OUT | - | pop and print `out N` |
-| 9 | NEG | - | negate the top |
+```c
+struct sample {            /* sample_sum, 0x401150: a loop over 16-byte elements */
+    uint64_t t;            /* +0   8   (never read by sample_sum; main stores 100, 200, 300 here) */
+    int16_t  v[3];         /* +8   3 x 2: three signed words read at +8, +0xa, +0xc (movsx WORD) and added */
+    uint8_t  ok;           /* +14  1   tested first (cmp BYTE PTR [..+0xe], 0): only rows with ok != 0 are summed */
+                           /* +15  padding; sizeof == 16 (the loop's stride is 0x10) */
+};
 
-Any other opcode prints `bad opcode XX at N` and the result is -1. The program runs at most 200 steps; at the end of the code or the step limit the result is the top of the stack. Examples: `010501030200` is PUSH 5, PUSH 3, ADD, HALT: `result 8`. `01030501ff070008` pushes 3, DUPs... (see `check_ch12.py`, which runs these and 200 random programs against a model of this table).
+struct chunk {             /* chunk_append, 0x4011a0: walks [c+0] until null, calloc(1, 0x28) */
+    struct chunk *next;    /* +0   8   the chain pointer; the walk is  c = [c]  until it is 0 */
+    uint32_t used;         /* +8   4   incremented by n after memcpy */
+    uint8_t  data[28];     /* +12  28  memcpy target at c+12+used; the limit tested is 0x1c = 28 */
+};                         /* sizeof == 40 = 0x28, the size given to calloc */
+
+struct cmd {               /* cmd_cost, 0x40122b: a switch on the byte at +0 against 'R' (0x52), 'W' (0x57), 'D' (0x44) */
+    uint8_t op;            /* +0   1   the tag */
+    union {                /* +4   (4-byte aligned: the arms start with a 4-byte field) */
+        struct { uint32_t addr; uint16_t len; } read;    /* 'R': len at +8, a word */
+        struct { uint32_t addr; uint32_t val; } write;   /* 'W': val at +8, a dword, tested against zero */
+        struct { uint16_t ms; } wait;                    /* 'D': ms at +4, a word */
+    } a;
+};                         /* sizeof == 12 (op, 3 bytes of padding, an 8-byte union) */
+```
+
+What they might be: a sensor reading with a validity flag, a chain of fixed-size buffer chunks (append fills the last one and links a fresh one when the data does not fit), and a tagged command (read, write, wait) with a cost for each. `check_ch12.py` compares the offsets above with `ptype /o` of the symbol build and checks the numbers it can find in the stripped code (the `calloc` size, the 28-byte limit, the tag characters).

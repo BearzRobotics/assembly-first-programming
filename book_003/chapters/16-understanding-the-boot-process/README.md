@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** Book 1 [Chapter 27](../../../book_001/chapters/27-bios/README.md) (a BIOS boot sector, real mode) and [Chapter 28](../../../book_001/chapters/28-uefi/README.md) (a UEFI application), Book 2 [Chapter 14](../../../book_002/chapters/14-elf-internals/README.md) and [Chapter 15](../../../book_002/chapters/15-pe-coff-internals/README.md) (the ELF and PE formats that kernels and UEFI programs are stored in). Chapters 3 and 4 of this book (Zig for systems programming, the workshop) set up the Zig 0.17.1 tools used here.
+**Prerequisites:** Book 1 [Chapter 27](../../../book_001/chapters/27-bios/README.md) (a BIOS boot sector, real mode) and [Chapter 28](../../../book_001/chapters/28-uefi/README.md) (a UEFI application), Book 2 [Chapter 15](../../../book_002/chapters/15-elf-internals/README.md) and [Chapter 16](../../../book_002/chapters/16-pe-coff-internals/README.md) (the ELF and PE formats that kernels and UEFI programs are stored in). Chapters 3 and 4 of this book (Zig for systems programming, the workshop) set up the Zig 0.17.1 tools used here.
 
 **By the end of this chapter you can:**
 - Describe what happens from the moment power arrives to the first instruction of a user-space program, and say which software is running at each step.
@@ -242,7 +242,7 @@ The MBR image has two partitions: Linux (`83`, active) at sector 2048, and an EF
 **UEFI** (Unified Extensible Firmware Interface) replaced the BIOS on PCs. It is a different contract:
 
 - The firmware starts the processor in **64-bit mode with paging on**, with a console, memory services and file-system drivers: a boot program does not have to switch modes (Chapter 17 compares the two paths).
-- It does not read a boot sector. It reads **boot entries** (stored in firmware variables) that name a file on a partition, and **the file is a PE32+ executable** (Book 2 Chapter 15): a UEFI application.
+- It does not read a boot sector. It reads **boot entries** (stored in firmware variables) that name a file on a partition, and **the file is a PE32+ executable** (Book 2 Chapter 16): a UEFI application.
 - The partition is the **EFI System Partition** (ESP, the GPT type above), formatted FAT. When no entry is configured, the firmware looks for the **removable-media fallback** path `\EFI\BOOT\BOOT{machine type short-name}.EFI`: `BOOTx64.EFI` for x86-64 (FAT names are case-insensitive, so the usual spelling `BOOTX64.EFI` is the same file) and `BOOTAA64.EFI` for 64-bit ARM (the specification's Table 3.4, page 169 of the cached PDF).
 
 ```text

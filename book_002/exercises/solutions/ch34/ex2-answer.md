@@ -1,10 +1,5 @@
-# Chapter 34, exercise 2 — inputs and configuration (milestone M2)
+# Exercise 2: the scale of a reading (spoilers)
 
-Method: `python3 pe.py imports` gives the candidate inputs (ini, data file, environment, registry); `strings`-style output from `../../tools/ghidra.sh out/stockroom.exe strings` gives the names
-(`.\stockroom.ini`, `store`, `name`, `datafile`, `plugin`, `audit`, `limits`, `low`, `STOCKROOM_LOG`, `Software\Stockroom`, `Currency`); each name is then tested by changing it and running under Wine
-(`out/lab` is a scratch copy; `check_ch34.py` does the same in a temporary directory).
+The kettle's first record is `00 00 00 00 66 08 00 00`: dt 0, channel 0, kind 0, and a little-endian 32-bit value `0x00000866` = **2150**; the operator says the first reading was 21.50. The last sample record's value is **9835** and the operator says 98.35. Both ratios are 100: a reading is stored in hundredths [C03].
 
-- Ini (current directory): `[store] name`, `datafile` (`items.csv`), `plugin` (`report_text.dll`), `audit` (0); `[limits] low` (5). Claim C9: `low` is a strict "less than" (120 is not low at limit 120).
-- Data file: `sku,qty,price_in_cents`, `#` comments; bad lines skipped and counted on standard error; 64 rows at most. Claim C12.
-- Environment: `STOCKROOM_LOG` = a file name; appends `cmd=list rows=7` + CR LF per run. Claim C11.
-- Registry: `HKCU\Software\Stockroom\Currency` (string) replaces the `$` prefix; tested in Wine's registry with `wine reg add` and removed again. Claim C11. On real Windows the key lives in the real registry: not run.
+The marker is different: the record is `f4 01 00 01 07 00 00 00` (dt 500 ms, channel 0, kind **1**, value **7**), and the operator says the button is marker number 7: not divided by 100 [C04]. The stall in the pump file is the record `00 00 00 02 88 13 00 00`: dt 0, kind **2**, value 0x1388 = **5000**, which is the stall's length in milliseconds (5 seconds), again not scaled; the time of every record after it is 5 seconds later than the sum of the deltas alone [C04].

@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Chapter 17](../17-building-a-bootloader/README.md) (the loader and the disk layout; this chapter's kernel is booted by it), Book 1 [Chapter 22](../../../book_001/chapters/22-debugging/README.md) (debugging with gdb) and Book 2 [Chapter 8](../../../book_002/chapters/08-dynamic-analysis-with-gdb/README.md) (gdb in more depth). The processor privilege and fault ideas of Book 1, Chapter 27 (what the processor forbids) are the motivation.
+**Prerequisites:** [Chapter 17](../17-building-a-bootloader/README.md) (the loader and the disk layout; this chapter's kernel is booted by it), Book 1 [Chapter 22](../../../book_001/chapters/22-debugging/README.md) (debugging with gdb) and Book 2 [Chapter 9](../../../book_002/chapters/09-dynamic-analysis-with-gdb/README.md) (gdb in more depth). The processor privilege and fault ideas of Book 1, Chapter 27 (what the processor forbids) are the motivation.
 
 **By the end of this chapter you can:**
 - Explain what happens, instruction by instruction, when the processor takes an exception or an interrupt, and what it pushes on the stack.

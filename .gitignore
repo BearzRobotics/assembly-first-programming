@@ -47,64 +47,64 @@ book_001/chapters/31-where-next/out/
 # Book 2 chapter build products
 book_002/chapters/03-identifying-an-executable/out/
 book_002/chapters/04-reading-disassembly/out/
-book_002/chapters/05-working-in-ghidra/ledger
-book_002/chapters/05-working-in-ghidra/ledger-sym
-book_002/chapters/05-working-in-ghidra/ledger-raw
-book_002/chapters/05-working-in-ghidra/ledger-found
-book_002/chapters/05-working-in-ghidra/offsets
-book_002/chapters/05-working-in-ghidra/bits
-book_002/chapters/05-working-in-ghidra/vault
-book_002/chapters/05-working-in-ghidra/ghidra-project/
-book_002/chapters/06-recognizing-compiler-output/out/
-book_002/chapters/06-recognizing-compiler-output/exe/
-book_002/chapters/06-recognizing-compiler-output/magic
+book_002/chapters/06-working-in-ghidra/ledger
+book_002/chapters/06-working-in-ghidra/ledger-sym
+book_002/chapters/06-working-in-ghidra/ledger-raw
+book_002/chapters/06-working-in-ghidra/ledger-found
+book_002/chapters/06-working-in-ghidra/offsets
+book_002/chapters/06-working-in-ghidra/bits
+book_002/chapters/06-working-in-ghidra/vault
+book_002/chapters/06-working-in-ghidra/ghidra-project/
+book_002/chapters/07-recognizing-compiler-output/out/
+book_002/chapters/07-recognizing-compiler-output/exe/
+book_002/chapters/07-recognizing-compiler-output/magic
 book_002/case-study/src/
 book_002/case-study/out/
 
 # Book 2 Part II build products
-book_002/chapters/07-static-analysis/out/
-book_002/chapters/07-static-analysis/ghidra-project/
-book_002/chapters/08-dynamic-analysis-with-gdb/out/
-book_002/chapters/08-dynamic-analysis-with-gdb/lab/
-book_002/chapters/09-following-data-through-a-program/out/
-book_002/chapters/10-recovering-functions-and-interfaces/out/
-book_002/chapters/11-reconstructing-data-structures/out/
-book_002/chapters/11-reconstructing-data-structures/ghidra-project/
-book_002/chapters/11-reconstructing-data-structures/ghidra-curl/
-book_002/chapters/12-control-flow-and-program-state/out/
-book_002/chapters/13-system-and-library-interfaces/out/
+book_002/chapters/08-static-analysis/out/
+book_002/chapters/08-static-analysis/ghidra-project/
+book_002/chapters/09-dynamic-analysis-with-gdb/out/
+book_002/chapters/09-dynamic-analysis-with-gdb/lab/
+book_002/chapters/10-following-data-through-a-program/out/
+book_002/chapters/11-recovering-functions-and-interfaces/out/
+book_002/chapters/12-reconstructing-data-structures/out/
+book_002/chapters/12-reconstructing-data-structures/ghidra-project/
+book_002/chapters/12-reconstructing-data-structures/ghidra-curl/
+book_002/chapters/13-control-flow-and-program-state/out/
+book_002/chapters/14-system-and-library-interfaces/out/
 book_002/chapters/*/ghidra-project/
 
 # Book 2 Parts III-V build products
-book_002/chapters/14-elf-internals/out/
-book_002/chapters/16-linking-and-runtime-resolution/out/
-book_002/chapters/17-managed-and-vm-programs/out/
-book_002/chapters/23-reverse-engineering-binary-file-formats/out/
-book_002/chapters/24-reverse-engineering-network-protocols/out/
-book_002/chapters/25-firmware-and-embedded-reverse-engineering/out/
-book_002/chapters/26-difficult-samples/out/
+book_002/chapters/15-elf-internals/out/
+book_002/chapters/17-linking-and-runtime-resolution/out/
+book_002/chapters/18-managed-and-vm-programs/out/
+book_002/chapters/24-reverse-engineering-binary-file-formats/out/
+book_002/chapters/25-reverse-engineering-network-protocols/out/
+book_002/chapters/26-firmware-and-embedded-reverse-engineering/out/
+book_002/chapters/27-difficult-samples/out/
 
 # Book 2 Windows chapters
-book_002/chapters/15-pe-coff-internals/out/
-book_002/chapters/18-building-a-windows-analysis-environment/out/
-book_002/chapters/19-native-windows-debugging/out/
-book_002/chapters/20-windows-apis-and-runtime-behavior/out/
-book_002/chapters/21-investigating-windows-applications/greeter.log
-book_002/chapters/21-investigating-windows-applications/out/
-book_002/chapters/22-comparing-linux-and-windows-builds/out/
+book_002/chapters/16-pe-coff-internals/out/
+book_002/chapters/19-building-a-windows-analysis-environment/out/
+book_002/chapters/20-native-windows-debugging/out/
+book_002/chapters/21-windows-apis-and-runtime-behavior/out/
+book_002/chapters/22-investigating-windows-applications/greeter.log
+book_002/chapters/22-investigating-windows-applications/out/
+book_002/chapters/23-comparing-linux-and-windows-builds/out/
 
 # Book 2 Parts VI-VII and appendices
 book_002/appendices/check/
 book_002/appendices/samples/out/
-book_002/chapters/27-clean-room-principles/out/
-book_002/chapters/28-designing-a-clean-room-workflow/out/
-book_002/chapters/29-writing-behavioral-specifications/out/
-book_002/chapters/30-building-an-independent-implementation/out/
-book_002/chapters/32-project-stripped-linux-utility/out/
-book_002/chapters/33-project-recover-unknown-file-format/out/
-book_002/chapters/34-project-windows-application/out/
-book_002/chapters/35-project-undocumented-protocol/out/
-book_002/chapters/36-project-clean-room-reimplementation/out/
+book_002/chapters/28-clean-room-principles/out/
+book_002/chapters/29-designing-a-clean-room-workflow/out/
+book_002/chapters/30-writing-behavioral-specifications/out/
+book_002/chapters/31-building-an-independent-implementation/out/
+book_002/chapters/33-project-stripped-linux-utility/out/
+book_002/chapters/34-project-recover-unknown-file-format/out/
+book_002/chapters/35-project-windows-application/out/
+book_002/chapters/36-project-undocumented-protocol/out/
+book_002/chapters/37-project-clean-room-reimplementation/out/
 
 zig-out/
 

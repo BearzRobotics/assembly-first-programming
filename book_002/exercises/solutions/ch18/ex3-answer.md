@@ -1,9 +1,8 @@
-# Chapter 18, exercise 3: one byte of difference
+# Chapter 18, exercise 3: `calc.wasm`
 
-Change `symdemo: checksum` to `symdemo: checksUm` in a copy of the source, build it with the Makefile's two commands (clang `-g -gcodeview -c`, then `lld-link /debug /brepro`), and compare:
+`wasm-objdump -x out/calc.wasm`: one import, `env.report` taking an `i32`; three exported functions `gcd (i32, i32) -> i32`, `steps (i32) -> i32` and `calls () -> i32`; one page of
+memory exported as `memory`; one mutable `i32` global; a data segment of 8 bytes at offset 16 (`wasm-objdump -s` shows them: `calc v1` and a zero byte).
 
-- the new executable has a **different GUID**, so a different symbol-server key (`symdemo.pdb/<GUID><age>/symdemo.pdb`);
-- `python3 -I guidmatch.py NEW.exe OLD.pdb` prints `MISMATCH` and exits with status 1; `guidmatch.py NEW.exe NEW.pdb` says `match`;
-- building the *unchanged* source twice gives the *same* record (that is what `/brepro` is for).
-
-So the GUID is a fingerprint of the link, and a debugger will not load a PDB of another build. `check_ch18.py` does the whole experiment in a temporary directory.
+`gcd 48 18` prints 6 (Euclid's algorithm: the loop does `a % b` and swaps). `steps 6` prints 8 and, through the import, reports the values 6, 3, 10, 5, 16, 8, 4, 2 before the
+result (the Collatz sequence of 6 without its final 1): the host (`run_wasm.js`) provides `report` and prints each call. `calls` returns the global, which `gcd` increments:
+it is 0 in a fresh instance (each `node run_wasm.js` makes a new one) and counts the calls of `gcd`.

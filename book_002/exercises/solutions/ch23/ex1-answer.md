@@ -1,14 +1,16 @@
-# Chapter 23, exercise 1: four unknown files
+# Chapter 23, exercise 1 — fill in the table
 
-```console
-$ for f in out/demo/unknown/*.bin; do printf '%s  ' $f; head -c 6 $f | xxd -p; done
-```
+(clang 21.1.8, `-O1`, from `make`; Windows build cross-built with the `x86_64-w64-mingw32` target.)
 
-| file | first bytes | what it is | evidence |
-|---|---|---|---|
-| a.bin | `5a504b020100` | **ZPK, version 2** (byte 3 is `02`; flags `01 00`) | `ZPK` magic; `zpk.py out/demo/unknown/a.bin` parses it |
-| b.bin | `d75153420d0a` | **neither** a known file to `file` (`data`): it is QSB (the challenge format) | `file -b` says `data`; the magic `d7 'QSB' 0d 0a` |
-| c.bin | `1f8b08000000` | **gzip** | `1f 8b 08`; `file` says gzip compressed data |
-| d.bin | `7f454c460201` | **ELF**, 64-bit, little endian | `7f 45 4c 46 02 01`; `file` says ELF 64-bit LSB |
+| | `out/linux/wcount-clang` | `out/windows/wcount-clang.exe` |
+|---|---|---|
+| File size | 16,552 bytes | 240,128 bytes (the MinGW runtime is linked statically) |
+| Entry point | `0x10b0` (`_start`, an address relative to the load base: it is a PIE) | RVA `0x1420` (`mainCRTStartup`), image base `0x140000000` |
+| Base | random at each run (PIE) | preferred `0x140000000`, relocatable (`.reloc`) |
+| Sections | 31 section headers (`readelf -h`), 4 `LOAD` segments | 16 sections |
+| Code section | `.text` | `.text` |
+| Strings | `.rodata` | `.rdata` |
+| Libraries imported | `libc.so.6` (`NEEDED`) | `KERNEL32.dll` (16 functions), `msvcrt.dll` (35) |
+| Imported functions | 13 (`nm -D --undefined-only`: includes weak start-up hooks and `stderr`) | 51 |
 
-(a.bin is `out/wild.zpk`, b.bin `mystery1.qsb`, c.bin a gzip of `notes.txt`, d.bin a copy of `zpkw`.)
+`check_ch23.py` recomputes each cell from the files.

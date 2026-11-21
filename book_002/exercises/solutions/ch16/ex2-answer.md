@@ -1,11 +1,5 @@
-# Chapter 16, exercise 2: is the GOT already filled in at `main`?
+# Chapter 16, exercise 2: walk an import by hand (`WriteFile` in `out/pedemo.exe`)
 
-`lazy_now` was linked with `-z now`: `readelf -d` shows `FLAGS BIND_NOW`, and its only PLT relocation is `puts` at GOT slot `0x403fe8`
-(`readelf -r`, `R_X86_64_JUMP_SLOT`). `ex2.gdb` (written by `check_ch16.py` with that slot address) stops at `main` and reads the slot:
-
-* in `lazy` (lazy binding) the slot holds `0x401036`, the second instruction of the `puts@plt` stub, and changes only at the first call;
-* in `lazy_now` the slot already points into libc when `main` starts (`info symbol` says `puts in section .text of .../libc.so.6`).
-
-So with `BIND_NOW` there is no lazy-binding work at the first call, and the `push`/`jmp` after the stub's first `jmp` are never used.
-The same holds for `pie_hello` (Ubuntu links position-independent programs with `-z now`: `FLAGS_1: NOW PIE`).
-Relocations of `pie_hello`: 5 `GLOB_DAT`, 1 `JUMP_SLOT`, 3 `RELATIVE` (`readelf -r out/pie_hello`).
+- `KERNEL32.dll`'s descriptor: ILT at RVA `0xe068`, IAT at RVA `0xe228`. `WriteFile` is the **17th** (index 16, the last) of its 17 imports, so its slots are at `0xe068 + 16 * 8 =` **`0xe0e8`** (ILT) and `0xe228 + 16 * 8 =` **`0xe2a8`** (IAT).
+- The IAT slot: RVA `0xe2a8`; file offset: `.idata` is at RVA `0xe000` and file offset `0x9c00`, so `0xe2a8 - 0xe000 + 0x9c00 =` **`0x9ea8`**; virtual address `0x140000000 + 0xe2a8 =` **`0x14000e2a8`**. The disassembly of `main` shows `mov rsi, QWORD PTR [rip+0xcdde]  # 14000e2a8 <__imp_WriteFile>` and later `call rsi` (the compiler loaded the slot once and called through the register, because `main` calls `WriteFile` twice).
+- The hint/name entry: the 8 bytes at the IAT slot **in the file** are the RVA of the hint/name entry (`xxd -s 0x9ea8 -l 8`), which holds the hint `1608` (`0x648`) and the string `WriteFile`. **At run time** they are replaced by the address of `WriteFile` inside `kernel32.dll` (an address that differs from run to run when ASLR is on): the file holds *where to find the name*, the process holds *where the function is*.

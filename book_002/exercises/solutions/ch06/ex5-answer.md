@@ -1,9 +1,12 @@
-# Chapter 6, exercise 5 - a seventh argument (Microsoft x64)
+# Chapter 6, exercise 5 - the graph of `apply_fee`
 
-`call7` in [`ex5-call7.c`](ex5-call7.c), compiled by clang for `x86_64-pc-windows-msvc`:
+`ReBlocks FUN_004011cd` prints 8 blocks. The graph (`4011cd` is the entry; `4011f9` the single exit):
 
-- the first four arguments in `ecx`, `edx`, `r8d`, `r9d`;
-- the fifth, sixth and seventh at `[rsp+0x20]`, `[rsp+0x28]`, `[rsp+0x30]`: above the 32 bytes of shadow space;
-- the frame is `sub rsp,0x38` = 32 (shadow) + 24 (three stack arguments) + 8 (alignment: 56 is 8 mod 16, and the return address makes the stack 16-aligned at the call).
+```text
+4011cd --fall--> 4011d7 --fall--> 4011f4 --fall--> 4011f9 (exit)           the fee is paid: the return value is the fee
+   |                |
+   |                +--jl---> 40120f --fall--> 401219 --jmp--> 4011f9      cannot pay: puts("Insufficient funds"), eax = -1
+   +--jne---> 4011fe --fall--> 401208 --jmp--> 4011f9                      frozen: puts("Account frozen"), eax = -2
+```
 
-`check_ch06.py` assembles it and checks these.
+**Three paths reach the exit block** (the edges into `4011f9`: one fall-through and two jumps), which is the three return values: `fee`, `-1` and `-2`. `check_ch06.py` checks that there are 8 blocks, one block without a successor (the exit) and exactly three edges into it.

@@ -37,7 +37,7 @@ copy, use a relative link from the chapter's README, for example, from `chapters
 [the ELF specification](../../reference/manuals/vendor/elf-tis-1.2.pdf)
 ```
 
-and from `book_002/chapters/14-elf-internals/README.md` use `../../../reference/manuals/vendor/elf-tis-1.2.pdf`.
+and from `book_002/chapters/15-elf-internals/README.md` use `../../../reference/manuals/vendor/elf-tis-1.2.pdf`.
 `tools/check_links.py` checks local links like any other, so a moved or missing file is caught.
 
 ## What is not cached

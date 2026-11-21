@@ -115,7 +115,7 @@ The numbers are the kernel's table (`syscall_64.tbl`, cached as [syscall_64.tbl]
 257 common openat sys_openat
 ```
 
-Notice `r10` where the function convention uses `rcx`: the `syscall` instruction itself overwrites `rcx` with the return address, so the kernel takes the fourth argument from `r10`. A C library wrapper does `mov r10, rcx` first. When you read a raw `syscall` in a binary, read the arguments from `rdi`, `rsi`, `rdx`, `r10`, `r8`, `r9` and the number from `eax`. [Chapter 13](../chapters/13-system-and-library-interfaces/README.md) uses this to recover what a program asks the kernel for.
+Notice `r10` where the function convention uses `rcx`: the `syscall` instruction itself overwrites `rcx` with the return address, so the kernel takes the fourth argument from `r10`. A C library wrapper does `mov r10, rcx` first. When you read a raw `syscall` in a binary, read the arguments from `rdi`, `rsi`, `rdx`, `r10`, `r8`, `r9` and the number from `eax`. [Chapter 14](../chapters/14-system-and-library-interfaces/README.md) uses this to recover what a program asks the kernel for.
 
 ## D.4 Reading a function's signature from its code
 
@@ -125,4 +125,4 @@ Notice `r10` where the function convention uses `rcx`: the `syscall` instruction
 4. **Which registers does it preserve?** A `push rbx` / `pop rbx` pair is a callee-saved register being borrowed, not an argument.
 5. **Stack arguments?** Reads at `[rsp+8]`, `[rsp+0x10]`, ... in a function that has not yet moved `rsp` (or `[rbp+0x10]` with a frame pointer).
 
-[Chapter 10](../chapters/10-recovering-functions-and-interfaces/README.md) applies these steps to the case study.
+[Chapter 11](../chapters/11-recovering-functions-and-interfaces/README.md) applies these steps to the case study.

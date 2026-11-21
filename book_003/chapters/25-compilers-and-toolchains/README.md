@@ -2,7 +2,7 @@
 
 <!-- diagrams: 6 -->
 
-**Prerequisites:** [Book 1, Chapter 24](../../../book_001/chapters/24-linking/README.md) (objects, symbols, the linker), [Book 2, Chapter 6](../../../book_002/chapters/06-recognizing-compiler-output/README.md) (what compilers produce) and [Book 2, Chapter 16](../../../book_002/chapters/16-linking-and-runtime-resolution/README.md) (relocation and resolution), [Chapter 3](../03-zig-for-systems-programming/README.md) and [Chapter 8](../08-executable-loading/README.md) of this book (Zig, and what happens when a program starts). Zig 0.17.1, Linux x86-64.
+**Prerequisites:** [Book 1, Chapter 24](../../../book_001/chapters/24-linking/README.md) (objects, symbols, the linker), [Book 2, Chapter 7](../../../book_002/chapters/07-recognizing-compiler-output/README.md) (what compilers produce) and [Book 2, Chapter 17](../../../book_002/chapters/17-linking-and-runtime-resolution/README.md) (relocation and resolution), [Chapter 3](../03-zig-for-systems-programming/README.md) and [Chapter 8](../08-executable-loading/README.md) of this book (Zig, and what happens when a program starts). Zig 0.17.1, Linux x86-64.
 
 **By the end of this chapter you can:**
 - Name the stages between source text and a running program, and say which program does each one.
@@ -656,4 +656,4 @@ The `cached` marks are the point: the compiler is a pure function from inputs to
 
 - [Chapter 26](../26-systems-security/README.md) uses `zig cc` to compare protections that C compilers add and Zig does not, and the build flags that turn them on.
 - Project 6 (a reusable component) packages a library for other projects: the object/archive/link view of this chapter is what its users will see.
-- What this compiler does not do: types, register allocation, real optimization, debug information, error recovery after the first error. Each is a book of its own; the tools of [Book 2](../../../book_002/chapters/06-recognizing-compiler-output/README.md) show what production compilers produce.
+- What this compiler does not do: types, register allocation, real optimization, debug information, error recovery after the first error. Each is a book of its own; the tools of [Book 2](../../../book_002/chapters/07-recognizing-compiler-output/README.md) show what production compilers produce.

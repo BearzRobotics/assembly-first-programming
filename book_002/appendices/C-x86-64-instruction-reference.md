@@ -132,7 +132,7 @@ Worked reading of one line: `mov rax, [rbx+rcx*8+16]` is `48 8b 44 cb 10`. `48` 
 
 ## C.6 Where to look things up
 
-1. The instruction pages: SDM volume 2 (chapters 3 to 5, alphabetical, with encodings and the flags). Look the mnemonic up; read *Operation* (pseudo-code) and *Flags affected*.
+1. The instruction pages: SDM volume 2 (chapters 3 to 6, alphabetical, with encodings and the flags). Look the mnemonic up; read *Operation* (pseudo-code) and *Flags affected*.
 2. The opcode map: SDM volume 2, appendix A. The condition codes: volume 1, appendix B.
 3. The assembler's own opinion: `llvm-mc --show-encoding`, as above, or `objdump -d -M intel`; both are the arbiters of what a byte string means.
 4. The ABI that decides which registers carry what: [Appendix D](D-system-v-amd64-calling-convention.md) (Linux) and [Appendix E](E-microsoft-x64-calling-convention.md) (Windows).

@@ -1,16 +1,10 @@
-# Chapter 35, exercise 2 — the message catalogue (milestone M2)
+# Chapter 35, exercise 2 — inputs and configuration (milestone M2)
 
-From the two lab scripts (`session1.txt`, `session2.txt`, run as guest and as admin through `capture.sh`):
+Method: `python3 pe.py imports` gives the candidate inputs (ini, data file, environment, registry); `strings`-style output from `../../tools/ghidra.sh out/stockroom.exe strings` gives the names
+(`.\stockroom.ini`, `store`, `name`, `datafile`, `plugin`, `audit`, `limits`, `low`, `STOCKROOM_LOG`, `Software\Stockroom`, `Currency`); each name is then tested by changing it and running under Wine
+(`out/lab` is a scratch copy; `check_ch35.py` does the same in a temporary directory).
 
-| Direction | Message | Reply |
-|---|---|---|
-| S>C | `QTP/1 <8 hex>\n` (greeting, first) | |
-| C>S | `AUTH <user> <8 hex>\n` | `OK welcome <user>\n` |
-| C>S | `PUT <queue> <n>\n` + n bytes | `OK <id>\n` |
-| C>S | `GET <queue>\n` | `MSG <id> <n>\n` + n bytes + LF, or `EMPTY\n` |
-| C>S | `LEN <queue>\n` | `LEN <count>\n` |
-| C>S | `PURGE <queue>\n` | `OK <count>\n` (admin) / `ERR 5 forbidden\n` (guest) |
-| C>S | `QUIT\n` | `BYE\n` |
-| C>S | any other word (the script's `raw FROB`) | `ERR 1 unknown command\n` |
-
-Fields: ids start at 1000 and rise by one per stored message; queue names are short lower-case words; `PURGE` differs by user (found by running session 2 as `guest` and as `admin`). The catalogue is a hypothesis: the probes of exercise 4 test it. Rules R5-R9, R13 of `spec.md`.
+- Ini (current directory): `[store] name`, `datafile` (`items.csv`), `plugin` (`report_text.dll`), `audit` (0); `[limits] low` (5). Claim C9: `low` is a strict "less than" (120 is not low at limit 120).
+- Data file: `sku,qty,price_in_cents`, `#` comments; bad lines skipped and counted on standard error; 64 rows at most. Claim C12.
+- Environment: `STOCKROOM_LOG` = a file name; appends `cmd=list rows=7` + CR LF per run. Claim C11.
+- Registry: `HKCU\Software\Stockroom\Currency` (string) replaces the `$` prefix; tested in Wine's registry with `wine reg add` and removed again. Claim C11. On real Windows the key lives in the real registry: not run.
